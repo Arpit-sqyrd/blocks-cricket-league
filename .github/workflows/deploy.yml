@@ -1,0 +1,46 @@
+name: deploy
+
+# Runs only after ci.yml succeeds for a push to main, and deploys exactly the commit CI tested.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Link project
+        run: pnpm supabase link --project-ref ymsehisxrqhlsisrhoys
+
+      # --include-seed only while app_config.test_mode = 'true' (until Task 26).
+      - name: Push migrations
+        run: pnpm supabase db push --include-seed --yes
+
+      - name: Deploy send-push Edge Function
+        if: ${{ hashFiles('supabase/functions/send-push/index.ts') != '' }}
+        run: pnpm supabase functions deploy send-push --use-api

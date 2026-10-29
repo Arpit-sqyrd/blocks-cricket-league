@@ -10,7 +10,7 @@
 - All ranking math (rater calibration, trimmed mean, Season 0 prior, recency weighting) and team balancing run in Postgres functions. The client renders results and never computes rankings.
 - Every write is tied to a player resolved by `private.current_player_id()`: the `auth.uid()` of a Supabase anonymous session mapped to one `players` row through a PIN-verified claim. No email or Google sign-in in this phase (see Gotchas: Google later). One rating per (match, rater, ratee, skill). Self-ratings are rejected by a CHECK constraint. Voting for a matchup that contains yourself is rejected in `vote_matchup`.
 - Match status changes only through RPCs and the `tick()` cron function, which enforce the state machine in "High-level flow". An invalid transition raises an exception, never silently no-ops.
-- Target: installable PWA, React 18 + Vite 5 + TypeScript 5 (strict), mobile-first at 375px, Supabase (Postgres 15, Auth, pg_cron, Edge Functions), static hosting on Vercel. No native app, no SSR, no score tracking.
+- Target: installable PWA, React 18 + Vite 5 + TypeScript 5 (strict), mobile-first at 375px, Supabase (Postgres 17, Auth, pg_cron, Edge Functions), static hosting on Vercel. No native app, no SSR, no score tracking.
 
 ## Scope
 
@@ -127,7 +127,7 @@ Precise definitions (these settle what the diagram leaves open):
 - **Frontend:** React 18, Vite 5, TypeScript 5 strict, React Router 6, TanStack Query 5. TanStack Query fits a server-authoritative app: every screen is a cached read of an RPC.
 - **Styling:** CSS Modules plus a `tokens.css` of CSS variables (navy/gold palette, Montserrat + DM Sans). No UI framework; the screen set is small and fully specified in the design canvas.
 - **PWA:** `vite-plugin-pwa` (Workbox) with `registerType: 'prompt'`.
-- **Backend:** Supabase: Postgres 15, Auth (anonymous sign-ins), `pg_cron` for `tick()`, Edge Function (Deno) for web push. Row-level security is the anonymity guarantee.
+- **Backend:** Supabase: Postgres 17, Auth (anonymous sign-ins), `pg_cron` for `tick()`, Edge Function (Deno) for web push. Row-level security is the anonymity guarantee.
 - **Auth:** Supabase anonymous sign-in creates a session; `claim_player(player_id, pin)` maps that session to a player after a PIN check (bcrypt via `pgcrypto` `crypt()`), with lockout after 5 failed attempts per player per hour. This is deliberately light for the testing phase; Google is added later by linking identities.
 - **Hosting:** Vercel (static SPA, rewrites to `index.html`).
 - **Dev:** Vitest (unit, runs on the PC), Playwright (e2e) and pgTAP via `supabase test db` (database), both run in GitHub Actions; ESLint + Prettier. The Supabase CLI is a pnpm dev dependency (`pnpm supabase …`); no global install, no Docker on the PC.

@@ -1,0 +1,1 @@
+-- Fixture data for CI and the testing phase. The 12 fixture players land in Task 8.

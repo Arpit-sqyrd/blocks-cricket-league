@@ -1,0 +1,71 @@
+name: ci
+
+# Every push on every branch. deploy.yml waits for this workflow to succeed on main.
+on:
+  push:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint && pnpm format:check
+
+      - name: Build
+        run: pnpm build
+
+      - name: Unit tests (Vitest)
+        run: pnpm test
+
+      # Throwaway local Supabase stack. Services the app doesn't use are disabled in
+      # config.toml or excluded here to keep the run short.
+      - name: Start Supabase
+        run: pnpm supabase start -x imgproxy,vector,supavisor
+
+      - name: Reset database (migrations + seed)
+        run: pnpm supabase db reset
+
+      - name: Database tests (pgTAP)
+        run: pnpm supabase test db
+
+      - name: Point the app at the local stack
+        run: |
+          pnpm supabase status -o env \
+            --override-name api.url=VITE_SUPABASE_URL \
+            --override-name auth.anon_key=VITE_SUPABASE_ANON_KEY \
+            | grep -E '^VITE_SUPABASE_(URL|ANON_KEY)=' | tr -d '"' >> "$GITHUB_ENV"
+
+      - name: Build against the local stack
+        run: pnpm build
+
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: E2E tests (Playwright)
+        run: pnpm test:e2e --pass-with-no-tests
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7
