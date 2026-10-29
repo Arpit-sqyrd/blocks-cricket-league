@@ -129,7 +129,9 @@ export default function SignIn() {
         </div>
       )}
       {players.isSuccess && shown.length === 0 && (
-        <p className={styles.sub}>No one called “{search.trim()}”.</p>
+        <p className={styles.sub}>
+          {query ? `No one called “${search.trim()}”.` : 'No players on the roster yet.'}
+        </p>
       )}
       <ul className={styles.list}>
         {shown.map((p) => (

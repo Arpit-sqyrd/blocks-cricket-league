@@ -57,5 +57,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip (deploy #2 green).
 - Dummy data (Jerry, 2026-10-30): fixture players and other test records may live in production during testing; Task 26 removes them (`remove_fixtures.sql`, TM-05) and drops `--include-seed` from deploy.yml before launch.
 - E2E runs only in CI (it signs in, fails PINs and flips test_mode via test-only SQL); never point Playwright at production. New RPCs must add an AUTH-06 check (unclaimed session → NOT_SIGNED_IN).
-- Phase 2 done 2026-10-30; `main` fast-forwarded (migrations, seed and fixture players deployed to production).
+- Phase 2 done 2026-10-30; `main` fast-forwarded, deploy #3 applied all 9 migrations. The seed did NOT run in production: the CLI saw `seed.sql` as already applied (Phase 1 version) and only updated its hash, so production has no players yet. Fix pending Jerry's choice.
 - Next: Phase 3, Task 9. Task 8 done with placeholders; real names and reveal time are due before Task 26. Open question for Jerry: switch to the publishable key (plan edit, before launch)?

@@ -64,6 +64,14 @@ describe('Sign in screen', () => {
     expect(screen.getByRole('button', { name: /Tanvi/ })).toBeTruthy()
   })
 
+  it('says so when the roster is empty or the search matches no one', async () => {
+    vi.mocked(api.listPlayers).mockResolvedValue([])
+    const user = renderSignIn()
+    expect(await screen.findByText('No players on the roster yet.')).toBeTruthy()
+    await user.type(screen.getByRole('searchbox', { name: 'Find your name' }), 'zed')
+    expect(screen.getByText('No one called “zed”.')).toBeTruthy()
+  })
+
   it('AUTH-02 an unclaimed name chooses and confirms a PIN', async () => {
     vi.mocked(api.claimPlayer).mockResolvedValue(OK)
     const user = renderSignIn()
