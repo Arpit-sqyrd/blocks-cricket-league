@@ -47,6 +47,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | TM-02 | Switching players | Open the sheet, pick Rohan | App now acts as Rohan (Home greets Rohan) | E2E | P1 |
 | TM-03 | Reset is guarded | Run `reset_test_data.sql` with `test_mode = 'false'` | Raises an exception; zero rows deleted | DB | P0 |
 | TM-04 | Reset clears play data only | Run with `test_mode = 'true'` after a full match | Matches, ratings, votes, trades, snapshots gone; players and PINs kept | DB | P0 |
+| TM-05 | Fixtures removed before launch | Run `remove_fixtures.sql` after a reset, once with `test_mode = 'false'` and once with `'true'` | Refuses when false; when true, the 12 fixture players and their sessions are gone and every other player is kept | DB | P0 |
 
 ## S0 — Season 0
 

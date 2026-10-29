@@ -55,4 +55,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - `pnpm-workspace.yaml` `allowBuilds` permits install scripts for `supabase` only (pnpm blocks them by default; esbuild left with Vite 5).
 - `C:\Arpit Agarwal\Workspace` is itself a git repo. Task 2's `git init -b main` in this folder makes a separate nested repo, so never run git commands from the parent.
 - Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip (deploy #2 green).
+- Dummy data (Jerry, 2026-10-30): fixture players and other test records may live in production during testing; Task 26 removes them (`remove_fixtures.sql`, TM-05) and drops `--include-seed` from deploy.yml before launch.
 - Next: Task 7, blocked on a plan edit (expose `test_mode` via `get_public_config()`; add `my_player_id()` to the API list). Task 8 done with placeholders; real names and reveal time are due before Task 26. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
