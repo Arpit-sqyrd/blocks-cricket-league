@@ -1,0 +1,112 @@
+/* A bottom sheet: a modal <dialog> pinned to the bottom of the 480px column. */
+.sheet {
+  width: 100%;
+  max-width: var(--column-max);
+  max-height: 85dvh;
+  margin: auto auto 0;
+  padding: 24px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+  border: none;
+  border-top: 1px solid var(--color-gold);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--color-panel);
+  color: var(--color-text);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.sheet:not([open]) {
+  display: none;
+}
+
+.sheet::backdrop {
+  background: rgba(6, 14, 31, 0.7);
+}
+
+.title {
+  margin: 0;
+  font-size: 20px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heading {
+  margin: 0;
+  font-size: 15px;
+  color: var(--color-gold);
+}
+
+.hint {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-text-muted);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.player {
+  width: 100%;
+  min-height: var(--tap-target);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.message {
+  margin: 0;
+  color: var(--color-negative);
+}
+
+.message:empty {
+  display: none;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.signOut,
+.close {
+  flex: 1;
+  min-height: var(--tap-target);
+  border-radius: var(--radius-md);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.signOut {
+  border: 1px solid var(--color-negative);
+  background: none;
+  color: var(--color-negative);
+}
+
+.close {
+  border: none;
+  background: var(--color-gold);
+  color: var(--color-deep);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

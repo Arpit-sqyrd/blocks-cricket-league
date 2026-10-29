@@ -47,12 +47,14 @@ jobs:
       - name: Database tests (pgTAP)
         run: pnpm supabase test db
 
+      # The DB URL lets e2e tests run test-only SQL (TM-01). Local throwaway stack only.
       - name: Point the app at the local stack
         run: |
           pnpm supabase status -o env \
             --override-name api.url=VITE_SUPABASE_URL \
             --override-name auth.anon_key=VITE_SUPABASE_ANON_KEY \
-            | grep -E '^VITE_SUPABASE_(URL|ANON_KEY)=' | tr -d '"' >> "$GITHUB_ENV"
+            | sed "s/^DB_URL=/SUPABASE_DB_URL=/" \
+            | grep -E '^(VITE_SUPABASE_(URL|ANON_KEY)|SUPABASE_DB_URL)=' | tr -d '"' >> "$GITHUB_ENV"
 
       - name: Build against the local stack
         run: pnpm build
@@ -61,7 +63,7 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       - name: E2E tests (Playwright)
-        run: pnpm test:e2e --pass-with-no-tests
+        run: pnpm test:e2e
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}

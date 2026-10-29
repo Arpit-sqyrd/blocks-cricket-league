@@ -1,11 +1,24 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToString } from 'react-dom/server'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
+import { meQuery, type Me } from './auth/session.ts'
 import { routes } from './routes.tsx'
 
-function render(path: string) {
+const SACHIN: Me = {
+  id: 'p1',
+  name: 'Sachin',
+  config: { season0_reveal_at: null, min_players: 10, test_mode: false },
+}
+
+// The session is seeded into the cache, so rendering never touches Supabase.
+function render(path: string, me: Me | null = SACHIN) {
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(meQuery.queryKey, me)
   return renderToString(
-    <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />,
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+    </QueryClientProvider>,
   )
 }
 
@@ -13,7 +26,7 @@ const NAV = 'aria-label="Main"'
 
 describe('app shell', () => {
   it.each([
-    ['/', 'Home'],
+    ['/', 'OFFICE CRICKET LEAGUE'],
     ['/matches/new', 'Match request'],
     ['/teams', 'Teams'],
     ['/rankings', 'Rankings'],
@@ -25,13 +38,24 @@ describe('app shell', () => {
   })
 
   it.each([
-    ['/sign-in', 'Sign in'],
     ['/season0', 'Season 0'],
     ['/rate', 'Rate a player'],
     ['/matches/abc/captains', 'Captain matchup vote'],
   ])('hides the bottom nav on %s', (path, title) => {
     const html = render(path)
     expect(html).toContain(title)
+    expect(html).not.toContain(NAV)
+  })
+
+  it('shows Sign in without the nav when no player is claimed', () => {
+    const html = render('/sign-in', null)
+    expect(html).toContain('Sign in')
+    expect(html).not.toContain(NAV)
+  })
+
+  it('AUTH-06 an unclaimed session sees no app screen', () => {
+    const html = render('/rankings', null)
+    expect(html).not.toContain('Rankings')
     expect(html).not.toContain(NAV)
   })
 

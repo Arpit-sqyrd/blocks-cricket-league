@@ -1,0 +1,63 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+
+// Every call to the database goes through this file, so tests can swap it for a fake.
+// The client is created on first use: unit tests import screens without any Supabase env vars.
+
+let client: SupabaseClient | undefined
+function supabase() {
+  client ??= createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY)
+  return client
+}
+
+/** A database error carrying one of the stable codes from docs/PLAN.md (e.g. NOT_SIGNED_IN). */
+export class RpcError extends Error {
+  readonly code: string
+  constructor(code: string) {
+    super(code)
+    this.code = code
+  }
+}
+
+async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
+  const { data, error } = await supabase().rpc(fn, args)
+  if (error) throw new RpcError(error.message)
+  return data as T
+}
+
+export type Player = { id: string; display_name: string; claimed: boolean }
+export type ClaimResult = {
+  ok: boolean
+  error: 'BAD_PIN' | 'PIN_LOCKED' | null
+  tries_left: number | null
+}
+export type PublicConfig = {
+  season0_reveal_at: string | null
+  min_players: number
+  test_mode: boolean
+}
+
+/** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
+export const TEST_MODE_PIN = '0000'
+
+export const api = {
+  /** Start an anonymous session if this browser has none. */
+  async ensureSession() {
+    const { data } = await supabase().auth.getSession()
+    if (data.session) return
+    const { error } = await supabase().auth.signInAnonymously()
+    if (error) throw error
+  },
+  myPlayerId: () => rpc<string | null>('my_player_id'),
+  listPlayers: () => rpc<Player[]>('list_players'),
+  claimPlayer: (playerId: string, pin: string) =>
+    rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
+  getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
+  /** Unmap the session on the server first, so a leftover token can't act as the player. */
+  async signOut() {
+    try {
+      await rpc<void>('sign_out')
+    } finally {
+      await supabase().auth.signOut()
+    }
+  },
+}

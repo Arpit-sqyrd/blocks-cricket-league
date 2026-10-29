@@ -237,7 +237,7 @@ Remaining tables (one-line specs):
 - **`player_sessions`**: `auth_uid uuid pk → auth.users.id`, `player_id → players`, `created_at`. One player may have several sessions (phone + laptop). RLS: no client access. `private.current_player_id()` reads it.
 - **`pin_attempts`**: `player_id`, `attempted_at`, `ok bool`. RLS: no client access. Used for the lockout rule.
 - **`rating_progress`**: pk `(match_id, rater_id, ratee_id)`, `unseen bool`, `answered_at`. One row per answered player, including whole-player skips. Drives the rating gate. RLS: no client access.
-- **`app_config`**: `key text pk`, `value text`. RLS: no client access. Read via `get_public_config()` (only `season0_reveal_at`, `min_players`).
+- **`app_config`**: `key text pk`, `value text`. RLS: no client access. Read via `get_public_config()` (only `season0_reveal_at`, `min_players`, `test_mode`).
 - **`matches`**: `id`, `proposed_by → players`, `starts_at timestamptz`, `venue text`, `status match_status default 'proposed'`, `captain_a`, `captain_b`, `a_start_at`, `b_start_at`, `started_at`, `over_at`, `closed_at`, `created_at`. Enum `match_status`: `proposed, matchup_vote, teams_set, live, over, closed, cancelled`. RLS: authenticated SELECT.
 - **`match_participants`**: pk `(match_id, player_id)`, `team char(1) null check in ('A','B')`, `joined_at`, `left_at null`. RLS: authenticated SELECT.
 - **`matchup_options`**: `id`, `match_id`, `player_1`, `player_2`, `source text check in ('suggested','nominated')`, `nominated_by null`, `created_at`. Unique on `(match_id, least(player_1,player_2), greatest(player_1,player_2))`. RLS: authenticated SELECT.
@@ -256,7 +256,10 @@ All are `SECURITY DEFINER`, `set search_path = public, private`, and start by re
 
 ```
 list_players() → [{ id, display_name, claimed }]               # any session, even unclaimed
-claim_player(player_id, pin text) → void                      # sets PIN if unclaimed, else verifies; lockout after 5 fails/hour
+claim_player(player_id, pin text) → { ok bool, error 'BAD_PIN' | 'PIN_LOCKED' | null, tries_left int | null }   # sets PIN if unclaimed, else verifies; lockout after 5 fails/hour. BAD_PIN and PIN_LOCKED are returned, not raised: a raised error rolls back the transaction and would erase the failed attempt, so the lockout could never trigger (decision 2026-10-30, Jerry)
+my_player_id() → uuid | null                                  # caller's own active player, else null; never raises; used by the push_subscriptions policy
+get_public_config() → { season0_reveal_at, min_players, test_mode }   # public values only
+sign_out() → void                                            # unmaps the caller's session before the client ends it (AUTH-10); never raises
 get_pending_rating() → { match_id, remaining } | null         # caller's last played match with unanswered players
 propose_match(starts_at timestamptz, venue text) → uuid
 join_match(match_id) / leave_match(match_id) → void          # proposed | matchup_vote | teams_set only; raises RATING_PENDING only when rating_gate = 'hard' and get_pending_rating() is not null

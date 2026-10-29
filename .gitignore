@@ -31,5 +31,6 @@ supabase/players.prod.sql
 
 # Test output
 test-results
+playwright/.auth
 playwright-report
 coverage

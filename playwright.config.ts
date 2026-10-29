@@ -1,16 +1,20 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// E2E specs land in Task 24. In CI the app is the production build (`pnpm preview`) pointed at
-// the throwaway local Supabase stack; locally it is the dev server.
+// E2E runs only in CI: the app is the production build (`pnpm preview`) pointed at the
+// throwaway local Supabase stack, and tests may use SQL against it (helpers.ts → sql).
+// Never point these tests at production; they sign in, fail PINs and flip test_mode.
 const isCI = !!process.env.CI
+const phone = devices['Pixel 7'] // Chromium-based: CI installs only Chromium. Real iPhones: Task 23.
 
 export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: isCI,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { baseURL: 'http://localhost:5173' },
-  // Chromium-based phone profile: CI installs only Chromium. Real iPhone checks are Task 23.
-  projects: [{ name: 'mobile', use: { ...devices['Pixel 7'] } }],
+  projects: [
+    { name: 'setup', testMatch: /.*\.setup\.ts/, use: phone },
+    { name: 'mobile', use: phone, dependencies: ['setup'] },
+  ],
   webServer: {
     command: isCI ? 'pnpm preview --port 5173 --strictPort' : 'pnpm dev',
     url: 'http://localhost:5173',
