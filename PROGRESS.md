@@ -11,8 +11,8 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 2 — Identity and data
 
-- [ ] 5. Write the schema migration
-- [ ] 6. Write the RLS policies and the anonymity test
+- [x] 5. Write the schema migration — 4 migrations (identity+config, matches, ratings, notifications), RLS on every table, app_config defaults; pgTAP 12/12 incl. RATE-14, RATE-15, S0-03 (ci #7).
+- [x] 6. Write the RLS policies and the anonymity test — 6 policies; `private.current_player_id()` + `public.my_player_id()` (pending plan approval); tick/recompute stubs revoked; ANON-01..05 + AUTH-06 24/24 (ci #7).
 - [ ] 7. Implement name + PIN sign-in and test mode
 - [ ] 8. Load players and the reset script
 
@@ -54,4 +54,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - Versions policy (Jerry, 2026-10-29): latest of everything. Now React 19.3, Vite 8.3, React Router 8.5 (`react-router`), Vitest 5, ESLint 10, Node 26 LTS, GitHub Actions checkout/setup-node/upload-artifact v7, pnpm/action-setup v6. Exception: TypeScript 6.0.3, because typescript-eslint 8.72 refuses TS 7 ("does not support TS 7.0"); revisit when it does.
 - `pnpm-workspace.yaml` `allowBuilds` permits install scripts for `supabase` only (pnpm blocks them by default; esbuild left with Vite 5).
 - `C:\Arpit Agarwal\Workspace` is itself a git repo. Task 2's `git init -b main` in this folder makes a separate nested repo, so never run git commands from the parent.
-- Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip. Next: Phase 2 (Task 5 schema, Task 6 RLS). Open question for Jerry: switch to the publishable key (plan edit, before launch)?
+- Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip (deploy #2 green).
+- Next: Task 7, blocked on a plan edit (expose `test_mode` via `get_public_config()`; add `my_player_id()` to the API list). Task 8 needs player names + `season0_reveal_at` from Jerry. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
