@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Suggested teams</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; padding: 28px 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 26px; font-weight: 800">Teams · trading open</h1>
+<span style="font-size: 13px; color: rgba(255,255,255,0.72)">Sat, 7 Nov · you captain Team A · late joiners are auto-placed</span>
+</div>
+
+<div style="background: #0F2550; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">Match balance</span>
+<span style="font-family: Montserrat, sans-serif; font-size: 24px; font-weight: 800; color: #C9A84C">{{evenness}}</span>
+</div>
+<sc-for list="{{balance}}" as="b" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: center; gap: 10px">
+<span style="font-family: Montserrat, sans-serif; font-size: 14px; font-weight: 700; color: #C9A84C">{{b.a}}</span>
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 12px; color: rgba(255,255,255,0.72); text-align: center">{{b.label}}</span>
+<div style="display: flex; height: 8px; border-radius: 4px; overflow: hidden; gap: 2px">
+<div style="{{b.aStyle}}"></div>
+<div style="flex: 1; background: #99E5EF"></div>
+</div>
+</div>
+<span style="font-family: Montserrat, sans-serif; font-size: 14px; font-weight: 700; color: #99E5EF; text-align: right">{{b.b}}</span>
+</div>
+</sc-for>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: #C9A84C; letter-spacing: 0.06em">TEAM A</span>
+<sc-for list="{{teamA}}" as="p" hint-placeholder-count="6">
+<button type="button" disabled="{{p.fixed}}" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}"><span>{{p.name}}</span><span style="font-family: Montserrat, sans-serif; font-weight: 700; color: rgba(255,255,255,0.78)">{{p.ovr}}</span></button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: #99E5EF; letter-spacing: 0.06em">TEAM B</span>
+<sc-for list="{{teamB}}" as="p" hint-placeholder-count="6">
+<button type="button" disabled="{{p.fixed}}" aria-pressed="{{p.pressed}}" onClick="{{p.pick}}" style="{{p.style}}"><span>{{p.name}}</span><span style="font-family: Montserrat, sans-serif; font-weight: 700; color: rgba(255,255,255,0.78)">{{p.ovr}}</span></button>
+</sc-for>
+</div>
+</div>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{canPropose}}" hint-placeholder-val="{{ false }}">
+<div style="background: #0F2550; border: 1px solid rgba(201,168,76,0.45); border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<span style="font-size: 15px; font-weight: 600">Trade {{give}} for {{get}}</span>
+<span style="{{deltaStyle}}">Balance {{evenNum}}% → {{afterNum}}%</span>
+</div>
+<button type="button" onClick="{{send}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: none; background: #C9A84C; color: #0B1E3D; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 14px">Send to Priya</button>
+</div>
+</sc-if>
+<sc-if value="{{waiting}}" hint-placeholder-val="{{ false }}">
+<div style="background: #0F2550; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 12px">
+<span style="font-size: 14px; flex: 1; color: rgba(255,255,255,0.82)">Waiting for Priya to accept {{give}} ↔ {{get}}</span>
+<button type="button" onClick="{{withdraw}}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.24); background: transparent; color: #FFFFFF; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 14px">Withdraw</button>
+</div>
+</sc-if>
+<sc-if value="{{idle}}" hint-placeholder-val="{{ true }}">
+<span style="text-align: center; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,0.72)">Pick one of your players and one of Priya’s to propose a trade. Captains (C) stay put.</span>
+</sc-if>
+<button type="button" aria-pressed="{{startPressed}}" onClick="{{pressStart}}" style="{{startStyle}}">{{startLabel}}</button>
+</div>
+</div>
+
+<nav style="display: flex; background: #060E1F; border-top: 1px solid rgba(255,255,255,0.12)">
+<a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"></path></svg>Home</a>
+<a href="Leaderboard.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"></path></svg>Rankings</a>
+<a href="Teams.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: #C9A84C; font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14c3 0 6 1.5 6 4.5"></path></svg>Teams</a>
+<a href="Profile.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path></svg>Me</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+const P = {
+aman: { name: 'Aman', bat: 7.1, bowl: 7.9, field: 8.3 },
+sachin: { name: 'Sachin', bat: 7.8, bowl: 6.9, field: 7.5 },
+neha: { name: 'Neha', bat: 5.8, bowl: 7.9, field: 8.4 },
+rohan: { name: 'Rohan', bat: 8.4, bowl: 5.2, field: 7.0 },
+vikram: { name: 'Vikram', bat: 6.2, bowl: 6.8, field: 6.0 },
+dev: { name: 'Dev', bat: 5.1, bowl: 6.4, field: 5.9 },
+priya: { name: 'Priya', bat: 6.5, bowl: 8.6, field: 7.9 },
+isha: { name: 'Isha', bat: 7.6, bowl: 7.2, field: 7.8 },
+karan: { name: 'Karan', bat: 8.9, bowl: 6.1, field: 6.4 },
+meera: { name: 'Meera', bat: 6.0, bowl: 7.0, field: 7.2 },
+arjun: { name: 'Arjun', bat: 6.8, bowl: 5.5, field: 6.6 },
+kabir: { name: 'Kabir', bat: 4.9, bowl: 5.8, field: 6.1 }
+};
+this.P = P;
+this.state = {
+a: ['aman', 'sachin', 'neha', 'rohan', 'vikram', 'dev'],
+b: ['priya', 'isha', 'karan', 'meera', 'arjun', 'kabir'],
+selA: null,
+selB: null,
+sent: null,
+started: false
+};
+}
+renderVals() {
+const P = this.P;
+const s = this.state;
+const avg = (ids, k) => ids.reduce((t, id) => t + P[id][k], 0) / ids.length;
+const skills = [['bat', 'Batting'], ['bowl', 'Bowling'], ['field', 'Fielding']];
+let diff = 0;
+const balance = skills.map((sk) => {
+const a = avg(s.a, sk[0]);
+const b = avg(s.b, sk[0]);
+diff += Math.abs(a - b);
+return { label: sk[1], a: a.toFixed(1), b: b.toFixed(1), aStyle: 'background: #C9A84C; width: ' + (a / (a + b) * 100).toFixed(1) + '%' };
+});
+const even = Math.max(0, Math.round(100 - diff * 15));
+const evenOf = (a, b) => {
+let d = 0;
+skills.forEach((sk) => { d += Math.abs(avg(a, sk[0]) - avg(b, sk[0])); });
+return Math.max(0, Math.round(100 - d * 15));
+};
+const caps = { sachin: true, priya: true };
+const sent = s.sent;
+const card = (id, sel, pick) => {
+const p = P[id];
+const cap = !!caps[id];
+const on = sel === id;
+return {
+name: p.name + (cap ? ' (C)' : ''),
+ovr: ((p.bat + p.bowl + p.field) / 3).toFixed(1),
+pressed: on ? 'true' : 'false',
+fixed: cap || !!sent,
+pick: pick,
+style: 'display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 10px; font-family: inherit; font-size: 14px; font-weight: 600; color: #FFFFFF; ' + (on ? 'background: #1A3A78; border: 1px solid #C9A84C' : (cap ? 'background: #0F2550; border: 1px dashed rgba(201,168,76,0.6)' : 'background: #143063; border: 1px solid rgba(255,255,255,0.10)'))
+};
+};
+const teamA = s.a.map((id) => card(id, s.selA, () => this.setState({ selA: s.selA === id ? null : id })));
+const teamB = s.b.map((id) => card(id, s.selB, () => this.setState({ selB: s.selB === id ? null : id })));
+const picked = !!(s.selA && s.selB);
+let after = even;
+if (picked) {
+const a2 = s.a.map((id) => id === s.selA ? s.selB : id);
+const b2 = s.b.map((id) => id === s.selB ? s.selA : id);
+after = evenOf(a2, b2);
+}
+return {
+balance: balance,
+evenness: even + '% even',
+teamA: teamA,
+teamB: teamB,
+canPropose: picked && !sent,
+waiting: !!sent,
+idle: !picked && !sent,
+give: s.selA ? P[s.selA].name : '',
+get: s.selB ? P[s.selB].name : '',
+evenNum: String(even),
+afterNum: String(after),
+deltaStyle: 'font-size: 13px; font-weight: 600; color: ' + (after >= even ? '#99E5EF' : '#F0997B'),
+send: () => this.setState({ sent: true }),
+startPressed: s.started ? 'true' : 'false',
+pressStart: () => this.setState({ started: !s.started }),
+startLabel: s.started ? 'Waiting for Priya to press start' : 'Press start ›',
+startStyle: 'min-height: 52px; border-radius: 12px; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 16px; ' + (s.started ? 'background: transparent; color: #E2CC96; border: 1px solid #C9A84C' : 'background: #C9A84C; color: #0B1E3D; border: none'),
+withdraw: () => this.setState({ sent: null, selA: null, selB: null })
+};
+}
+}
+</script>
+</body>
+</html>

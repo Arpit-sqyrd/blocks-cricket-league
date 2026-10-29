@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How the rankings work · Office Cricket League</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme: dark;
+  --bg:#0B1E3D; --deep:#060E1F; --panel:#0F2550; --panel2:#143063; --line:rgba(255,255,255,0.14);
+  --text:#FFFFFF; --muted:rgba(255,255,255,0.74); --faint:rgba(255,255,255,0.62);
+  --gold:#C9A84C; --gold-l:#E2CC96; --teal:#99E5EF; --coral:#F0997B;
+  --b-est-bg:rgba(153,229,239,0.14); --b-est:#99E5EF;
+  --b-def-bg:rgba(201,168,76,0.16); --b-def:#E2CC96;
+  --b-tune-bg:rgba(240,153,123,0.16); --b-tune:#F5B9A3;
+  box-sizing:border-box; padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    color-scheme: light;
+    --bg:#EEF2FA; --deep:#D0DAEF; --panel:#FFFFFF; --panel2:#E6ECF7; --line:rgba(11,30,61,0.14);
+    --text:#0B1E3D; --muted:rgba(11,30,61,0.76); --faint:rgba(11,30,61,0.64);
+    --gold:#8F6400; --gold-l:#6B4A00; --teal:#0F6E7A; --coral:#993C1D;
+    --b-est-bg:#DDF4F7; --b-est:#0F5A63; --b-def-bg:#F8F0E0; --b-def:#6B4A00; --b-tune-bg:#FAECE7; --b-tune:#712B13;
+  }
+}
+:root[data-theme="light"]{
+  color-scheme: light;
+  --bg:#EEF2FA; --deep:#D0DAEF; --panel:#FFFFFF; --panel2:#E6ECF7; --line:rgba(11,30,61,0.14);
+  --text:#0B1E3D; --muted:rgba(11,30,61,0.76); --faint:rgba(11,30,61,0.64);
+  --gold:#8F6400; --gold-l:#6B4A00; --teal:#0F6E7A; --coral:#993C1D;
+  --b-est-bg:#DDF4F7; --b-est:#0F5A63; --b-def-bg:#F8F0E0; --b-def:#6B4A00; --b-tune-bg:#FAECE7; --b-tune:#712B13;
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;font-size:17px;line-height:1.6}
+.wrap{max-width:760px;margin:0 auto;padding:56px 22px 96px}
+h1,h2,h3{font-family:Montserrat,'Helvetica Neue',Arial,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(34px,7vw,54px);font-weight:800;letter-spacing:-0.02em}
+h2{font-size:26px;font-weight:800;margin-top:64px;margin-bottom:12px}
+h3{font-size:18px;font-weight:700}
+p{margin:12px 0;max-width:68ch;color:var(--muted)}
+p strong{color:var(--text)}
+.lede{font-size:19px;color:var(--muted);margin-top:18px}
+.num{font-family:Montserrat,sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.hero{margin-top:36px;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.hero-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.rater{background:var(--panel2);border-radius:14px;padding:16px}
+.rater .who{font-size:14px;color:var(--faint)}
+.rater .flow{display:flex;align-items:baseline;gap:10px;margin-top:6px;font-size:15px;color:var(--muted)}
+.rater .raw{font-size:34px;color:var(--faint);text-decoration:line-through;text-decoration-thickness:2px}
+.rater .cal{font-size:34px;color:var(--gold)}
+.hero-note{font-size:14px;color:var(--faint);margin:14px 0 0}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;vertical-align:middle}
+.b-est{background:var(--b-est-bg);color:var(--b-est)}
+.b-def{background:var(--b-def-bg);color:var(--b-def)}
+.b-tune{background:var(--b-tune-bg);color:var(--b-tune)}
+.legend{display:flex;flex-wrap:wrap;gap:10px 18px;margin:18px 0 0;font-size:14px;color:var(--faint)}
+.legend span{display:flex;align-items:center;gap:8px}
+figure{margin:24px 0;overflow-x:auto}
+figure svg{display:block;width:100%;min-width:560px;height:auto}
+figcaption{font-size:14px;color:var(--faint);margin-top:8px}
+.stage{border-top:1px solid var(--line);padding:22px 0}
+.stage-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px}
+.stage-head .idx{font-family:Montserrat,sans-serif;font-weight:800;color:var(--gold);font-size:15px;min-width:22px}
+.formula{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;background:var(--deep);border-radius:10px;padding:12px 14px;margin:12px 0;overflow-x:auto;white-space:pre;color:var(--text)}
+.example{background:var(--panel);border-radius:14px;padding:14px 16px;margin:12px 0;font-size:15px;color:var(--muted)}
+.example b{color:var(--text)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{font-family:Montserrat,sans-serif;font-weight:700;font-size:14px;padding:4px 10px;border-radius:8px;background:var(--panel2)}
+.chip.cut{color:var(--faint);text-decoration:line-through}
+.table-box{overflow-x:auto;margin:16px 0}
+table{border-collapse:collapse;width:100%;min-width:520px;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:Montserrat,sans-serif;font-size:13px;font-weight:700;color:var(--faint)}
+td{color:var(--muted)}
+td:first-child{color:var(--text);font-weight:600}
+.callout{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:18px 0;background:var(--panel)}
+.callout h3{margin-bottom:6px}
+footer{margin-top:64px;font-size:14px;color:var(--faint)}
+@media (max-width:520px){.hero-grid{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main class="wrap">
+<h1>How the rankings work</h1>
+<p class="lede">Office Cricket League · design rationale for the ranking engine, match lifecycle and anonymity model. Every number here is computed in the database, never on anyone’s phone.</p>
+
+<section class="hero" aria-labelledby="hero-t">
+<h3 id="hero-t">Two colleagues rate Sachin’s batting</h3>
+<div class="hero-grid" style="margin-top:14px">
+<div class="rater">
+<div class="who">Rahul gives almost everyone 9</div>
+<div class="flow"><span class="num raw">9</span><span>becomes</span><span class="num cal">7.0</span></div>
+</div>
+<div class="rater">
+<div class="who">Priya rarely goes above 5</div>
+<div class="flow"><span class="num raw">6</span><span>becomes</span><span class="num cal">7.6</span></div>
+</div>
+</div>
+<p class="hero-note">Raw, their scores disagree by 3 points. After calibration they agree within 0.6. A 9 from a generous rater and a 6 from a strict one mean roughly the same thing, and the engine treats them that way.</p>
+</section>
+
+<div class="legend" aria-label="Confidence legend">
+<span><span class="badge b-est">Established method</span> used widely, well understood</span>
+<span><span class="badge b-def">Reasoned default</span> sound logic, not yet validated here</span>
+<span><span class="badge b-tune">Tune after 5 matches</span> a starting guess, kept in config</span>
+</div>
+
+<h2>The pipeline</h2>
+<p>Each stage removes one specific distortion that peer ratings carry. The order matters: calibration must happen before trimming, or a generous rater’s whole set of scores would survive as “normal”.</p>
+
+<figure>
+<svg viewBox="0 0 720 150" role="img" aria-label="Pipeline: match ratings, rater calibration, trimmed average, skill rating, team balancer">
+<g font-family="Montserrat, sans-serif" font-size="14" font-weight="700">
+<rect x="4" y="30" width="120" height="76" rx="12" style="fill:var(--panel2);stroke:var(--line)"/>
+<text x="64" y="64" text-anchor="middle" style="fill:var(--text)">Ratings</text>
+<text x="64" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">1–10 per skill</text>
+<rect x="152" y="30" width="128" height="76" rx="12" style="fill:var(--panel);stroke:var(--gold)"/>
+<text x="216" y="64" text-anchor="middle" style="fill:var(--text)">Calibrate</text>
+<text x="216" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">rater generosity</text>
+<rect x="308" y="30" width="128" height="76" rx="12" style="fill:var(--panel);stroke:var(--gold)"/>
+<text x="372" y="64" text-anchor="middle" style="fill:var(--text)">Trim</text>
+<text x="372" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">grudges, favours</text>
+<rect x="464" y="30" width="120" height="76" rx="12" style="fill:var(--panel);stroke:var(--gold)"/>
+<text x="524" y="64" text-anchor="middle" style="fill:var(--text)">Blend</text>
+<text x="524" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">small samples</text>
+<rect x="612" y="30" width="104" height="76" rx="12" style="fill:var(--panel2);stroke:var(--teal)"/>
+<text x="664" y="64" text-anchor="middle" style="fill:var(--text)">Balance</text>
+<text x="664" y="86" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">per skill</text>
+</g>
+<g stroke-width="1.5" fill="none" style="stroke:var(--faint)">
+<path d="M126 68h20"/><path d="M140 63l6 5-6 5"/>
+<path d="M282 68h20"/><path d="M296 63l6 5-6 5"/>
+<path d="M438 68h20"/><path d="M452 63l6 5-6 5"/>
+<path d="M586 68h20"/><path d="M600 63l6 5-6 5"/>
+</g>
+</svg>
+<figcaption>Gold stages run inside <code>recompute_ratings()</code> each time a match’s rating window closes. The balancer reads the result.</figcaption>
+</figure>
+
+<div class="stage">
+<div class="stage-head"><span class="idx">1</span><h3>Calibrate each rater</h3><span class="badge b-est">Established method</span><span class="badge b-tune">Shrink constant 10</span></div>
+<p>Every rater gets an <strong>offset</strong>: how far their average score sits from the league average. The offset is subtracted from each of their ratings. Raters with few ratings get a shrunken offset, so two early 9s don’t brand someone “generous” forever.</p>
+<div class="formula">offset = (rater_mean − league_mean) × n / (n + 10)
+calibrated = score − offset</div>
+<div class="example"><b>Rahul:</b> 40 ratings averaging 9.0, league mean 6.5 → offset (9.0 − 6.5) × 40/50 = <b>+2.0</b>, so his 9 counts as 7.0. <b>Priya:</b> 40 ratings averaging 4.5 → offset <b>−1.6</b>, so her 6 counts as 7.6.</div>
+<p>Rater-effects correction like this is standard in psychometrics and performance reviews. The shrink constant is the guess: it decides how many ratings it takes before the app trusts a rater’s habit.</p>
+</div>
+
+<div class="stage">
+<div class="stage-head"><span class="idx">2</span><h3>Trim the extremes</h3><span class="badge b-est">Established method</span></div>
+<p>For each player, match and skill, the highest and lowest calibrated scores are dropped before averaging, the way diving and gymnastics judging works. One friend’s 10 or one rival’s 2 barely moves the result. Trimming only applies with 5 or more raters; with 3–4 the plain mean is used; with fewer than 3 the score is discarded as too thin.</p>
+<div class="example">Sachin’s batting, 9 raters:
+<div class="chips"><span class="chip cut">10</span><span class="chip">8</span><span class="chip">8</span><span class="chip">7</span><span class="chip">7</span><span class="chip">7</span><span class="chip">6</span><span class="chip">6</span><span class="chip cut">2</span></div>
+Plain mean <b>6.78</b> → trimmed mean <b>7.00</b>. The lone 2 was dragging him down by a quarter point.</div>
+</div>
+
+<div class="stage">
+<div class="stage-head"><span class="idx">3</span><h3>Blend with Season 0, favour recent form</h3><span class="badge b-est">Bayesian average</span><span class="badge b-tune">Prior weight 3 · decay 0.85</span></div>
+<p>Season 0 acts as a <strong>prior</strong> worth 3 matches. Real matches pile on top, each weighted by how recent it is: the latest counts fully, the one before 0.85, then 0.72, and so on. After 4–5 matches, live form dominates and Season 0 fades out, which is exactly how placement matches behave in ranked games.</p>
+<div class="formula">rating = (3 × prior + Σ wᵢ · scoreᵢ) / (3 + Σ wᵢ)      wᵢ = 0.85^k</div>
+<div class="example"><b>Isha</b>, prior 7.0, two matches: 8.5 (latest) and 8.0.<br>(3 × 7.0 + 1 × 8.5 + 0.85 × 8.0) / (3 + 1.85) = <b>7.48</b>, versus <b>8.27</b> with no prior. Two great games move her up, but not straight past players with eight solid ones. She stays marked Provisional until her third rated match.</div>
+<p>The structure is the same one IMDb uses to keep a three-vote film off the top of its chart. The two numbers are guesses: if rankings feel sluggish after five matches, lower the prior weight; if they feel jumpy, raise the decay toward 0.9.</p>
+</div>
+
+<div class="stage">
+<div class="stage-head"><span class="idx">4</span><h3>Overall and provisional status</h3><span class="badge b-def">Reasoned default</span></div>
+<p>Overall is the plain mean of batting, bowling and fielding. That treats a specialist bowler as slightly weaker overall than an all-rounder, which matches how the balancer values players. A player is <strong>Provisional</strong> while they have fewer than 3 rated matches and fewer than 5 Season 0 raters. If the league later wants specialists ranked higher, weight each player’s best skill more; it is a one-function change.</p>
+</div>
+
+<div class="stage">
+<div class="stage-head"><span class="idx">5</span><h3>Balance teams per skill</h3><span class="badge b-est">Local search</span><span class="badge b-tune">Evenness × 15</span></div>
+<p>With the two captains fixed, the remaining players are dealt out snake-style by overall rating, then the engine tries every 1-for-1 swap and keeps any that shrink the gap. The gap is measured on <strong>each skill separately</strong>, because two teams with equal totals can still be all batters versus all bowlers.</p>
+<div class="formula">gap = |batA − batB| + |bowlA − bowlB| + |fieldA − fieldB|
+evenness % = max(0, 100 − 15 × gap)</div>
+<p>For 22 players this is a few thousand comparisons, well under a second. Late joiners are placed on whichever side keeps the gap smallest, without moving anyone already placed, so nobody gets reshuffled minutes before the toss. When sizes are uneven, the smaller side is targeted 0.3 higher on average.</p>
+</div>
+
+<h2>The match lifecycle</h2>
+<p>Every stage is triggered by a player action, not a deadline, matching how the league actually plays. Each trigger has a fallback so a match can’t get stuck waiting on someone who’s padding up.</p>
+
+<figure>
+<svg viewBox="0 0 720 220" role="img" aria-label="Lifecycle: proposed, matchup vote, teams set, live, over, closed, with triggers and fallbacks">
+<g font-family="Montserrat, sans-serif" font-size="14" font-weight="700" text-anchor="middle">
+<rect x="4" y="20" width="104" height="56" rx="10" style="fill:var(--panel2);stroke:var(--line)"/><text x="56" y="53" style="fill:var(--text)">Proposed</text>
+<rect x="126" y="20" width="104" height="56" rx="10" style="fill:var(--panel);stroke:var(--gold)"/><text x="178" y="53" style="fill:var(--text)">Captain vote</text>
+<rect x="248" y="20" width="104" height="56" rx="10" style="fill:var(--panel);stroke:var(--gold)"/><text x="300" y="53" style="fill:var(--text)">Teams set</text>
+<rect x="370" y="20" width="104" height="56" rx="10" style="fill:var(--panel);stroke:var(--gold)"/><text x="422" y="53" style="fill:var(--text)">Live</text>
+<rect x="492" y="20" width="104" height="56" rx="10" style="fill:var(--panel2);stroke:var(--line)"/><text x="544" y="53" style="fill:var(--text)">Over</text>
+<rect x="614" y="20" width="102" height="56" rx="10" style="fill:var(--panel2);stroke:var(--teal)"/><text x="665" y="53" style="fill:var(--text)">Closed</text>
+</g>
+<g stroke-width="1.5" fill="none" style="stroke:var(--faint)">
+<path d="M110 48h12"/><path d="M117 43l5 5-5 5"/>
+<path d="M232 48h12"/><path d="M239 43l5 5-5 5"/>
+<path d="M354 48h12"/><path d="M361 43l5 5-5 5"/>
+<path d="M476 48h12"/><path d="M483 43l5 5-5 5"/>
+<path d="M598 48h12"/><path d="M605 43l5 5-5 5"/>
+</g>
+<g font-family="DM Sans, sans-serif" font-size="12" text-anchor="middle" style="fill:var(--muted)">
+<text x="117" y="104">10th player</text><text x="117" y="120">joins</text>
+<text x="239" y="104">60% voted</text><text x="239" y="120">or 1h to start</text>
+<text x="361" y="104">both press</text><text x="361" y="120">start</text>
+<text x="483" y="104">captain taps</text><text x="483" y="120">over</text>
+<text x="605" y="104">48h rating</text><text x="605" y="120">window ends</text>
+</g>
+<g font-family="DM Sans, sans-serif" font-size="12" text-anchor="middle" style="fill:var(--coral)">
+<text x="239" y="150">no votes:</text><text x="239" y="166">top suggestion</text>
+<text x="361" y="150">one press:</text><text x="361" y="166">starts after 15 min</text>
+<text x="483" y="150">nobody taps:</text><text x="483" y="166">auto at 3h</text>
+</g>
+<g font-family="DM Sans, sans-serif" font-size="12" style="fill:var(--faint)">
+<text x="4" y="204">Joining stays open from Proposed until Live. Late joiners are auto-placed by the balancer.</text>
+</g>
+</svg>
+<figcaption>Gold stages wait on people; coral lines are the fallbacks that keep them moving. A 5-minute server job (<code>tick()</code>) applies every time-based rule.</figcaption>
+</figure>
+
+<div class="table-box">
+<table>
+<thead><tr><th>Rule</th><th>Why</th><th>Confidence</th></tr></thead>
+<tbody>
+<tr><td>App suggests 3 rating-close, fresh captain pairs</td><td>Teams are built around captains, so a mismatched pair tilts the match before anyone is placed. Freshness keeps rivalries rotating.</td><td><span class="badge b-def">Reasoned default</span></td></tr>
+<tr><td>Vote counts hidden until you vote</td><td>Visible early tallies cause herding toward the leader.</td><td><span class="badge b-est">Established method</span></td></tr>
+<tr><td>Can’t vote for a pair you’re in</td><td>Removes the obvious self-promotion vote without banning nominations.</td><td><span class="badge b-def">Reasoned default</span></td></tr>
+<tr><td>Trades need both captains; captains can’t be traded</td><td>Opposed interests mean only fair swaps pass. Trading the elected captain would void the vote.</td><td><span class="badge b-est">Mechanism design</span></td></tr>
+<tr><td>Balance preview on every trade</td><td>A neutral number counters captains overvaluing their own players.</td><td><span class="badge b-def">Reasoned default</span></td></tr>
+<tr><td>15-minute single-press start, 3-hour auto over</td><td>Stops one absent captain from freezing the match. Three hours covers a typical office game with a buffer.</td><td><span class="badge b-tune">Tune after 5 matches</span></td></tr>
+<tr><td>Soft rating gate: rate first by default, “Join now, rate later” allowed</td><td>The app doesn’t control who plays on the ground, so a hard block would push people to play off-app. Hard gates sit only on what the app owns: seeing the latest rankings and voting on captains. Switch <code>rating_gate</code> to “hard” if fewer than 70% finish within 48 hours.</td><td><span class="badge b-def">Reasoned default</span></td></tr>
+</tbody>
+</table>
+</div>
+
+<h2>Anonymity is enforced by the database</h2>
+<p>If the app downloaded everyone’s ratings and merely hid them on screen, any colleague with browser dev tools could see who rated whom, and honest ratings would stop the day that leaked. So the raw tables have <strong>no read access at all</strong> for any signed-in user. The app can only call functions that return finished numbers.</p>
+
+<figure>
+<svg viewBox="0 0 720 170" role="img" aria-label="Phone talks to server functions which read raw tables; the phone cannot read raw tables directly">
+<g font-family="Montserrat, sans-serif" font-size="14" font-weight="700" text-anchor="middle">
+<rect x="10" y="50" width="150" height="64" rx="12" style="fill:var(--panel2);stroke:var(--line)"/><text x="85" y="78" style="fill:var(--text)">Your phone</text>
+<text x="85" y="98" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">aggregates only</text>
+<rect x="282" y="50" width="160" height="64" rx="12" style="fill:var(--panel);stroke:var(--gold)"/><text x="362" y="78" style="fill:var(--text)">Server functions</text>
+<text x="362" y="98" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">get_leaderboard() …</text>
+<rect x="560" y="50" width="150" height="64" rx="12" style="fill:var(--panel2);stroke:var(--teal)"/><text x="635" y="78" style="fill:var(--text)">Raw ratings</text>
+<text x="635" y="98" font-family="DM Sans, sans-serif" font-size="12" font-weight="500" style="fill:var(--faint)">who rated whom</text>
+</g>
+<g stroke-width="1.5" fill="none" style="stroke:var(--faint)">
+<path d="M162 82h114"/><path d="M270 77l6 5-6 5"/>
+<path d="M444 82h110"/><path d="M548 77l6 5-6 5"/>
+</g>
+<path d="M85 116 C 85 158, 635 158, 635 116" stroke-width="1.5" stroke-dasharray="5 5" fill="none" style="stroke:var(--coral)"/>
+<g stroke-width="2.5" stroke-linecap="round" style="stroke:var(--coral)"><path d="M352 138l16 16"/><path d="M368 138l-16 16"/></g>
+<text x="360" y="30" text-anchor="middle" font-family="DM Sans, sans-serif" font-size="12" style="fill:var(--faint)">Direct reads of raw tables are blocked by row-level security</text>
+</svg>
+<figcaption>The dashed coral path is the one that does not exist. A database test in the plan proves it on every build.</figcaption>
+</figure>
+
+<div class="callout">
+<h3>The small-number leak</h3>
+<p style="margin:0">Even averages can leak. If only 3 people rated Neha and two of them compare notes, they can work out the third person’s score. So per-match scores appear on a profile only when 4 or more people rated that match. Season rankings, which blend many matches, are always safe to show. <span class="badge b-def">Reasoned default</span></p>
+</div>
+
+<h2>What to check after five matches</h2>
+<div class="table-box">
+<table>
+<thead><tr><th>Signal</th><th>If you see this</th><th>Adjust</th></tr></thead>
+<tbody>
+<tr><td>Ranks barely move</td><td>Season 0 is overpowering live form</td><td>Lower <code>prior_weight</code> from 3 to 2</td></tr>
+<tr><td>Ranks swing wildly</td><td>One match counts too much</td><td>Raise <code>decay</code> from 0.85 to 0.9</td></tr>
+<tr><td>Teams feel lopsided at “90% even”</td><td>The evenness scale is too generous</td><td>Raise <code>evenness_k</code> from 15 to 20</td></tr>
+<tr><td>A new rater’s habit isn’t corrected</td><td>Offsets are shrinking too hard</td><td>Lower <code>offset_shrink</code> from 10 to 6</td></tr>
+<tr><td>Captains rarely trade</td><td>The suggested split is already fair, or trades feel awkward</td><td>Nothing to fix if evenness stays high</td></tr>
+<tr><td>Fewer than 70% rate within 48h</td><td>The soft gate isn’t enough</td><td>Set <code>rating_gate</code> to “hard”</td></tr>
+<tr><td>Over 30% “Didn’t see enough” skips</td><td>People feel pushed and are skipping to get through</td><td>Keep the gate soft; shorten the rating flow</td></tr>
+</tbody>
+</table>
+</div>
+<p>All of these live in the <code>app_config</code> table, so they change without a redeploy.</p>
+
+<footer>Companion to PLAN.md · Office Cricket League v1 · October 2026</footer>
+</main>
+</body>
+</html>

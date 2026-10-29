@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Player profile</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="flex: 1; padding: 28px 20px 16px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 64px; height: 64px; border-radius: 32px; background: #143063; border: 1px solid rgba(201,168,76,0.45); display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-weight: 800; font-size: 24px; color: #E2CC96">S</div>
+<div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Sachin Verma</h1>
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">8 matches · rated 64 times</span>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end">
+<span style="font-family: Montserrat, sans-serif; font-size: 30px; font-weight: 800; color: #C9A84C; line-height: 1">#4</span>
+<span style="font-size: 12px; color: rgba(255,255,255,0.72)">overall 7.4</span>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #0F2550; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: rgba(255,255,255,0.72)">Batting</span><span style="font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">7.8</span><span style="font-size: 12px; color: #99E5EF">▲ 0.3</span></div>
+<div style="background: #0F2550; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: rgba(255,255,255,0.72)">Bowling</span><span style="font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">6.9</span><span style="font-size: 12px; color: rgba(255,255,255,0.72)">steady</span></div>
+<div style="background: #0F2550; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: rgba(255,255,255,0.72)">Fielding</span><span style="font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">7.5</span><span style="font-size: 12px; color: #99E5EF">▲ 0.2</span></div>
+</div>
+
+<div style="background: #0F2550; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">Form, last 8 matches</span>
+<div style="display: flex; gap: 4px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{t.pressed}}" onClick="{{t.pick}}" style="{{t.style}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+<svg role="img" aria-label="{{chartLabel}}" width="318" height="120" viewBox="0 0 318 120">
+<line x1="10" y1="10" x2="308" y2="10" stroke="rgba(255,255,255,0.10)" stroke-width="1"></line>
+<line x1="10" y1="60" x2="308" y2="60" stroke="rgba(255,255,255,0.10)" stroke-width="1"></line>
+<line x1="10" y1="110" x2="308" y2="110" stroke="rgba(255,255,255,0.10)" stroke-width="1"></line>
+<polyline points="{{pts}}" fill="none" stroke="#C9A84C" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></polyline>
+<circle cx="{{lastX}}" cy="{{lastY}}" r="5" fill="#C9A84C"></circle>
+</svg>
+<span style="font-size: 12px; color: rgba(255,255,255,0.68)">Recent matches count more toward your rating.</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">Match history</span>
+<div style="background: #0F2550; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Sat, 31 Oct</span><span style="font-size: 12px; color: rgba(255,255,255,0.72)">Rated by 9 · Team B</span></div><span style="font-size: 13px; font-family: Montserrat, sans-serif; font-weight: 700">8.2 · 7.0 · 7.9</span></div>
+<div style="background: #0F2550; border-radius: 12px; padding: 12px 14px; display: flex; justify-content: space-between; align-items: center"><div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Sat, 24 Oct</span><span style="font-size: 12px; color: rgba(255,255,255,0.72)">Rated by 8 · Team A</span></div><span style="font-size: 13px; font-family: Montserrat, sans-serif; font-weight: 700">7.8 · 7.2 · 7.5</span></div>
+</div>
+</div>
+
+<nav style="display: flex; background: #060E1F; border-top: 1px solid rgba(255,255,255,0.12)">
+<a href="Main.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"></path></svg>Home</a>
+<a href="Leaderboard.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"></path></svg>Rankings</a>
+<a href="Teams.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: rgba(255,255,255,0.68); font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="3"></circle><circle cx="17" cy="9" r="2.5"></circle><path d="M3 19c0-3 3-5 6-5s6 2 6 5M15 14c3 0 6 1.5 6 4.5"></path></svg>Teams</a>
+<a href="Profile.dc.html" style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 60px; padding-top: 10px; box-sizing: border-box; text-decoration: none; color: #C9A84C; font-family: Montserrat, sans-serif; font-size: 11px; font-weight: 600"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 20c0-4 4-6 8-6s8 2 8 6"></path></svg>Me</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { skill: 'bat' };
+}
+renderVals() {
+const skill = (this.state && this.state.skill) || 'bat';
+const data = {
+bat: [6.8, 7.2, 7.0, 7.9, 7.5, 8.1, 7.8, 8.2],
+bowl: [6.2, 6.5, 7.1, 6.8, 7.0, 6.6, 7.2, 7.0],
+field: [7.0, 7.4, 7.2, 7.8, 7.3, 7.6, 7.5, 7.9]
+};
+const names = { bat: 'Batting', bowl: 'Bowling', field: 'Fielding' };
+const vals = data[skill];
+const xy = vals.map((v, i) => [10 + i * (298 / 7), 110 - ((v - 4) / 6) * 100]);
+const pts = xy.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+const last = xy[xy.length - 1];
+const tabs = [['bat', 'Bat'], ['bowl', 'Bowl'], ['field', 'Field']].map((d) => ({
+label: d[1],
+pressed: skill === d[0] ? 'true' : 'false',
+pick: () => this.setState({ skill: d[0] }),
+style: 'min-height: 32px; padding: 0 10px; border-radius: 8px; border: none; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 700; ' + (skill === d[0] ? 'background: #C9A84C; color: #0B1E3D' : 'background: #143063; color: rgba(255,255,255,0.78)')
+}));
+return {
+tabs: tabs,
+pts: pts,
+lastX: last[0].toFixed(1),
+lastY: last[1].toFixed(1),
+chartLabel: names[skill] + ' ratings over the last 8 matches, from ' + vals[0] + ' to ' + vals[vals.length - 1]
+};
+}
+}
+</script>
+</body>
+</html>

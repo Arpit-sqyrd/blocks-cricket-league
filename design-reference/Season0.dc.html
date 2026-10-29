@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Season 0 rating</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 8px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 15px; font-weight: 600">‹ Season 0</a>
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.72)">Step 1 of 3 · Batting</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin: 0 20px">
+<div style="height: 4px; border-radius: 2px; background: #C9A84C"></div>
+<div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12)"></div>
+<div style="height: 4px; border-radius: 2px; background: rgba(255,255,255,0.12)"></div>
+</div>
+
+<div style="flex: 1; min-height: 0; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 24px; font-weight: 800">Rate everyone’s batting</h1>
+<span style="font-size: 14px; line-height: 1.45; color: rgba(255,255,255,0.75)">How they bat now, based on the last two years. Rankings reveal Fri, 6 PM.</span>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.78)">
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">1–3 learning</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">4–6 solid</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">7–8 strong</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">9–10 star</span>
+</div>
+
+<div style="flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px">
+<sc-for list="{{rows}}" as="p" hint-placeholder-count="11">
+<div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 12px; border-bottom: 1px solid rgba(255,255,255,0.08)">
+<div style="display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 15px; font-weight: 600">{{p.name}}</span>
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: #C9A84C">{{p.picked}}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{p.opts}}" as="o" hint-placeholder-count="5">
+<button type="button" aria-label="{{o.aria}}" aria-pressed="{{o.pressed}}" onClick="{{o.pick}}" style="{{o.style}}">{{o.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 8px">
+<span style="text-align: center; font-size: 13px; color: rgba(255,255,255,0.72)">{{progress}}</span>
+<button type="button" disabled="{{notReady}}" style="{{nextStyle}}">Next: bowling ›</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { t: { aman: 3, priya: 1, isha: 2, neha: 4 } };
+}
+renderVals() {
+const t = (this.state && this.state.t) || {};
+const people = [['aman', 'Aman Gupta'], ['priya', 'Priya Nair'], ['isha', 'Isha Kapoor'], ['neha', 'Neha Joshi'], ['karan', 'Karan Singh'], ['rohan', 'Rohan Mehta'], ['meera', 'Meera Iyer'], ['vikram', 'Vikram Rao'], ['arjun', 'Arjun Das'], ['dev', 'Dev Malhotra'], ['kabir', 'Kabir Shah']];
+const labels = ['1–3', '4–6', '7–8', '9–10', 'Not sure'];
+const words = ['Learning', 'Solid', 'Strong', 'Star', 'Not sure'];
+const rows = people.map((pp) => {
+const id = pp[0];
+const cur = t[id];
+const opts = labels.map((l, i) => {
+const on = cur === i;
+const isSkip = i === 4;
+return {
+label: l,
+aria: pp[1] + ' batting ' + words[i],
+pressed: on ? 'true' : 'false',
+pick: () => this.setState({ t: Object.assign({}, t, { [id]: i }) }),
+style: 'min-height: 44px; border-radius: 10px; border: 1px solid; font-family: Montserrat, sans-serif; font-weight: 700; font-size: ' + (isSkip ? '12px' : '14px') + '; ' + (on ? (isSkip ? 'background: #99E5EF; color: #0B1E3D; border-color: #99E5EF' : 'background: #C9A84C; color: #0B1E3D; border-color: #C9A84C') : 'background: #143063; color: #FFFFFF; border-color: rgba(255,255,255,0.14)')
+};
+});
+return { name: pp[1], picked: cur === undefined ? '' : words[cur], opts: opts };
+});
+const done = people.filter((pp) => t[pp[0]] !== undefined).length;
+const ready = done === people.length;
+return {
+rows: rows,
+progress: done + ' of ' + people.length + ' rated',
+notReady: !ready,
+nextStyle: 'min-height: 52px; border-radius: 12px; border: none; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 16px; ' + (ready ? 'background: #C9A84C; color: #0B1E3D' : 'background: #143063; color: rgba(255,255,255,0.62)')
+};
+}
+}
+</script>
+</body>
+</html>

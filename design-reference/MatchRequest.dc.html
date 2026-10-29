@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Match request</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; padding: 14px 12px 6px 8px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 15px; font-weight: 600">‹ Home</a>
+</div>
+
+<div style="flex: 1; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: #C9A84C; letter-spacing: 0.06em">MATCH REQUEST · PROPOSED BY KARAN</span>
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 26px; font-weight: 800">Sat, 14 Nov · 7:00 AM</h1>
+<span style="font-size: 14px; color: rgba(255,255,255,0.75)">[VENUE] · join any time before the toss</span>
+</div>
+
+<div style="background: #0F2550; border: 1px solid rgba(201,168,76,0.45); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: baseline; justify-content: space-between">
+<span style="font-family: Montserrat, sans-serif; font-size: 34px; font-weight: 800; line-height: 1">{{yes}}<span style="font-size: 18px; color: rgba(255,255,255,0.72)"> / 10 needed</span></span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px">
+<sc-for list="{{slots}}" as="s" hint-placeholder-count="10">
+<div style="{{s.style}}"></div>
+</sc-for>
+</div>
+<span style="font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 700; color: #E2CC96">{{status}}</span>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+<button type="button" aria-pressed="{{inPressed}}" onClick="{{voteIn}}" style="{{inStyle}}">I’m in</button>
+<button type="button" aria-pressed="{{outPressed}}" onClick="{{voteOut}}" style="{{outStyle}}">Can’t make it</button>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">Who’s in</span>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{inList}}" as="n" hint-placeholder-count="8">
+<span style="display: flex; align-items: center; gap: 6px; padding: 6px 10px 6px 6px; border-radius: 18px; background: #143063; font-size: 14px; font-weight: 600"><span style="width: 24px; height: 24px; border-radius: 12px; background: #1A3A78; display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-size: 12px; font-weight: 700; color: #E2CC96">{{n.initial}}</span>{{n.name}}</span>
+</sc-for>
+</div>
+<span style="font-size: 13px; color: rgba(255,255,255,0.72)">3 can’t make it · 4 haven’t voted</span>
+</div>
+
+<div style="margin-top: auto; background: #0F2550; border-radius: 12px; padding: 14px; font-size: 13px; line-height: 1.5; color: rgba(255,255,255,0.78)">At 10 players the match is scheduled and captain voting opens. You can keep joining until both captains press start.</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { vote: null };
+}
+renderVals() {
+const vote = this.state && this.state.vote;
+const names = ['Karan', 'Aman', 'Priya', 'Rohan', 'Neha', 'Isha', 'Vikram', 'Meera'];
+const list = vote === 'in' ? names.concat(['Sachin (you)']) : names;
+const yes = list.length;
+const need = Math.max(0, 10 - yes);
+const slots = [];
+for (let i = 0; i < 10; i++) {
+slots.push({ style: 'height: 10px; border-radius: 3px; background: ' + (i < yes ? '#C9A84C' : 'rgba(255,255,255,0.14)') });
+}
+const btn = 'min-height: 48px; border-radius: 12px; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 15px; border: 1px solid; ';
+return {
+yes: String(yes),
+slots: slots,
+status: need === 0 ? 'Match scheduled · captain vote open' : (need === 1 ? '1 more to lock it in' : need + ' more to lock it in'),
+inList: list.map((n) => ({ name: n, initial: n.charAt(0) })),
+inPressed: vote === 'in' ? 'true' : 'false',
+outPressed: vote === 'out' ? 'true' : 'false',
+voteIn: () => this.setState({ vote: vote === 'in' ? null : 'in' }),
+voteOut: () => this.setState({ vote: vote === 'out' ? null : 'out' }),
+inStyle: btn + (vote === 'in' ? 'background: #C9A84C; color: #0B1E3D; border-color: #C9A84C' : 'background: transparent; color: #E2CC96; border-color: #C9A84C'),
+outStyle: btn + (vote === 'out' ? 'background: #FFFFFF; color: #0B1E3D; border-color: #FFFFFF' : 'background: transparent; color: rgba(255,255,255,0.82); border-color: rgba(255,255,255,0.24)')
+};
+}
+}
+</script>
+</body>
+</html>

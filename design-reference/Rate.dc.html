@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rate a player</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 12px 6px 8px">
+<a href="Main.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 15px; font-weight: 600">‹ Saturday’s match</a>
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.72)">Player 4 of 9</span>
+</div>
+<div style="height: 4px; margin: 0 20px; border-radius: 2px; background: rgba(255,255,255,0.12); overflow: hidden"><div style="width: 44%; height: 4px; background: #C9A84C"></div></div>
+
+<div style="flex: 1; padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 14px">
+<div style="width: 56px; height: 56px; border-radius: 28px; background: #143063; border: 1px solid rgba(201,168,76,0.45); display: flex; align-items: center; justify-content: center; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 20px; color: #E2CC96">R</div>
+<div style="display: flex; flex-direction: column; gap: 2px">
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 22px; font-weight: 800">Rohan Mehta</h1>
+<span style="font-size: 14px; color: rgba(255,255,255,0.72)">Played for Team A</span>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; color: rgba(255,255,255,0.78)">
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">1–3 off day</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">4–6 solid</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">7–8 strong</span>
+<span style="padding: 4px 8px; border-radius: 6px; background: #0F2550">9–10 match-winner</span>
+</div>
+
+<sc-for list="{{skills}}" as="sk" hint-placeholder-count="3">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; align-items: center; justify-content: space-between; min-height: 32px">
+<div style="display: flex; align-items: baseline; gap: 10px">
+<span style="font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 700">{{sk.label}}</span>
+<span style="font-family: Montserrat, sans-serif; font-size: 16px; font-weight: 800; color: #C9A84C">{{sk.value}}</span>
+</div>
+<sc-if value="{{sk.canSkip}}" hint-placeholder-val="{{ true }}">
+<button type="button" aria-pressed="{{sk.skipPressed}}" onClick="{{sk.toggleSkip}}" style="{{sk.skipStyle}}">{{sk.skipLabel}}</button>
+</sc-if>
+</div>
+<sc-if value="{{sk.active}}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{sk.nums}}" as="n" hint-placeholder-count="10">
+<button type="button" aria-label="{{n.aria}}" aria-pressed="{{n.pressed}}" onClick="{{n.pick}}" style="{{n.style}}">{{n.label}}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{sk.skipped}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 94px; border-radius: 10px; border: 1px dashed rgba(255,255,255,0.24); display: flex; align-items: center; justify-content: center; font-size: 14px; color: rgba(255,255,255,0.72)">Skipped · won’t affect their rating</div>
+</sc-if>
+</div>
+</sc-for>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<button type="button" disabled="{{notReady}}" style="{{nextStyle}}">{{nextLabel}}</button>
+<span style="text-align: center; font-size: 12px; color: rgba(255,255,255,0.68)">Only averages are ever shown. No one sees your ratings.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { r: { bat: 7 }, skip: {} };
+}
+renderVals() {
+const r = (this.state && this.state.r) || {};
+const skip = (this.state && this.state.skip) || {};
+const base = 'min-height: 44px; border-radius: 10px; border: 1px solid; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 16px; ';
+const defs = [
+{ key: 'bat', label: 'Batting', canSkip: true, skipLabel: 'Didn’t bat' },
+{ key: 'bowl', label: 'Bowling', canSkip: true, skipLabel: 'Didn’t bowl' },
+{ key: 'field', label: 'Fielding', canSkip: false, skipLabel: '' }
+];
+const skills = defs.map((d) => {
+const skipped = !!skip[d.key];
+const nums = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => {
+const sel = r[d.key] === n;
+return {
+label: String(n),
+aria: d.label + ' ' + n,
+pressed: sel ? 'true' : 'false',
+style: base + (sel ? 'background: #C9A84C; color: #0B1E3D; border-color: #C9A84C' : 'background: #143063; color: #FFFFFF; border-color: rgba(255,255,255,0.14)'),
+pick: () => this.setState({ r: Object.assign({}, r, { [d.key]: n }) })
+};
+});
+return {
+label: d.label,
+canSkip: d.canSkip,
+skipLabel: d.skipLabel,
+skipped: skipped,
+active: !skipped,
+skipPressed: skipped ? 'true' : 'false',
+value: skipped ? '' : (r[d.key] ? String(r[d.key]) : '–'),
+nums: nums,
+toggleSkip: () => this.setState({ skip: Object.assign({}, skip, { [d.key]: !skipped }) }),
+skipStyle: 'min-height: 32px; padding: 0 12px; border-radius: 16px; font-size: 13px; font-weight: 600; font-family: inherit; ' + (skipped ? 'background: #99E5EF; color: #0B1E3D; border: 1px solid #99E5EF' : 'background: transparent; color: rgba(255,255,255,0.78); border: 1px solid rgba(255,255,255,0.24)')
+};
+});
+const ready = defs.every((d) => skip[d.key] || r[d.key]);
+return {
+skills: skills,
+notReady: !ready,
+nextLabel: ready ? 'Next player ›' : 'Rate each skill to continue',
+nextStyle: 'min-height: 52px; border-radius: 12px; border: none; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 16px; ' + (ready ? 'background: #C9A84C; color: #0B1E3D' : 'background: #143063; color: rgba(255,255,255,0.62)')
+};
+}
+}
+</script>
+</body>
+</html>

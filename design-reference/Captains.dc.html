@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Captain matchup vote</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=DM+Sans:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#C9A84C}a:hover{color:#E2CC96}
+button{cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #0B1E3D; color: #FFFFFF; font-family: 'DM Sans', 'Helvetica Neue', Arial, sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="display: flex; align-items: center; padding: 14px 12px 6px 8px">
+<a href="MatchRequest.dc.html" style="display: flex; align-items: center; min-height: 44px; padding: 0 12px; text-decoration: none; font-size: 15px; font-weight: 600">‹ Sat, 14 Nov match</a>
+</div>
+
+<div style="flex: 1; padding: 8px 20px 20px; display: flex; flex-direction: column; gap: 14px; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 12px; font-weight: 600; color: #C9A84C; letter-spacing: 0.06em">MATCH SCHEDULED · 11 PLAYERS IN</span>
+<h1 style="margin: 0; font-family: Montserrat, sans-serif; font-size: 26px; font-weight: 800">Pick the captains</h1>
+<span style="font-size: 14px; line-height: 1.45; color: rgba(255,255,255,0.75)">{{subline}}</span>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{options}}" as="o" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{o.pressed}}" disabled="{{o.locked}}" onClick="{{o.pick}}" style="{{o.style}}">
+<div style="display: flex; align-items: center; justify-content: space-between; width: 100%">
+<span style="font-family: Montserrat, sans-serif; font-size: 18px; font-weight: 800">{{o.title}}</span>
+<span style="font-family: Montserrat, sans-serif; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.78)">{{o.ratings}}</span>
+</div>
+<span style="font-size: 13px; color: #99E5EF">{{o.tag}}</span>
+<sc-if value="{{o.showCount}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; align-items: center; gap: 10px; width: 100%">
+<div style="flex: 1; height: 6px; border-radius: 3px; background: rgba(255,255,255,0.12); overflow: hidden"><div style="{{o.barStyle}}"></div></div>
+<span style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.82)">{{o.count}}</span>
+</div>
+</sc-if>
+</button>
+</sc-for>
+</div>
+
+<button type="button" style="min-height: 44px; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3); background: transparent; color: rgba(255,255,255,0.82); font-family: inherit; font-size: 14px; font-weight: 600">+ Nominate a different matchup</button>
+
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px">
+<sc-if value="{{notVoted}}" hint-placeholder-val="{{ true }}">
+<button type="button" disabled="{{noPick}}" onClick="{{cast}}" style="{{castStyle}}">Cast vote</button>
+</sc-if>
+<sc-if value="{{voted}}" hint-placeholder-val="{{ false }}">
+<span style="text-align: center; font-size: 14px; font-weight: 600; color: #E2CC96; min-height: 52px; display: flex; align-items: center; justify-content: center">Vote cast · teams split when voting closes</span>
+</sc-if>
+<span style="text-align: center; font-size: 12px; line-height: 1.45; color: rgba(255,255,255,0.68)">Suggested from players with close ratings who haven’t captained recently. Vote counts show after you vote.</span>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { pick: null, voted: false };
+}
+renderVals() {
+const s = this.state;
+const base = [
+{ id: 'a', title: 'Sachin vs Isha', ratings: '7.4 · 7.5', tag: 'First time facing off', votes: 2 },
+{ id: 'b', title: 'Aman vs Priya', ratings: '7.8 · 7.7', tag: 'Rematch of 10 Oct', votes: 1 },
+{ id: 'c', title: 'Neha vs Karan', ratings: '7.4 · 7.1', tag: 'Neither has captained yet', votes: 1 }
+];
+const total = base.reduce((t, o) => t + o.votes, 0) + (s.voted ? 1 : 0);
+const options = base.map((o) => {
+const on = s.pick === o.id;
+const n = o.votes + (s.voted && on ? 1 : 0);
+return {
+title: o.title,
+ratings: o.ratings,
+tag: o.tag,
+pressed: on ? 'true' : 'false',
+locked: s.voted,
+showCount: s.voted,
+count: n + (n === 1 ? ' vote' : ' votes'),
+barStyle: 'height: 6px; background: #C9A84C; width: ' + Math.round(n / total * 100) + '%',
+pick: () => this.setState({ pick: o.id }),
+style: 'display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px 16px; border-radius: 14px; font-family: inherit; color: #FFFFFF; text-align: left; ' + (on ? 'background: #1A3A78; border: 1px solid #C9A84C' : 'background: #0F2550; border: 1px solid rgba(255,255,255,0.10)')
+};
+});
+return {
+options: options,
+subline: total + ' of 11 voted · closes at 60% or 1h before start',
+notVoted: !s.voted,
+voted: s.voted,
+noPick: !s.pick,
+cast: () => this.setState({ voted: true }),
+castStyle: 'min-height: 52px; border-radius: 12px; border: none; font-family: Montserrat, sans-serif; font-weight: 700; font-size: 16px; ' + (s.pick ? 'background: #C9A84C; color: #0B1E3D' : 'background: #143063; color: rgba(255,255,255,0.62)')
+};
+}
+}
+</script>
+</body>
+</html>
