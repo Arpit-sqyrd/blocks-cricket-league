@@ -25,27 +25,24 @@ select isnt(
 -- ---------------------------------------------------------------- one full match of play data
 create temp table fx on commit drop as
 select (select id from public.players where display_name = 'Aman') as aman,
-       (select id from public.players where display_name = 'Priya') as priya;
+       (select id from public.players where display_name = 'Priya') as priya,
+       '00000000-0000-0000-0000-0000000008d1'::uuid as m,
+       '00000000-0000-0000-0000-0000000008e1'::uuid as opt;
 
 insert into public.matches (id, proposed_by, starts_at, venue, status)
-select '00000000-0000-0000-0000-0000000008d1', aman, now(), 'Ground', 'closed'::public.match_status from fx;
+select m, aman, now(), 'Ground', 'closed'::public.match_status from fx;
 insert into public.match_participants (match_id, player_id, team)
-select '00000000-0000-0000-0000-0000000008d1', aman, 'A' from fx
-union all select '00000000-0000-0000-0000-0000000008d1', priya, 'B' from fx;
+select m, aman, 'A' from fx union all select m, priya, 'B' from fx;
 insert into public.matchup_options (id, match_id, player_1, player_2, source)
-select '00000000-0000-0000-0000-0000000008e1', '00000000-0000-0000-0000-0000000008d1',
-       aman, priya, 'suggested' from fx;
-insert into public.matchup_votes (match_id, voter_id, option_id)
-select '00000000-0000-0000-0000-0000000008d1', aman, '00000000-0000-0000-0000-0000000008e1'
-  from fx;
+select opt, m, aman, priya, 'suggested' from fx;
+insert into public.matchup_votes (match_id, voter_id, option_id) select m, aman, opt from fx;
 insert into public.trades (match_id, proposed_by, give_player, get_player)
-select '00000000-0000-0000-0000-0000000008d1', aman, aman, priya from fx;
+select m, aman, aman, priya from fx;
 insert into public.match_ratings (match_id, rater_id, ratee_id, skill, score)
-select '00000000-0000-0000-0000-0000000008d1', aman, priya, 'bat'::public.skill, 7 from fx;
-insert into public.rating_progress (match_id, rater_id, ratee_id)
-select '00000000-0000-0000-0000-0000000008d1', aman, priya from fx;
+select m, aman, priya, 'bat'::public.skill, 7 from fx;
+insert into public.rating_progress (match_id, rater_id, ratee_id) select m, aman, priya from fx;
 insert into public.match_skill_scores (match_id, player_id, skill, score, raters)
-select '00000000-0000-0000-0000-0000000008d1', priya, 'bat'::public.skill, 7, 1 from fx;
+select m, priya, 'bat'::public.skill, 7, 1 from fx;
 insert into public.season0_ratings (rater_id, ratee_id, skill, tier)
 select aman, priya, 'bowl'::public.skill, 2 from fx;
 insert into public.skill_ratings (player_id, skill, rating) select priya, 'bat'::public.skill, 7 from fx;
