@@ -4,9 +4,9 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 1 — Setup
 
-- [x] 1. Scaffold the app — Vite 5 + React 18 + TS 5.8 strict, ESLint 9 + Prettier, Vitest smoke test, Supabase CLI 2.122 via `pnpm supabase`. Build/test/lint green. Committed in `ee82096`.
+- [x] 1. Scaffold the app — Vite + React + TS strict, ESLint + Prettier, Vitest smoke test, Supabase CLI via `pnpm supabase` (versions upgraded after Task 3, see Notes). Build/test/lint green. Committed in `ee82096`.
 - [x] 2. Connect GitHub repo, create Supabase project (browser) — repo private, `main` + `dev` pushed; new Mumbai project `ymsehisxrqhlsisrhoys` (old Sydney one deleted); anon sign-ins, Site URL, 200/h limit; `.env.local` written; both Actions secrets verified. Email provider off (only anonymous enabled).
-- [ ] 3. Initialize Supabase config and CI
+- [x] 3. Initialize Supabase config and CI — first migration (pgcrypto, pg_cron, pg_net, `private`), pgTAP smoke 6/6, ci #1 (dev) + ci #2 (main) green, deploy #1 green, migration visible in Supabase. Plan: Postgres 15 → 17.
 - [ ] 4. Build the design tokens and app shell
 
 ## Phase 2 — Identity and data
@@ -51,7 +51,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Notes
 
-- `create-vite` 9 now ships React 19 / Vite 8 / TS 7 / oxlint; pinned back to the plan's React 18 / Vite 5 / TS 5 / ESLint.
-- `pnpm-workspace.yaml` `allowBuilds` permits install scripts for `esbuild` and `supabase` only (pnpm blocks them by default).
+- Versions policy (Jerry, 2026-10-29): latest of everything. Now React 19.3, Vite 8.3, React Router 8.5 (`react-router`), Vitest 5, ESLint 10, Node 26 LTS, GitHub Actions checkout/setup-node/upload-artifact v7, pnpm/action-setup v6. Exception: TypeScript 6.0.3, because typescript-eslint 8.72 refuses TS 7 ("does not support TS 7.0"); revisit when it does.
+- `pnpm-workspace.yaml` `allowBuilds` permits install scripts for `supabase` only (pnpm blocks them by default; esbuild left with Vite 5).
 - `C:\Arpit Agarwal\Workspace` is itself a git repo. Task 2's `git init -b main` in this folder makes a separate nested repo, so never run git commands from the parent.
-- Next: Task 3 (Supabase config + CI). Open question for Jerry: switch to the publishable key (plan edit, before launch)?
+- Next: Task 4 (design tokens and app shell), the last task of Phase 1. CI warnings to watch: none expected after the Actions upgrade. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
