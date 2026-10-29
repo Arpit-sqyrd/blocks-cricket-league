@@ -12,9 +12,9 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 ## Phase 2 — Identity and data
 
 - [x] 5. Write the schema migration — 4 migrations (identity+config, matches, ratings, notifications), RLS on every table, app_config defaults; pgTAP 12/12 incl. RATE-14, RATE-15, S0-03 (ci #7).
-- [x] 6. Write the RLS policies and the anonymity test — 6 policies; `private.current_player_id()` + `public.my_player_id()` (pending plan approval); tick/recompute stubs revoked; ANON-01..05 + AUTH-06 24/24 (ci #7).
-- [ ] 7. Implement name + PIN sign-in and test mode
-- [x] 8. Load players and the reset script — 12 fixture players (PIN 0000) + placeholder `season0_reveal_at` in seed.sql; `players.prod.sql` (git-ignored) has 14 placeholder names + placeholder reveal, both TBD by Jerry before launch; `reset_test_data.sql` → `private.reset_test_data()`, refuses unless test_mode = 'true'. pgTAP TM-03, TM-04 + seed checks 16/16 (ci #10). Done ahead of Task 7, which waits on plan approval.
+- [x] 6. Write the RLS policies and the anonymity test — 6 policies; `private.current_player_id()` + `public.my_player_id()` (approved 2026-10-30); tick/recompute stubs revoked; ANON-01..05 + AUTH-06 24/24 (ci #7).
+- [x] 7. Implement name + PIN sign-in and test mode — `list_players`, `claim_player` (bcrypt; BAD_PIN/PIN_LOCKED returned so failures persist, plan edit approved), `sign_out` (AUTH-10), `get_public_config` (+test_mode); Sign in screen + PIN pad, sign-in gate, Home greeting + account sheet (Switch player in test mode). pgTAP AUTH-01..10 + TM-01 28/28; Vitest Sign in screen vs fake backend; Playwright AUTH-01/02/03/04/10, TM-01/02, UX-03 on the gated app (ci #14).
+- [x] 8. Load players and the reset script — 12 fixture players (PIN 0000) + placeholder `season0_reveal_at` in seed.sql; `players.prod.sql` (git-ignored) has 14 placeholder names + placeholder reveal, both TBD by Jerry before launch; `reset_test_data.sql` → `private.reset_test_data()`, refuses unless test_mode = 'true'. pgTAP TM-03, TM-04 + seed checks 16/16 (ci #10).
 
 ## Phase 3 — Ranking engine
 
@@ -56,4 +56,6 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - `C:\Arpit Agarwal\Workspace` is itself a git repo. Task 2's `git init -b main` in this folder makes a separate nested repo, so never run git commands from the parent.
 - Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip (deploy #2 green).
 - Dummy data (Jerry, 2026-10-30): fixture players and other test records may live in production during testing; Task 26 removes them (`remove_fixtures.sql`, TM-05) and drops `--include-seed` from deploy.yml before launch.
-- Next: Task 7, blocked on a plan edit (expose `test_mode` via `get_public_config()`; add `my_player_id()` to the API list). Task 8 done with placeholders; real names and reveal time are due before Task 26. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
+- E2E runs only in CI (it signs in, fails PINs and flips test_mode via test-only SQL); never point Playwright at production. New RPCs must add an AUTH-06 check (unclaimed session → NOT_SIGNED_IN).
+- Phase 2 done 2026-10-30; `main` fast-forwarded (migrations, seed and fixture players deployed to production).
+- Next: Phase 3, Task 9. Task 8 done with placeholders; real names and reveal time are due before Task 26. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
