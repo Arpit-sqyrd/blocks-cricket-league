@@ -14,7 +14,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 5. Write the schema migration — 4 migrations (identity+config, matches, ratings, notifications), RLS on every table, app_config defaults; pgTAP 12/12 incl. RATE-14, RATE-15, S0-03 (ci #7).
 - [x] 6. Write the RLS policies and the anonymity test — 6 policies; `private.current_player_id()` + `public.my_player_id()` (pending plan approval); tick/recompute stubs revoked; ANON-01..05 + AUTH-06 24/24 (ci #7).
 - [ ] 7. Implement name + PIN sign-in and test mode
-- [ ] 8. Load players and the reset script
+- [x] 8. Load players and the reset script — 12 fixture players (PIN 0000) + placeholder `season0_reveal_at` in seed.sql; `players.prod.sql` (git-ignored) has 14 placeholder names + placeholder reveal, both TBD by Jerry before launch; `reset_test_data.sql` → `private.reset_test_data()`, refuses unless test_mode = 'true'. pgTAP TM-03, TM-04 + seed checks 16/16 (ci #10). Done ahead of Task 7, which waits on plan approval.
 
 ## Phase 3 — Ranking engine
 
@@ -55,4 +55,4 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - `pnpm-workspace.yaml` `allowBuilds` permits install scripts for `supabase` only (pnpm blocks them by default; esbuild left with Vite 5).
 - `C:\Arpit Agarwal\Workspace` is itself a git repo. Task 2's `git init -b main` in this folder makes a separate nested repo, so never run git commands from the parent.
 - Phase 1 done 2026-10-29; `main` fast-forwarded to the Phase 1 tip (deploy #2 green).
-- Next: Task 7, blocked on a plan edit (expose `test_mode` via `get_public_config()`; add `my_player_id()` to the API list). Task 8 needs player names + `season0_reveal_at` from Jerry. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
+- Next: Task 7, blocked on a plan edit (expose `test_mode` via `get_public_config()`; add `my_player_id()` to the API list). Task 8 done with placeholders; real names and reveal time are due before Task 26. Open question for Jerry: switch to the publishable key (plan edit, before launch)?
