@@ -14,6 +14,7 @@ export default defineConfig([
     'playwright-report',
     'test-results',
     'supabase/functions',
+    '*.timestamp-*', // temporary files Vite writes while loading its config
   ]),
   {
     files: ['**/*.{ts,tsx}'],
