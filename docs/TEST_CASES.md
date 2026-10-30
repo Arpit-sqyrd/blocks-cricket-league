@@ -136,7 +136,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | LIFE-02 | Both press | Captain B also presses | `live`; roster locked | DB | P0 |
 | LIFE-03 | 15-minute fallback | A pressed 16 min ago, B never; `tick()` | `live` | DB | P1 |
 | LIFE-04 | Fallback not early | A pressed 14 min ago; `tick()` | Still `teams_set` | DB | P1 |
-| LIFE-05 | Captain ends match | Either captain calls `mark_over` | `over`; rating opens; push sent | DB | P0 |
+| LIFE-05 | Captain ends match | Either captain calls `mark_over` | `over`; rating opens; no push yet (RATE-23) | DB | P0 |
 | LIFE-06 | 3-hour auto over | `started_at` 3h 1m ago; `tick()` | `over` | DB | P0 |
 | LIFE-07 | Not before 3 hours | `started_at` 2h 59m ago; `tick()` | Still `live` | DB | P0 |
 | LIFE-08 | Close at 48 hours | `over_at` 48h 1m ago; `tick()` | `closed`; `recompute_ratings()` ran; new leaderboard snapshot | DB | P0 |
@@ -144,6 +144,12 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | LIFE-10 | Tick is idempotent | Call `tick()` twice in a row in each scenario above | Second call changes nothing | DB | P0 |
 | LIFE-11 | Invalid transition | `mark_over` on a `teams_set` match | `INVALID_TRANSITION` | DB | P1 |
 | LIFE-12 | Non-captain controls | Non-captain calls `press_start` / `mark_over` | `NOT_CAPTAIN` | DB | P0 |
+| LIFE-13 | Play again, same sides | Captain calls `play_again(m, false)` after `over` | New match `teams_set`, same match day and venue, same captains and teams; `captain_count` unchanged | DB | P0 |
+| LIFE-14 | Play again, new sides | Captain calls `play_again(m, true)` | New match `matchup_vote` with 3 suggestions and `vote_closes_at` = now + 5 min; `tick()` 6 min later closes it and splits teams | DB | P0 |
+| LIFE-15 | Play again limits | Non-captain calls it; captain calls it 2h 1m after `over_at`; captain calls it on a `live` match | `NOT_CAPTAIN`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
+| LIFE-16 | Leaving and arriving between games | After play again, two players tap Can't make it and one new player joins | Leavers removed without a rebalance; joiner backfilled; `press_start` refused with `NOT_ENOUGH_PLAYERS` below 10 | DB | P1 |
+| LIFE-17 | Match day uses league time | Games at 05:00 and 07:00 IST on the same date (the first is the previous UTC day) | Same match day | DB | P1 |
+| LIFE-18 | Play again UI | Captain opens Teams after Match over | Same sides / New sides shown; others see "Game over · rate after your last game today"; the new match shows "Game 2 today" | E2E | P1 |
 
 ## RATE — Post-match rating and the rating gate
 
@@ -157,11 +163,11 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RATE-06 | Whole-player skip | Submit `{"unseen": true}` | No rating rows; `rating_progress.unseen = true`; counts as answered | DB | P0 |
 | RATE-07 | Soft gate allows join | `rating_gate = 'soft'`; 1 player unanswered; `join_match` | Join succeeds; player still pending | DB | P0 |
 | RATE-08 | Hard gate blocks, then lifts | `rating_gate = 'hard'`; `join_match` with 1 unanswered; answer it; join again | First call `RATING_PENDING`; second succeeds | DB | P0 |
-| RATE-09 | Only the last match gates | Player played matches 1 and 2, finished 2, never rated 1 | Not gated | DB | P1 |
+| RATE-09 | Only the last match day gates | Player played on days 1 and 2, finished day 2, never rated day 1 | Not gated | DB | P1 |
 | RATE-10 | Cancelled or removed doesn't gate | Last match cancelled, or player left before start | Not gated | DB | P0 |
 | RATE-11 | Non-player not gated | Player not on the last match's locked roster | Not gated | DB | P0 |
 | RATE-12 | Late ratings count | Rate match 1 after its 48h close, then match 2 closes | Late rating included in match 2's recompute | DB | P1 |
-| RATE-13 | Window ends at next match | Caller's next match is `live`; try rating the previous one | `RATING_WINDOW_CLOSED` | DB | P1 |
+| RATE-13 | Window ends at the next match day | Caller's next match on a later day is `live`; try rating the earlier one | `RATING_WINDOW_CLOSED` | DB | P1 |
 | RATE-14 | Invalid targets | Rate self; rate a non-participant; rate during `live` | `SELF_RATING`; rejected; rejected | DB | P0 |
 | RATE-15 | Score bounds | Submit 0 and 11 | Rejected by the CHECK constraint | DB | P1 |
 | RATE-16 | Soft gate UI | Pending player taps I'm in | Rate screen opens with "Join now, rate later" at the bottom; finishing returns to the request and joins automatically; tapping the link joins immediately | E2E | P0 |
@@ -172,8 +178,13 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RATE-20 | Unlock on last answer | Same player answers their final teammate | Next `get_leaderboard` call returns current data, `stale = false` | DB | P0 |
 | RATE-21 | Stale is consistent | Pending player opens Home, Rankings and Profile | All three show the locked banner; none shows fresh numbers | E2E | P0 |
 | RATE-22 | Completion counter | 8 of 11 participants finish | `get_rating_completion` returns 8 / 11 with no names; Rate header shows "8 of 11 have rated" | DB + E2E | P1 |
-| RATE-23 | Rate-now push | Captain taps Match over | Every participant gets "Rate now while you're together" | E2E / Manual | P1 |
+| RATE-23 | One push per day | 3-game day: captain marks each game over and plays again twice; `tick()` after each | No rating push while a later game that day is before `over`; each player gets one push 10 min after their last game, covering all their games; a player who left after game 1 gets theirs then | DB + Manual | P1 |
 | RATE-24 | Health query | Run `rating_health.sql` on fixture matches | Per match: share finished within 48h and share of unseen skips, matching hand counts | DB | P1 |
+| RATE-25 | Same-day game never gates | Game 1 `over` with answers missing; on game 2 the same day: `join_match` with `rating_gate = 'hard'`, `vote_matchup`, be suggested and nominated | All succeed; the player counts in the 60% denominator | DB | P0 |
+| RATE-26 | Rate after the last game | Game 2 the same day is `live`; submit ratings for game 1 | Accepted | DB | P0 |
+| RATE-27 | The whole day gates the next day | Day 1 has 3 games; player finished game 3 only; next day, `rating_gate = 'hard'` and `join_match` | `RATING_PENDING`; `get_pending_rating` returns game 1 with `games = 2` | DB | P0 |
+| RATE-28 | Day queue order | Open Rate after a 3-game day | Game 1's queue first with "Game 1 of 3 · player 1 of 11"; finishing it moves to game 2 | E2E | P1 |
+| RATE-29 | No banner before a recompute | Pending player calls `get_leaderboard` before any newer snapshot exists | `stale = false` | DB | P1 |
 
 ## RANK — Ranking engine (pure helpers, then full recompute)
 
@@ -280,6 +291,6 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 
 | ID | Case | Steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| E2E-01 | Full match | 12 fixture players: propose → 10 join → 2 late joins → matchup vote → split → one trade → both press start → over → all rate (one unseen skip) → a player with an unfinished queue joins the next match via "Join now, rate later", is refused a matchup vote, and sees stale rankings → close via `tick()` | Leaderboard reflects the new ratings; the pending player sees them only after finishing | E2E | P0 |
+| E2E-01 | Full match | 12 fixture players: propose → 10 join → 2 late joins → matchup vote → split → one trade → both press start → over → a captain taps Play again (same sides) → both press start → over → all rate both games (one unseen skip) → a player with an unfinished queue joins the next match via "Join now, rate later", is refused a matchup vote, and sees stale rankings → close via `tick()` | Leaderboard reflects the new ratings; the pending player sees them only after finishing | E2E | P0 |
 | E2E-02 | Season 0 | All players rate 3 skills → reveal time passes → `tick()` | Leaderboard appears with Provisional labels where expected | E2E | P0 |
 | E2E-03 | Field rehearsal | 10+ colleagues run one real match on their own phones | No blockers; note confusing moments for a fix list | Manual | P0 |
