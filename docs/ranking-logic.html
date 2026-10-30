@@ -152,10 +152,10 @@ calibrated = score − offset</div>
 
 <div class="stage">
 <div class="stage-head"><span class="idx">2</span><h3>Trim the extremes</h3><span class="badge b-est">Established method</span></div>
-<p>For each player, match and skill, the highest and lowest calibrated scores are dropped before averaging, the way diving and gymnastics judging works. One friend’s 10 or one rival’s 2 barely moves the result. Trimming only applies with 5 or more raters; with 3–4 the plain mean is used; with fewer than 3 the score is discarded as too thin.</p>
-<div class="example">Sachin’s batting, 9 raters:
-<div class="chips"><span class="chip cut">10</span><span class="chip">8</span><span class="chip">8</span><span class="chip">7</span><span class="chip">7</span><span class="chip">7</span><span class="chip">6</span><span class="chip">6</span><span class="chip cut">2</span></div>
-Plain mean <b>6.78</b> → trimmed mean <b>7.00</b>. The lone 2 was dragging him down by a quarter point.</div>
+<p>For each player, match and skill, the highest and lowest calibrated scores are dropped before averaging, the way diving and gymnastics judging works. One friend’s 10 or one rival’s 2 barely moves the result. With 5–7 raters one score is dropped at each end; with 8 or more, two at each end, which is the usual box cricket case. Two friends can then never both survive the cut, and in simulated seasons a clique of three climbed 1.1 places instead of 1.6. With 3–4 raters the plain mean is used; with fewer than 3 the score is discarded as too thin.</p>
+<div class="example">Sachin’s batting, 8 raters, two of them friends who gave him 10:
+<div class="chips"><span class="chip cut">10</span><span class="chip cut">10</span><span class="chip">8</span><span class="chip">7</span><span class="chip">7</span><span class="chip">6</span><span class="chip cut">6</span><span class="chip cut">2</span></div>
+Plain mean <b>7.00</b>, but only because the two 10s and the lone 2 roughly cancel. Dropping one at each end leaves a 10 in and gives <b>7.33</b>; dropping two gives <b>7.00</b> from the six-to-eight scores most raters agreed on.</div>
 </div>
 
 <div class="stage">
@@ -163,12 +163,13 @@ Plain mean <b>6.78</b> → trimmed mean <b>7.00</b>. The lone 2 was dragging him
 <p>Season 0 acts as a <strong>prior</strong> worth 3 matches. Real matches pile on top, each weighted by how recent it is: the latest counts fully, the one before 0.85, then 0.72, and so on. Season 0 fades too, but more slowly: its weight shrinks by 0.93 for every match played. After 5 matches live form dominates; after 10 Season 0 still carries about a fifth of the rating, and over a season or two it fades out, the way placement matches stop mattering in ranked games.</p>
 <div class="formula">rating = (w₀ × prior + Σ wᵢ · scoreᵢ) / (w₀ + Σ wᵢ)      wᵢ = 0.85^k      w₀ = 3 × 0.93^matches</div>
 <div class="example"><b>Isha</b>, prior 7.0, two matches: 8.5 (latest) and 8.0.<br>(2.59 × 7.0 + 1 × 8.5 + 0.85 × 8.0) / (2.59 + 1.85) = <b>7.53</b>, versus <b>8.27</b> with no prior. Two great games move her up, but not straight past players with eight solid ones. She stays marked Provisional until her third rated match.</div>
+<p>A player with no Season 0 (a newcomer, or fewer than 3 people who tiered them) has no prior at all: their rating is their match scores alone, never a league average. After one match it can swing; the Provisional label says so until their third rated match.</p>
 <p>The structure is the same one IMDb uses to keep a three-vote film off the top of its chart. The two numbers are guesses: if rankings feel sluggish after five matches, lower the prior weight; if they feel jumpy, raise the decay toward 0.9.</p>
 </div>
 
 <div class="stage">
 <div class="stage-head"><span class="idx">4</span><h3>Overall and provisional status</h3><span class="badge b-def">Reasoned default</span></div>
-<p>Overall is the plain mean of batting, bowling and fielding. That treats a specialist bowler as slightly weaker overall than an all-rounder, which matches how the balancer values players. A player is <strong>Provisional</strong> while they have fewer than 3 rated matches and fewer than 5 Season 0 raters. If the league later wants specialists ranked higher, weight each player’s best skill more; it is a one-function change.</p>
+<p>Overall is the plain mean of batting, bowling and fielding (only the rated ones, for a newcomer who hasn’t bowled yet). That treats a specialist bowler as slightly weaker overall than an all-rounder, which matches how the balancer values players. A player is <strong>Provisional</strong> while they have fewer than 3 rated matches and fewer than 5 Season 0 raters. If the league later wants specialists ranked higher, weight each player’s best skill more; it is a one-function change.</p>
 </div>
 
 <div class="stage">

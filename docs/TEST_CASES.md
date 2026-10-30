@@ -2,7 +2,7 @@
 
 Companion to `PLAN.md`. Every automated case becomes one test whose name starts with its ID (e.g. `RATE-07 joining with a pending rating fails`).
 
-**Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · E2E = Playwright · Manual = a person on a real device.
+**Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · Sim = Vitest simulation (`pnpm test:sim`, run by `sim.yml` only when the rating logic changes) · E2E = Playwright · Manual = a person on a real device.
 **Priority:** P0 = blocks launch · P1 = must pass before real players use it · P2 = polish.
 
 **Shared fixtures** (from `supabase/fixtures.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 10`. "League mean" in the RANK cases is 6.5 unless stated. Time-based cases set timestamps in the past and call `tick()` rather than waiting. DB and E2E cases run in GitHub Actions (`ci.yml`), not on the dev PC.
@@ -182,13 +182,13 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RANK-01 | Generous offset | `rater_offset(9.0, 40, 6.5, 10)` | 2.00 | DB | P0 |
 | RANK-02 | Harsh offset | `rater_offset(4.5, 40, 6.5, 10)` | −1.60 | DB | P0 |
 | RANK-03 | Few ratings shrink | `rater_offset(9.0, 2, 6.5, 10)` | 0.42 | DB | P0 |
-| RANK-04 | Trim at n ≥ 5 | `trimmed_mean([10,8,8,7,7,7,6,6,2])` | 7.00 | DB | P0 |
+| RANK-04 | Trim two at n ≥ 8 | `trimmed_mean([10,10,8,7,7,6,6,2])`: drops 2, 6 and 10, 10 | 7.00 (dropping one of each would give 7.33) | DB | P0 |
 | RANK-05 | Trim at exactly 5 | `trimmed_mean([9,8,7,6,1])` | 7.00 | DB | P1 |
 | RANK-06 | Plain mean at n = 4 | `trimmed_mean([9,7,6,4])` | 6.50 | DB | P0 |
 | RANK-07 | Too few raters | `trimmed_mean([8,7])` | NULL (discarded) | DB | P0 |
 | RANK-08 | Prior blend | `blend(7.0, [8.5, 8.0], [0, 1], 3, 0.85, 0.93)`: prior weight 3 × 0.93² | 7.53 | DB | P0 |
 | RANK-09 | No matches yet | `blend(7.0, [], [], 3, 0.85, 0.93)` | 7.00 | DB | P1 |
-| RANK-10 | No prior | Prior = league mean 6.5, one match 8.0 at k = 0 (prior weight 3 × 0.93) | 6.90 | DB | P1 |
+| RANK-10 | No prior | `blend(NULL, [8.0, 6.0], [0, 1], 3, 0.85, 0.93)`; then `blend(NULL, [], [], 3, 0.85, 0.93)` | 7.08 (match scores alone, no league mean); then NULL | DB | P0 |
 | RANK-11 | Straight-line detection | `is_straight_line` on [7,7,7,7], [7,7,7], [7,7,7,8] | true, false (n < 4), false | DB | P0 |
 | RANK-12 | Season 0 tier map | Tiers [4, 3, 3, NULL], zero offsets | 9.5, 7.5, 7.5 used; NULL excluded; mean 8.17 | DB | P0 |
 | RANK-13 | Generous rater cancels out | Fixture + a rater giving varied 8–10 scores (mean ≈ 9), never identical across 4+ ratees in a skill and match, so the straight-line filter doesn't remove them | No player's skill rating moves by more than 0.1 (a rater squeezed into a 3-point band still nudges the strongest and weakest players by up to about 0.06) | DB | P0 |
@@ -200,7 +200,36 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RANK-19 | Full fixture | Load `tests/fixtures/ratings.sql`; recompute | Every `skill_ratings` value within 0.01 of `private.expected_ratings` | DB | P0 |
 | RANK-20 | Deterministic | Recompute twice | Identical results | DB | P0 |
 | RANK-21 | Anchor from Season 0 | Season 0 tiers [4, 3, 3, 2] only; reveal; then add match ratings averaging 9 and recompute | `league_mean` = 7.375 after the reveal and still 7.375 after the match ratings | DB | P0 |
+| RANK-23 | Trim one at n = 7 | `trimmed_mean([10,10,8,7,6,5,2])` | 7.20 | DB | P1 |
+| RANK-24 | Overall with an unrated skill | Bat 7.8, bowl NULL (no prior, never bowled), field 7.5 | Overall 7.65; bowling shows "—"; the player is left out of the Bowl tab | DB | P1 |
+| RANK-25 | Simulated seasons | Load the two `simulate.mjs` seasons exported as SQL fixtures (Task 10); recompute | Every `skill_ratings` value within 0.01 of the oracle's | DB | P0 |
 | RANK-22 | Season 0 fades | `blend(7.0, ten scores of 9.0 at k = 0..9, 3, 0.85, 0.93)` | 8.57 (Season 0 weight 1.45 of 6.81) | DB | P1 |
+
+## SIM — Simulated box cricket seasons
+
+`supabase/tests/fixtures/sim.test.mjs` plays 40 seasons per situation (20 for the day-by-day ones) among the 12 fixture players: 10 match days of 1–3 games, 10–12 players a day, sides kept or reshuffled between games, ratings for all of a day's games given after the last one, 85% of players rating. Each behaviour is played against an honest twin season with identical games, so the difference is that behaviour alone. Marks are means over the seasons; "accuracy" is the rank correlation between final overall ratings and true levels (1.00 = identical order).
+
+| ID | Case | Setup / steps | Expected | Type | P |
+|---|---|---|---|---|---|
+| SIM-01 | Normal season | Honest raters with everyday leniency | Accuracy ≥ 0.97; true top 3 found ≥ 2.9 of 3; mean error ≤ 0.3; skill gaps kept (slope ≥ 0.9) | Sim | P0 |
+| SIM-02 | One rating per day | The SIM-01 seasons, one score per player per day | Accuracy no more than 0.01 lower and mean error no more than 0.02 higher than SIM-01 | Sim | P2 |
+| SIM-03 | Generous rater | One rater scores everyone 8–10 | Largest move ≤ 0.2; accuracy within 0.01 of the honest twin | Sim | P1 |
+| SIM-04 | Harsh rater | One rater scores everyone 3–5 | Largest move ≤ 0.2; accuracy within 0.01 of the honest twin | Sim | P1 |
+| SIM-05 | Fence-sitter | One rater only gives 6, 7 or 8 | Largest move ≤ 0.2; accuracy within 0.01 of the honest twin | Sim | P1 |
+| SIM-06 | Two friends | Two players give each other +2 every game | Their gain ≤ 0.2; they climb ≤ 0.5 places | Sim | P1 |
+| SIM-07 | Clique of three | Three give each other 10 (tier 4 in Season 0) and everyone else 2 points (one tier) low | They climb ≤ 1.5 places; gain ≤ 0.2; accuracy ≥ 0.92 | Sim | P0 |
+| SIM-08 | Grudge | One rater gives one star 3 points low every game | The star loses ≤ 0.2 and ≤ 0.5 places | Sim | P1 |
+| SIM-09 | Own-side favouritism | Everyone gives teammates +1 and opponents −0.5 | Largest move ≤ 0.3; accuracy within 0.01 of the honest twin | Sim | P1 |
+| SIM-10 | Lazy raters | Three in ten rating sets are all 7s | Largest move ≤ 0.3; accuracy within 0.01 of the honest twin | Sim | P1 |
+| SIM-11 | Low turnout | Only half the players rate | Accuracy ≥ 0.97 | Sim | P1 |
+| SIM-12 | Improver | A 5.5 player improves to 8.0 by day 4 | Rating rises every day; within 0.8 of 8.0 after day 10 | Sim | P1 |
+| SIM-13 | Injury | A 9.0 star drops to 6.5 from day 4 | Within 0.9 of 6.5 after day 10 | Sim | P1 |
+| SIM-14 | One bad day | A 9.0 star plays 2.5 below his level for one day | Drops ≤ 0.8 that day; back within 0.15 of his earlier rating by day 10 | Sim | P1 |
+| SIM-15 | Newcomer | An 8.5 player joins on day 4 with no Season 0 | No rating before her first rated game; no prior in any skill; within 0.3 of 8.5 after day 6 | Sim | P0 |
+| SIM-16 | Season 0 mistake | Season 0 tiers a 7.0 bowler about 2 points low | Within 0.6 of 7.0 after day 10 | Sim | P1 |
+| SIM-17 | Part-timer | An 8.5 player plays 3 of 10 days | Mean error within ±0.2 | Sim | P1 |
+| SIM-18 | Specialist | A 9.5 bowler who bats at 6.5 | Bowling minus batting ≥ 2.4 | Sim | P1 |
+| SIM-19 | Match report | Build the report for one season per situation | Every situation has 10 days, every day has its games and all 12 players' ratings; the page is saved to `sim-report/` and uploaded by `sim.yml` | Sim | P1 |
 
 ## LB — Leaderboard and profile
 
