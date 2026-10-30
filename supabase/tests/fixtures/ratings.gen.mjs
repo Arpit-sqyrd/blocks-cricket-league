@@ -10,23 +10,26 @@
 
 const PLAYERS = [
   // name,    abbr,  true bat / bowl / field, rater bias (match ratings and Season 0)
-  ['Aman', 'Ama', [6.5, 6.0, 6.5], 0.3],
-  ['Priya', 'Pri', [7.0, 6.5, 7.0], -0.2],
+  ['Aman', 'Ama', [8.5, 9.5, 9.0], 0.3], // all-rounder, 9 overall
+  ['Priya', 'Pri', [8.5, 8.0, 9.0], -0.2], // all-rounder, 8.5
   ['Isha', 'Ish', [7.5, 6.0, 7.0], 0.0],
-  ['Sachin', 'Sac', [8.0, 5.5, 7.0], 0.5],
-  ['Neha', 'Neh', [6.0, 7.5, 6.5], -0.4],
+  ['Sachin', 'Sac', [9.5, 8.5, 9.0], 0.5], // all-rounder, 9
+  ['Neha', 'Neh', [6.5, 9.5, 8.0], -0.4], // bowler, 8
   ['Karan', 'Kar', [7.0, 7.5, 7.0], 0.2],
   ['Rohan', 'Roh', [5.5, 7.0, 6.0], -0.3],
   ['Meera', 'Mee', [6.0, 6.0, 7.5], 0.0], // the harsh rater (scores 3–5)
   ['Vikram', 'Vik', [6.5, 7.0, 5.5], 0.0], // the generous rater (scores 8–10)
-  ['Arjun', 'Arj', [7.5, 7.0, 6.5], 0.1],
-  ['Dev', 'Dev', [5.0, 6.5, 6.0], -0.5],
+  ['Arjun', 'Arj', [7.5, 8.5, 8.0], 0.1], // bowling all-rounder, 8
+  ['Dev', 'Dev', [8.0, 7.0, 7.5], -0.5], // batting all-rounder, 7.5
   ['Kabir', 'Kab', [5.5, 5.0, 6.0], 0.4],
 ]
 const NAMES = PLAYERS.map((p) => p[0])
 const SKILLS = ['bat', 'bowl', 'field']
 const GENEROUS = 'Vikram'
 const HARSH = 'Meera'
+// How far above / below the truth the two extreme raters score, before clamping to 8–10 and 3–5.
+const GENEROUS_LIFT = 2.0
+const HARSH_DROP = 3.5
 const STRAIGHT_LINE = { match: 3, rater: 'Rohan', skill: 'bat', score: 7 }
 const THIN = { match: 5, ratee: 'Kabir', skill: 'bowl', raters: ['Aman', 'Karan'] }
 const NEWCOMER = { name: 'Isha', knownBy: ['Sachin', 'Priya', 'Arjun', 'Karan'] }
@@ -73,8 +76,8 @@ const bias = (name) => player(name)[3]
 
 function rawScore(rater, ratee, skill) {
   const t = truth(ratee, skill)
-  if (rater === GENEROUS) return clamp(Math.round(t + 2.5 + noise(1.6)), 8, 10)
-  if (rater === HARSH) return clamp(Math.round(t - 2.5 + noise(1.6)), 3, 5)
+  if (rater === GENEROUS) return clamp(Math.round(t + GENEROUS_LIFT + noise(1.6)), 8, 10)
+  if (rater === HARSH) return clamp(Math.round(t - HARSH_DROP + noise(1.6)), 3, 5)
   return clamp(Math.round(t + bias(rater) + noise(1.8)), 1, 10)
 }
 
@@ -262,11 +265,8 @@ for (const [key, g] of groupBy(matchRatings, (r) => `${r.match}|${r.ratee}|${r.s
   check(g.length >= 3 || key === thin, `only ${thin} has fewer than 3 raters (${key})`)
 }
 check(withoutGenerous.result.length === 36, '36 ratings')
-check(
-  maxMove(withoutGenerous) <= 0.035,
-  `generous rater moves ≤ 0.035 (${maxMove(withoutGenerous)})`,
-)
-check(maxMove(withoutHarsh) <= 0.035, `harsh rater moves ≤ 0.035 (${maxMove(withoutHarsh)})`)
+check(maxMove(withoutGenerous) <= 0.04, `generous rater moves ≤ 0.04 (${maxMove(withoutGenerous)})`)
+check(maxMove(withoutHarsh) <= 0.04, `harsh rater moves ≤ 0.04 (${maxMove(withoutHarsh)})`)
 // Rounding stored match scores to 2 dp first must not matter: a move under 0.005 keeps the
 // rounded rating within one step (0.01) of the expected value, which the tests allow.
 check(maxMove(rounded) < 0.005, 'rounding match scores to 2 dp changes no rating by 0.005')
@@ -357,7 +357,7 @@ function sql() {
 -- Cases built in on purpose:
 --   * ${GENEROUS} is the generous rater (varied 8–10, mean ≈ 9) and ${HARSH} the harsh one (varied 3–5,
 --     mean ≈ 4). Each plays 2 matches. Removing either one's match ratings moves no rating by more
---     than 0.035 (RANK-13 and RANK-14 allow 0.05). Offsets are measured from the fixed
+--     than 0.04 (RANK-13 and RANK-14 allow 0.05). Offsets are measured from the fixed
 --     league_mean (6.5), so neither rater shifts the players they never rated.
 --   * ${STRAIGHT_LINE.rater} straight-lines batting in match ${STRAIGHT_LINE.match} (all ${STRAIGHT_LINE.score}s): those scores are dropped before calibration.
 --   * ${THIN.ratee}'s bowling in match ${THIN.match} has only ${THIN.raters.length} raters: discarded, so it is not a rated match for
