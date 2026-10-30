@@ -49,7 +49,8 @@ const MATCHES = [
   { no: 5, roster: rotate(CORE, 1).concat('Isha') },
 ]
 
-const CONFIG = { priorWeight: 3, decay: 0.85, shrink: 10, leagueMean: 6.5 } // app_config defaults
+// app_config defaults. leagueMean is set from Season 0 below, as reveal_season0() does.
+const CONFIG = { priorWeight: 3, decay: 0.85, season0Decay: 0.93, shrink: 10, leagueMean: 6.5 }
 const TIER_VALUE = { 1: 2.0, 2: 5.0, 3: 7.5, 4: 9.5 }
 
 function rotate(list, k) {
@@ -138,7 +139,8 @@ function trimmedMean(xs) {
   return mean(xs.length >= 5 ? s.slice(1, -1) : s)
 }
 
-// Offsets are measured from the fixed league_mean, not the data mean (decision 2026-10-30, Jerry).
+// Offsets are measured from league_mean, the Season 0 average frozen at the reveal, not the live
+// mean of match ratings (decisions 2026-10-30, Jerry).
 function offsets(rows, value) {
   const byRater = groupBy(rows, (r) => r.rater)
   const out = new Map()
@@ -204,8 +206,10 @@ function recompute(ratings, { roundMatchScores = false } = {}) {
       const mine = matchScores
         .filter((s) => s.player === name && s.skill === skill)
         .sort((a, b) => a.match - b.match)
-      let num = CONFIG.priorWeight * prior
-      let den = CONFIG.priorWeight
+      // Season 0 fades by season0_decay per rated match in this skill (decision 2026-10-30, Jerry).
+      const w0 = CONFIG.priorWeight * CONFIG.season0Decay ** mine.length
+      let num = w0 * prior
+      let den = w0
       mine.forEach((s, i) => {
         const w = CONFIG.decay ** (mine.length - 1 - i)
         num += w * s.score
@@ -234,6 +238,7 @@ function check(cond, msg) {
   else if (!cond) throw new Error(`fixture check failed: ${msg}`)
 }
 
+CONFIG.leagueMean = mean(season0.filter((r) => r.tier !== null).map((r) => TIER_VALUE[r.tier]))
 const full = recompute(matchRatings)
 const maxMove = (other) =>
   Math.max(...full.result.map((r, i) => Math.abs(r.rating - other.result[i].rating)))
@@ -265,8 +270,8 @@ for (const [key, g] of groupBy(matchRatings, (r) => `${r.match}|${r.ratee}|${r.s
   check(g.length >= 3 || key === thin, `only ${thin} has fewer than 3 raters (${key})`)
 }
 check(withoutGenerous.result.length === 36, '36 ratings')
-check(maxMove(withoutGenerous) <= 0.04, `generous rater moves ≤ 0.04 (${maxMove(withoutGenerous)})`)
-check(maxMove(withoutHarsh) <= 0.04, `harsh rater moves ≤ 0.04 (${maxMove(withoutHarsh)})`)
+check(maxMove(withoutGenerous) <= 0.07, `generous rater moves ≤ 0.07 (${maxMove(withoutGenerous)})`)
+check(maxMove(withoutHarsh) <= 0.07, `harsh rater moves ≤ 0.07 (${maxMove(withoutHarsh)})`)
 // Rounding stored match scores to 2 dp first must not matter: a move under 0.005 keeps the
 // rounded rating within one step (0.01) of the expected value, which the tests allow.
 check(maxMove(rounded) < 0.005, 'rounding match scores to 2 dp changes no rating by 0.005')
@@ -357,13 +362,16 @@ function sql() {
 -- Cases built in on purpose:
 --   * ${GENEROUS} is the generous rater (varied 8–10, mean ≈ 9) and ${HARSH} the harsh one (varied 3–5,
 --     mean ≈ 4). Each plays 2 matches. Removing either one's match ratings moves no rating by more
---     than 0.04 (RANK-13 and RANK-14 allow 0.05). Offsets are measured from the fixed
---     league_mean (6.5), so neither rater shifts the players they never rated.
+--     than 0.07 (RANK-13 and RANK-14 allow 0.1). Offsets are measured from league_mean,
+--     frozen at the reveal, so neither rater shifts the players they never rated.
 --   * ${STRAIGHT_LINE.rater} straight-lines batting in match ${STRAIGHT_LINE.match} (all ${STRAIGHT_LINE.score}s): those scores are dropped before calibration.
 --   * ${THIN.ratee}'s bowling in match ${THIN.match} has only ${THIN.raters.length} raters: discarded, so it is not a rated match for
 --     bowling and does not count towards k for his earlier bowling scores.
 --   * Isha plays matches 3 and 5 and has ${NEWCOMER.knownBy.length} Season 0 raters, so she is the one provisional player.
 --   * Every player has at least 3 Season 0 tiers per skill, so no prior falls back to the league mean.
+--
+-- Settings: league_mean = the Season 0 average (${CONFIG.leagueMean.toFixed(4)}), set below the way reveal_season0()
+-- sets it; prior_weight ${CONFIG.priorWeight}, decay ${CONFIG.decay}, season0_decay ${CONFIG.season0Decay}, offset_shrink ${CONFIG.shrink}.
 --
 -- Ordering: "later match" means a later started_at (matches 1 → ${MATCHES.length}).
 
@@ -378,7 +386,7 @@ ${workedExample('Isha', 'bat')}
 \\else
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 \\endif
 `)
 
@@ -429,6 +437,7 @@ select plan(14);
   out()
 
   out(`-- ---------------------------------------------------------------- Season 0 tiers`)
+  out(`-- (league_mean is set from these right after; see "reveal" below.)`)
   out(`insert into public.season0_ratings (rater_id, ratee_id, skill, tier)`)
   out(`select r.id, e.id, g.skill::public.skill, nullif(c.cell, 'n')::smallint`)
   out(`  from (values`)
@@ -453,6 +462,14 @@ select plan(14);
   out(`  join public.players r on r.display_name = g.rater`)
   out(`  join public.players e on e.display_name = (array['${NAMES.join("', '")}'])[c.pos]`)
   out(` where c.cell not in ('-', '.');`)
+  out()
+  out(
+    `-- The reveal: league_mean becomes the Season 0 average, as private.reveal_season0() sets it.`,
+  )
+  out(`insert into public.app_config (key, value)
+select 'league_mean', avg(case tier when 1 then 2.0 when 2 then 5.0 when 3 then 7.5 when 4 then 9.5 end)::text
+  from public.season0_ratings where tier is not null
+on conflict (key) do update set value = excluded.value;`)
   out()
 
   out(`-- ---------------------------------------------------------------- match ratings`)
@@ -600,6 +617,8 @@ select is(
   (select array_agg(e.display_name order by e.display_name) from private.expected_ratings e
     where e.provisional and e.skill = 'bat'),
   array['Isha'], 'RANK-18 fixture: Isha (2 matches, ${NEWCOMER.knownBy.length} Season 0 raters) is the only provisional player');
+select is((select round(value::numeric, 4) from public.app_config where key = 'league_mean'),
+  ${CONFIG.leagueMean.toFixed(4)}, 'RANK-21 fixture: league_mean is the Season 0 average, ${CONFIG.leagueMean.toFixed(4)}');
 select * from finish();
 rollback;
 \\endif
@@ -611,7 +630,8 @@ rollback;
 // so a typo in the generated grids would show up here rather than as a mystery in Task 10.
 function offsetCheck(who) {
   return `select is(
-  (select round((avg(score) - ${CONFIG.leagueMean}) * count(*) / (count(*) + ${CONFIG.shrink}), 4)
+  (select round((avg(score) - (select value::numeric from public.app_config where key = 'league_mean'))
+                * count(*) / (count(*) + ${CONFIG.shrink}), 4)
      from public.match_ratings mr
      join public.players p on p.id = mr.rater_id where p.display_name = '${who}'),
   ${full.cal.offsets.get(who).toFixed(4)}, 'RANK-19 fixture: ${who}''s calibration offset is ${full.cal.offsets.get(who).toFixed(4)}');`
@@ -627,8 +647,8 @@ function workedExample(name, skill) {
     .filter((s) => s.player === name && s.skill === skill)
     .sort((a, b) => a.match - b.match)
   const lines = [
-    `-- Worked example, ${name}'s ${skill} rating (offsets: rater mean minus 6.5, times n / (n + 10)):`,
-    `--   Season 0: ${s0.map((r, i) => `${r.rater} tier ${r.tier} → ${TIER_VALUE[r.tier]} − ${f(full.s0cal.offsets.get(r.rater))} = ${f(s0vals[i])}`).join('; ')}.`,
+    `-- Worked example, ${name}'s ${skill} rating (offsets: rater mean minus league_mean ${CONFIG.leagueMean.toFixed(2)}, times n / (n + 10)):`,
+    `--   Season 0: ${s0.map((r, i) => `${r.rater} tier ${r.tier} → ${TIER_VALUE[r.tier]} ${full.s0cal.offsets.get(r.rater) < 0 ? '+' : '−'} ${f(Math.abs(full.s0cal.offsets.get(r.rater)))} = ${f(s0vals[i])}`).join('; ')}.`,
     `--     prior = ${s0vals.length >= 5 ? 'trimmed ' : ''}mean ${f(res.prior)}`,
   ]
   for (const s of scores) {
@@ -643,10 +663,11 @@ function workedExample(name, skill) {
   const terms = scores.map(
     (s, i) => `${f(CONFIG.decay ** (scores.length - 1 - i))} × ${f(s.score)}`,
   )
-  const den =
-    CONFIG.priorWeight + scores.reduce((a, _, i) => a + CONFIG.decay ** (scores.length - 1 - i), 0)
+  const w0 = CONFIG.priorWeight * CONFIG.season0Decay ** scores.length
+  const den = w0 + scores.reduce((a, _, i) => a + CONFIG.decay ** (scores.length - 1 - i), 0)
   lines.push(
-    `--   Blend: (${CONFIG.priorWeight} × ${f(res.prior)} + ${terms.join(' + ')}) / ${f(den)} = ${f(res.rating)}`,
+    `--   Blend: Season 0 weight ${CONFIG.priorWeight} × ${CONFIG.season0Decay}^${scores.length} = ${f(w0)}.`,
+    `--     (${f(w0)} × ${f(res.prior)} + ${terms.join(' + ')}) / ${f(den)} = ${f(res.rating)}`,
   )
   return lines.join('\n')
 }

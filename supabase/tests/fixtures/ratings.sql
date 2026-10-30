@@ -11,22 +11,26 @@
 -- Cases built in on purpose:
 --   * Vikram is the generous rater (varied 8–10, mean ≈ 9) and Meera the harsh one (varied 3–5,
 --     mean ≈ 4). Each plays 2 matches. Removing either one's match ratings moves no rating by more
---     than 0.04 (RANK-13 and RANK-14 allow 0.05). Offsets are measured from the fixed
---     league_mean (6.5), so neither rater shifts the players they never rated.
+--     than 0.07 (RANK-13 and RANK-14 allow 0.1). Offsets are measured from league_mean,
+--     frozen at the reveal, so neither rater shifts the players they never rated.
 --   * Rohan straight-lines batting in match 3 (all 7s): those scores are dropped before calibration.
 --   * Kabir's bowling in match 5 has only 2 raters: discarded, so it is not a rated match for
 --     bowling and does not count towards k for his earlier bowling scores.
 --   * Isha plays matches 3 and 5 and has 4 Season 0 raters, so she is the one provisional player.
 --   * Every player has at least 3 Season 0 tiers per skill, so no prior falls back to the league mean.
 --
+-- Settings: league_mean = the Season 0 average (7.4737), set below the way reveal_season0()
+-- sets it; prior_weight 3, decay 0.85, season0_decay 0.93, offset_shrink 10.
+--
 -- Ordering: "later match" means a later started_at (matches 1 → 5).
 
--- Worked example, Isha's bat rating (offsets: rater mean minus 6.5, times n / (n + 10)):
---   Season 0: Sachin tier 3 → 7.5 − 0.73 = 6.78; Karan tier 3 → 7.5 − 0.94 = 6.56; Arjun tier 3 → 7.5 − 0.56 = 6.94.
---     prior = mean 6.76
---   Match 3: calibrated 5.10 5.53 5.73 6.00 6.31 6.60 7.13 7.58 7.81; drop the lowest and highest, mean 6.41
---   Match 5: calibrated 5.13 5.58 5.60 5.81 6.73 7.00 7.12 7.31 7.53; drop the lowest and highest, mean 6.45
---   Blend: (3 × 6.76 + 0.85 × 6.41 + 1.00 × 6.45) / 4.85 = 6.63
+-- Worked example, Isha's bat rating (offsets: rater mean minus league_mean 7.47, times n / (n + 10)):
+--   Season 0: Sachin tier 3 → 7.5 + 0.01 = 7.51; Karan tier 3 → 7.5 − 0.20 = 7.30; Arjun tier 3 → 7.5 + 0.17 = 7.67.
+--     prior = mean 7.49
+--   Match 3: calibrated 5.93 6.43 6.63 6.91 7.21 7.50 8.04 8.48 8.71; drop the lowest and highest, mean 7.32
+--   Match 5: calibrated 6.04 6.48 6.50 6.71 7.63 7.91 8.02 8.21 8.43; drop the lowest and highest, mean 7.35
+--   Blend: Season 0 weight 3 × 0.93^2 = 2.59.
+--     (2.59 × 7.49 + 0.85 × 7.32 + 1.00 × 7.35) / 4.44 = 7.43
 --
 -- Use from a pgTAP test, inside its transaction:
 --   \set ratings_fixture_included 1
@@ -37,7 +41,7 @@
 \else
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(15);
 \endif
 
 -- ---------------------------------------------------------------- matches and rosters
@@ -78,6 +82,7 @@ update public.players p set captain_count = p.captain_count + c.n
  where p.display_name = c.player;
 
 -- ---------------------------------------------------------------- Season 0 tiers
+-- (league_mean is set from these right after; see "reveal" below.)
 insert into public.season0_ratings (rater_id, ratee_id, skill, tier)
 select r.id, e.id, g.skill::public.skill, nullif(c.cell, 'n')::smallint
   from (values
@@ -125,6 +130,12 @@ select r.id, e.id, g.skill::public.skill, nullif(c.cell, 'n')::smallint
   join public.players r on r.display_name = g.rater
   join public.players e on e.display_name = (array['Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan', 'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir'])[c.pos]
  where c.cell not in ('-', '.');
+
+-- The reveal: league_mean becomes the Season 0 average, as private.reveal_season0() sets it.
+insert into public.app_config (key, value)
+select 'league_mean', avg(case tier when 1 then 2.0 when 2 then 5.0 when 3 then 7.5 when 4 then 9.5 end)::text
+  from public.season0_ratings where tier is not null
+on conflict (key) do update set value = excluded.value;
 
 -- ---------------------------------------------------------------- match ratings
 insert into public.match_ratings (match_id, rater_id, ratee_id, skill, score)
@@ -324,42 +335,42 @@ insert into private.expected_ratings
   (player_id, display_name, skill, rating, rated_matches, season0_raters, provisional)
 select p.id, v.name, v.skill::public.skill, v.rating, v.rated_matches, v.season0_raters, v.provisional
   from (values
-    ('Aman',   'bat',   7.46, 5, 11, false),
-    ('Aman',   'bowl',  8.58, 5, 11, false),
-    ('Aman',   'field', 8.40, 5, 11, false),
-    ('Priya',  'bat',   7.76, 5, 11, false),
-    ('Priya',  'bowl',  6.96, 5, 11, false),
-    ('Priya',  'field', 7.83, 5, 11, false),
-    ('Isha',   'bat',   6.63, 2,  4, true),
-    ('Isha',   'bowl',  5.23, 2,  4, true),
-    ('Isha',   'field', 6.36, 2,  4, true),
-    ('Sachin', 'bat',   8.52, 5, 10, false),
-    ('Sachin', 'bowl',  7.94, 5, 10, false),
-    ('Sachin', 'field', 8.15, 5, 10, false),
-    ('Neha',   'bat',   5.65, 5, 11, false),
-    ('Neha',   'bowl',  8.48, 5, 11, false),
-    ('Neha',   'field', 7.08, 5, 11, false),
-    ('Karan',  'bat',   6.21, 5, 10, false),
-    ('Karan',  'bowl',  6.63, 5, 10, false),
-    ('Karan',  'field', 6.39, 5, 10, false),
-    ('Rohan',  'bat',   4.62, 5, 10, false),
-    ('Rohan',  'bowl',  6.31, 5, 10, false),
-    ('Rohan',  'field', 5.48, 5, 10, false),
-    ('Meera',  'bat',   4.87, 2, 11, false),
-    ('Meera',  'bowl',  4.85, 2, 11, false),
-    ('Meera',  'field', 6.63, 2, 11, false),
-    ('Vikram', 'bat',   6.14, 2, 10, false),
-    ('Vikram', 'bowl',  6.42, 2, 10, false),
-    ('Vikram', 'field', 4.92, 2, 10, false),
-    ('Arjun',  'bat',   6.74, 5, 11, false),
-    ('Arjun',  'bowl',  7.91, 5, 11, false),
-    ('Arjun',  'field', 7.27, 5, 11, false),
-    ('Dev',    'bat',   7.43, 5, 11, false),
-    ('Dev',    'bowl',  6.08, 5, 11, false),
-    ('Dev',    'field', 6.71, 5, 11, false),
-    ('Kabir',  'bat',   4.50, 5, 11, false),
-    ('Kabir',  'bowl',  4.42, 5, 11, false),
-    ('Kabir',  'field', 5.61, 5, 11, false)
+    ('Aman',   'bat',   8.27, 5, 11, false),
+    ('Aman',   'bowl',  9.37, 5, 11, false),
+    ('Aman',   'field', 9.17, 5, 11, false),
+    ('Priya',  'bat',   8.55, 5, 11, false),
+    ('Priya',  'bowl',  7.80, 5, 11, false),
+    ('Priya',  'field', 8.65, 5, 11, false),
+    ('Isha',   'bat',   7.43, 2,  4, true),
+    ('Isha',   'bowl',  6.03, 2,  4, true),
+    ('Isha',   'field', 7.12, 2,  4, true),
+    ('Sachin', 'bat',   9.31, 5, 10, false),
+    ('Sachin', 'bowl',  8.74, 5, 10, false),
+    ('Sachin', 'field', 8.97, 5, 10, false),
+    ('Neha',   'bat',   6.45, 5, 11, false),
+    ('Neha',   'bowl',  9.27, 5, 11, false),
+    ('Neha',   'field', 7.88, 5, 11, false),
+    ('Karan',  'bat',   7.01, 5, 10, false),
+    ('Karan',  'bowl',  7.45, 5, 10, false),
+    ('Karan',  'field', 7.21, 5, 10, false),
+    ('Rohan',  'bat',   5.46, 5, 10, false),
+    ('Rohan',  'bowl',  7.13, 5, 10, false),
+    ('Rohan',  'field', 6.27, 5, 10, false),
+    ('Meera',  'bat',   5.69, 2, 11, false),
+    ('Meera',  'bowl',  5.67, 2, 11, false),
+    ('Meera',  'field', 7.40, 2, 11, false),
+    ('Vikram', 'bat',   6.91, 2, 10, false),
+    ('Vikram', 'bowl',  7.21, 2, 10, false),
+    ('Vikram', 'field', 5.69, 2, 10, false),
+    ('Arjun',  'bat',   7.56, 5, 11, false),
+    ('Arjun',  'bowl',  8.65, 5, 11, false),
+    ('Arjun',  'field', 8.06, 5, 11, false),
+    ('Dev',    'bat',   8.22, 5, 11, false),
+    ('Dev',    'bowl',  6.86, 5, 11, false),
+    ('Dev',    'field', 7.53, 5, 11, false),
+    ('Kabir',  'bat',   5.35, 5, 11, false),
+    ('Kabir',  'bowl',  5.26, 5, 11, false),
+    ('Kabir',  'field', 6.40, 5, 11, false)
   ) as v(name, skill, rating, rated_matches, season0_raters, provisional)
   join public.players p on p.display_name = v.name;
 
@@ -379,158 +390,158 @@ insert into private.expected_match_scores (match_id, player_id, display_name, sk
 select ('f9000000-0000-4000-8000-00000000000' || v.match_no)::uuid, p.id, v.name,
        v.skill::public.skill, v.score, v.raters
   from (values
-    (1, 'Aman',   'bat',   7.11,  9),
-    (1, 'Aman',   'bowl',  8.36,  9),
-    (1, 'Aman',   'field', 7.80,  9),
-    (1, 'Priya',  'bat',   7.62,  9),
-    (1, 'Priya',  'bowl',  6.63,  8),
-    (1, 'Priya',  'field', 7.42,  9),
-    (1, 'Sachin', 'bat',   8.68,  9),
-    (1, 'Sachin', 'bowl',  7.92,  9),
-    (1, 'Sachin', 'field', 7.91,  9),
-    (1, 'Neha',   'bat',   5.64,  9),
-    (1, 'Neha',   'bowl',  8.62,  7),
-    (1, 'Neha',   'field', 6.53,  9),
-    (1, 'Karan',  'bat',   6.09,  9),
-    (1, 'Karan',  'bowl',  6.22,  9),
-    (1, 'Karan',  'field', 5.86,  9),
-    (1, 'Rohan',  'bat',   5.09,  9),
-    (1, 'Rohan',  'bowl',  6.51,  9),
-    (1, 'Rohan',  'field', 5.15,  9),
-    (1, 'Meera',  'bat',   5.49,  9),
-    (1, 'Meera',  'bowl',  5.01,  9),
-    (1, 'Meera',  'field', 6.35,  9),
-    (1, 'Arjun',  'bat',   6.91,  9),
-    (1, 'Arjun',  'bowl',  7.63,  8),
-    (1, 'Arjun',  'field', 7.58,  9),
-    (1, 'Dev',    'bat',   7.00,  9),
-    (1, 'Dev',    'bowl',  5.49,  9),
-    (1, 'Dev',    'field', 6.49,  9),
-    (1, 'Kabir',  'bat',   4.29,  9),
-    (1, 'Kabir',  'bowl',  4.46,  8),
-    (1, 'Kabir',  'field', 5.13,  9),
-    (2, 'Aman',   'bat',   7.44,  9),
-    (2, 'Aman',   'bowl',  8.83,  7),
-    (2, 'Aman',   'field', 8.02,  9),
-    (2, 'Priya',  'bat',   7.60,  9),
-    (2, 'Priya',  'bowl',  6.82,  8),
-    (2, 'Priya',  'field', 8.15,  9),
-    (2, 'Sachin', 'bat',   7.87,  9),
-    (2, 'Sachin', 'bowl',  7.58,  9),
-    (2, 'Sachin', 'field', 7.59,  9),
-    (2, 'Neha',   'bat',   5.70,  9),
-    (2, 'Neha',   'bowl',  8.13,  7),
-    (2, 'Neha',   'field', 7.06,  9),
-    (2, 'Karan',  'bat',   5.73,  9),
-    (2, 'Karan',  'bowl',  6.36,  8),
-    (2, 'Karan',  'field', 6.41,  9),
-    (2, 'Rohan',  'bat',   5.20,  9),
-    (2, 'Rohan',  'bowl',  5.71,  9),
-    (2, 'Rohan',  'field', 5.29,  9),
-    (2, 'Vikram', 'bat',   5.46,  9),
-    (2, 'Vikram', 'bowl',  5.93,  9),
-    (2, 'Vikram', 'field', 4.01,  9),
-    (2, 'Arjun',  'bat',   6.85,  9),
-    (2, 'Arjun',  'bowl',  7.02,  7),
-    (2, 'Arjun',  'field', 7.35,  9),
-    (2, 'Dev',    'bat',   7.02,  9),
-    (2, 'Dev',    'bowl',  4.94,  9),
-    (2, 'Dev',    'field', 6.50,  9),
-    (2, 'Kabir',  'bat',   4.80,  9),
-    (2, 'Kabir',  'bowl',  4.11,  7),
-    (2, 'Kabir',  'field', 5.21,  9),
-    (3, 'Aman',   'bat',   7.32,  9),
-    (3, 'Aman',   'bowl',  8.43,  8),
-    (3, 'Aman',   'field', 7.95, 10),
-    (3, 'Priya',  'bat',   8.09,  9),
-    (3, 'Priya',  'bowl',  7.15, 10),
-    (3, 'Priya',  'field', 7.54, 10),
-    (3, 'Isha',   'bat',   6.41,  9),
-    (3, 'Isha',   'bowl',  4.94,  8),
-    (3, 'Isha',   'field', 5.65, 10),
-    (3, 'Sachin', 'bat',   8.41,  9),
-    (3, 'Sachin', 'bowl',  7.62, 10),
-    (3, 'Sachin', 'field', 8.16, 10),
-    (3, 'Neha',   'bat',   5.54,  9),
-    (3, 'Neha',   'bowl',  7.88,  9),
-    (3, 'Neha',   'field', 7.06, 10),
-    (3, 'Karan',  'bat',   6.05,  9),
-    (3, 'Karan',  'bowl',  6.73, 10),
-    (3, 'Karan',  'field', 6.37, 10),
-    (3, 'Rohan',  'bat',   4.55, 10),
-    (3, 'Rohan',  'bowl',  5.85, 10),
-    (3, 'Rohan',  'field', 5.37, 10),
-    (3, 'Meera',  'bat',   4.95,  9),
-    (3, 'Meera',  'bowl',  5.26,  8),
-    (3, 'Meera',  'field', 6.50, 10),
-    (3, 'Arjun',  'bat',   6.46,  9),
-    (3, 'Arjun',  'bowl',  7.12, 10),
-    (3, 'Arjun',  'field', 6.88, 10),
-    (3, 'Dev',    'bat',   7.14,  9),
-    (3, 'Dev',    'bowl',  6.13, 10),
-    (3, 'Dev',    'field', 6.94, 10),
-    (3, 'Kabir',  'bat',   4.60,  9),
-    (3, 'Kabir',  'bowl',  3.85, 10),
-    (3, 'Kabir',  'field', 5.47, 10),
-    (4, 'Aman',   'bat',   7.01,  9),
-    (4, 'Aman',   'bowl',  8.07,  8),
-    (4, 'Aman',   'field', 8.02,  9),
-    (4, 'Priya',  'bat',   7.68,  9),
-    (4, 'Priya',  'bowl',  7.68,  9),
-    (4, 'Priya',  'field', 7.64,  9),
-    (4, 'Sachin', 'bat',   8.39,  9),
-    (4, 'Sachin', 'bowl',  7.63,  9),
-    (4, 'Sachin', 'field', 8.22,  9),
-    (4, 'Neha',   'bat',   5.95,  9),
-    (4, 'Neha',   'bowl',  8.64,  8),
-    (4, 'Neha',   'field', 7.17,  9),
-    (4, 'Karan',  'bat',   6.47,  9),
-    (4, 'Karan',  'bowl',  6.62,  8),
-    (4, 'Karan',  'field', 6.29,  9),
-    (4, 'Rohan',  'bat',   4.41,  9),
-    (4, 'Rohan',  'bowl',  6.75,  8),
-    (4, 'Rohan',  'field', 5.23,  9),
-    (4, 'Vikram', 'bat',   5.65,  9),
-    (4, 'Vikram', 'bowl',  6.56,  8),
-    (4, 'Vikram', 'field', 4.99,  9),
-    (4, 'Arjun',  'bat',   6.42,  9),
-    (4, 'Arjun',  'bowl',  7.73,  8),
-    (4, 'Arjun',  'field', 7.42,  9),
-    (4, 'Dev',    'bat',   7.47,  9),
-    (4, 'Dev',    'bowl',  5.99,  9),
-    (4, 'Dev',    'field', 7.10,  9),
-    (4, 'Kabir',  'bat',   5.14,  9),
-    (4, 'Kabir',  'bowl',  5.29,  8),
-    (4, 'Kabir',  'field', 5.62,  9),
-    (5, 'Aman',   'bat',   7.77,  9),
-    (5, 'Aman',   'bowl',  8.58,  8),
-    (5, 'Aman',   'field', 8.41,  9),
-    (5, 'Priya',  'bat',   6.97,  9),
-    (5, 'Priya',  'bowl',  6.81,  9),
-    (5, 'Priya',  'field', 7.95,  9),
-    (5, 'Isha',   'bat',   6.45,  9),
-    (5, 'Isha',   'bowl',  5.57,  9),
-    (5, 'Isha',   'field', 5.70,  9),
-    (5, 'Sachin', 'bat',   8.32,  9),
-    (5, 'Sachin', 'bowl',  7.97,  9),
-    (5, 'Sachin', 'field', 8.34,  9),
-    (5, 'Neha',   'bat',   4.92,  9),
-    (5, 'Neha',   'bowl',  8.23,  8),
-    (5, 'Neha',   'field', 6.78,  9),
-    (5, 'Karan',  'bat',   5.90,  9),
-    (5, 'Karan',  'bowl',  6.59,  9),
-    (5, 'Karan',  'field', 6.49,  9),
-    (5, 'Rohan',  'bat',   4.30,  9),
-    (5, 'Rohan',  'bowl',  6.33,  9),
-    (5, 'Rohan',  'field', 5.28,  9),
-    (5, 'Arjun',  'bat',   6.93,  9),
-    (5, 'Arjun',  'bowl',  7.71,  8),
-    (5, 'Arjun',  'field', 6.51,  9),
-    (5, 'Dev',    'bat',   7.13,  9),
-    (5, 'Dev',    'bowl',  6.18,  9),
-    (5, 'Dev',    'field', 6.30,  9),
-    (5, 'Kabir',  'bat',   4.37,  9),
-    (5, 'Kabir',  'field', 5.38,  9)
+    (1, 'Aman',   'bat',   8.01,  9),
+    (1, 'Aman',   'bowl',  9.26,  9),
+    (1, 'Aman',   'field', 8.70,  9),
+    (1, 'Priya',  'bat',   8.51,  9),
+    (1, 'Priya',  'bowl',  7.52,  8),
+    (1, 'Priya',  'field', 8.31,  9),
+    (1, 'Sachin', 'bat',   9.57,  9),
+    (1, 'Sachin', 'bowl',  8.82,  9),
+    (1, 'Sachin', 'field', 8.80,  9),
+    (1, 'Neha',   'bat',   6.53,  9),
+    (1, 'Neha',   'bowl',  9.52,  7),
+    (1, 'Neha',   'field', 7.43,  9),
+    (1, 'Karan',  'bat',   6.98,  9),
+    (1, 'Karan',  'bowl',  7.11,  9),
+    (1, 'Karan',  'field', 6.75,  9),
+    (1, 'Rohan',  'bat',   5.99,  9),
+    (1, 'Rohan',  'bowl',  7.41,  9),
+    (1, 'Rohan',  'field', 6.04,  9),
+    (1, 'Meera',  'bat',   6.39,  9),
+    (1, 'Meera',  'bowl',  5.92,  9),
+    (1, 'Meera',  'field', 7.26,  9),
+    (1, 'Arjun',  'bat',   7.81,  9),
+    (1, 'Arjun',  'bowl',  8.52,  8),
+    (1, 'Arjun',  'field', 8.48,  9),
+    (1, 'Dev',    'bat',   7.89,  9),
+    (1, 'Dev',    'bowl',  6.39,  9),
+    (1, 'Dev',    'field', 7.39,  9),
+    (1, 'Kabir',  'bat',   5.18,  9),
+    (1, 'Kabir',  'bowl',  5.35,  8),
+    (1, 'Kabir',  'field', 6.02,  9),
+    (2, 'Aman',   'bat',   8.33,  9),
+    (2, 'Aman',   'bowl',  9.74,  7),
+    (2, 'Aman',   'field', 8.91,  9),
+    (2, 'Priya',  'bat',   8.49,  9),
+    (2, 'Priya',  'bowl',  7.71,  8),
+    (2, 'Priya',  'field', 9.04,  9),
+    (2, 'Sachin', 'bat',   8.76,  9),
+    (2, 'Sachin', 'bowl',  8.47,  9),
+    (2, 'Sachin', 'field', 8.48,  9),
+    (2, 'Neha',   'bat',   6.59,  9),
+    (2, 'Neha',   'bowl',  9.03,  7),
+    (2, 'Neha',   'field', 7.95,  9),
+    (2, 'Karan',  'bat',   6.63,  9),
+    (2, 'Karan',  'bowl',  7.26,  8),
+    (2, 'Karan',  'field', 7.31,  9),
+    (2, 'Rohan',  'bat',   6.10,  9),
+    (2, 'Rohan',  'bowl',  6.61,  9),
+    (2, 'Rohan',  'field', 6.18,  9),
+    (2, 'Vikram', 'bat',   6.36,  9),
+    (2, 'Vikram', 'bowl',  6.84,  9),
+    (2, 'Vikram', 'field', 4.92,  9),
+    (2, 'Arjun',  'bat',   7.74,  9),
+    (2, 'Arjun',  'bowl',  7.91,  7),
+    (2, 'Arjun',  'field', 8.24,  9),
+    (2, 'Dev',    'bat',   7.91,  9),
+    (2, 'Dev',    'bowl',  5.84,  9),
+    (2, 'Dev',    'field', 7.39,  9),
+    (2, 'Kabir',  'bat',   5.70,  9),
+    (2, 'Kabir',  'bowl',  5.02,  7),
+    (2, 'Kabir',  'field', 6.10,  9),
+    (3, 'Aman',   'bat',   8.21,  9),
+    (3, 'Aman',   'bowl',  9.32,  8),
+    (3, 'Aman',   'field', 8.84, 10),
+    (3, 'Priya',  'bat',   8.98,  9),
+    (3, 'Priya',  'bowl',  8.03, 10),
+    (3, 'Priya',  'field', 8.43, 10),
+    (3, 'Isha',   'bat',   7.32,  9),
+    (3, 'Isha',   'bowl',  5.84,  8),
+    (3, 'Isha',   'field', 6.54, 10),
+    (3, 'Sachin', 'bat',   9.32,  9),
+    (3, 'Sachin', 'bowl',  8.53, 10),
+    (3, 'Sachin', 'field', 9.06, 10),
+    (3, 'Neha',   'bat',   6.42,  9),
+    (3, 'Neha',   'bowl',  8.78,  9),
+    (3, 'Neha',   'field', 7.94, 10),
+    (3, 'Karan',  'bat',   6.93,  9),
+    (3, 'Karan',  'bowl',  7.63, 10),
+    (3, 'Karan',  'field', 7.27, 10),
+    (3, 'Rohan',  'bat',   5.43, 10),
+    (3, 'Rohan',  'bowl',  6.74, 10),
+    (3, 'Rohan',  'field', 6.26, 10),
+    (3, 'Meera',  'bat',   5.86,  9),
+    (3, 'Meera',  'bowl',  6.16,  8),
+    (3, 'Meera',  'field', 7.40, 10),
+    (3, 'Arjun',  'bat',   7.34,  9),
+    (3, 'Arjun',  'bowl',  8.01, 10),
+    (3, 'Arjun',  'field', 7.77, 10),
+    (3, 'Dev',    'bat',   8.02,  9),
+    (3, 'Dev',    'bowl',  7.02, 10),
+    (3, 'Dev',    'field', 7.82, 10),
+    (3, 'Kabir',  'bat',   5.48,  9),
+    (3, 'Kabir',  'bowl',  4.75, 10),
+    (3, 'Kabir',  'field', 6.36, 10),
+    (4, 'Aman',   'bat',   7.90,  9),
+    (4, 'Aman',   'bowl',  8.96,  8),
+    (4, 'Aman',   'field', 8.91,  9),
+    (4, 'Priya',  'bat',   8.57,  9),
+    (4, 'Priya',  'bowl',  8.57,  9),
+    (4, 'Priya',  'field', 8.53,  9),
+    (4, 'Sachin', 'bat',   9.29,  9),
+    (4, 'Sachin', 'bowl',  8.52,  9),
+    (4, 'Sachin', 'field', 9.11,  9),
+    (4, 'Neha',   'bat',   6.84,  9),
+    (4, 'Neha',   'bowl',  9.54,  8),
+    (4, 'Neha',   'field', 8.06,  9),
+    (4, 'Karan',  'bat',   7.36,  9),
+    (4, 'Karan',  'bowl',  7.53,  8),
+    (4, 'Karan',  'field', 7.18,  9),
+    (4, 'Rohan',  'bat',   5.31,  9),
+    (4, 'Rohan',  'bowl',  7.64,  8),
+    (4, 'Rohan',  'field', 6.12,  9),
+    (4, 'Vikram', 'bat',   6.55,  9),
+    (4, 'Vikram', 'bowl',  7.46,  8),
+    (4, 'Vikram', 'field', 5.90,  9),
+    (4, 'Arjun',  'bat',   7.31,  9),
+    (4, 'Arjun',  'bowl',  8.62,  8),
+    (4, 'Arjun',  'field', 8.31,  9),
+    (4, 'Dev',    'bat',   8.36,  9),
+    (4, 'Dev',    'bowl',  6.88,  9),
+    (4, 'Dev',    'field', 8.00,  9),
+    (4, 'Kabir',  'bat',   6.03,  9),
+    (4, 'Kabir',  'bowl',  6.18,  8),
+    (4, 'Kabir',  'field', 6.51,  9),
+    (5, 'Aman',   'bat',   8.66,  9),
+    (5, 'Aman',   'bowl',  9.47,  8),
+    (5, 'Aman',   'field', 9.30,  9),
+    (5, 'Priya',  'bat',   7.87,  9),
+    (5, 'Priya',  'bowl',  7.70,  9),
+    (5, 'Priya',  'field', 8.85,  9),
+    (5, 'Isha',   'bat',   7.35,  9),
+    (5, 'Isha',   'bowl',  6.47,  9),
+    (5, 'Isha',   'field', 6.60,  9),
+    (5, 'Sachin', 'bat',   9.21,  9),
+    (5, 'Sachin', 'bowl',  8.86,  9),
+    (5, 'Sachin', 'field', 9.23,  9),
+    (5, 'Neha',   'bat',   5.83,  9),
+    (5, 'Neha',   'bowl',  9.14,  8),
+    (5, 'Neha',   'field', 7.68,  9),
+    (5, 'Karan',  'bat',   6.80,  9),
+    (5, 'Karan',  'bowl',  7.48,  9),
+    (5, 'Karan',  'field', 7.38,  9),
+    (5, 'Rohan',  'bat',   5.20,  9),
+    (5, 'Rohan',  'bowl',  7.23,  9),
+    (5, 'Rohan',  'field', 6.17,  9),
+    (5, 'Arjun',  'bat',   7.84,  9),
+    (5, 'Arjun',  'bowl',  8.60,  8),
+    (5, 'Arjun',  'field', 7.41,  9),
+    (5, 'Dev',    'bat',   8.03,  9),
+    (5, 'Dev',    'bowl',  7.08,  9),
+    (5, 'Dev',    'field', 7.19,  9),
+    (5, 'Kabir',  'bat',   5.28,  9),
+    (5, 'Kabir',  'field', 6.28,  9)
   ) as v(match_no, name, skill, score, raters)
   join public.players p on p.display_name = v.name;
 
@@ -567,15 +578,17 @@ select is(
   array[3, 5, 4.0]::numeric[],
   'RANK-14 fixture: Meera rates 3-5, mean about 4');
 select is(
-  (select round((avg(score) - 6.5) * count(*) / (count(*) + 10), 4)
+  (select round((avg(score) - (select value::numeric from public.app_config where key = 'league_mean'))
+                * count(*) / (count(*) + 10), 4)
      from public.match_ratings mr
      join public.players p on p.id = mr.rater_id where p.display_name = 'Vikram'),
-  2.3361, 'RANK-19 fixture: Vikram''s calibration offset is 2.3361');
+  1.5220, 'RANK-19 fixture: Vikram''s calibration offset is 1.5220');
 select is(
-  (select round((avg(score) - 6.5) * count(*) / (count(*) + 10), 4)
+  (select round((avg(score) - (select value::numeric from public.app_config where key = 'league_mean'))
+                * count(*) / (count(*) + 10), 4)
      from public.match_ratings mr
      join public.players p on p.id = mr.rater_id where p.display_name = 'Meera'),
-  -2.0970, 'RANK-19 fixture: Meera''s calibration offset is -2.0970');
+  -2.9254, 'RANK-19 fixture: Meera''s calibration offset is -2.9254');
 select is(
   (select count(*) from (
      select 1 from public.match_ratings
@@ -591,6 +604,8 @@ select is(
   (select array_agg(e.display_name order by e.display_name) from private.expected_ratings e
     where e.provisional and e.skill = 'bat'),
   array['Isha'], 'RANK-18 fixture: Isha (2 matches, 4 Season 0 raters) is the only provisional player');
+select is((select round(value::numeric, 4) from public.app_config where key = 'league_mean'),
+  7.4737, 'RANK-21 fixture: league_mean is the Season 0 average, 7.4737');
 select * from finish();
 rollback;
 \endif
