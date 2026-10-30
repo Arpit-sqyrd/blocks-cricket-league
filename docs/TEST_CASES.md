@@ -5,7 +5,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 **Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · E2E = Playwright · Manual = a person on a real device.
 **Priority:** P0 = blocks launch · P1 = must pass before real players use it · P2 = polish.
 
-**Shared fixtures** (from `seed.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 10`. "League mean" in the RANK cases is 6.5 unless stated. Time-based cases set timestamps in the past and call `tick()` rather than waiting. DB and E2E cases run in GitHub Actions (`ci.yml`), not on the dev PC.
+**Shared fixtures** (from `supabase/fixtures.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 10`. "League mean" in the RANK cases is 6.5 unless stated. Time-based cases set timestamps in the past and call `tick()` rather than waiting. DB and E2E cases run in GitHub Actions (`ci.yml`), not on the dev PC.
 
 ---
 
