@@ -143,11 +143,11 @@ footer{margin-top:64px;font-size:14px;color:var(--faint)}
 
 <div class="stage">
 <div class="stage-head"><span class="idx">1</span><h3>Calibrate each rater</h3><span class="badge b-est">Established method</span><span class="badge b-tune">Shrink constant 10</span></div>
-<p>Every rater gets an <strong>offset</strong>: how far their average score sits from the league average. The offset is subtracted from each of their ratings. Raters with few ratings get a shrunken offset, so two early 9s don’t brand someone “generous” forever.</p>
+<p>Every rater gets an <strong>offset</strong>: how far their average score sits from a fixed league benchmark of 6.5. The offset is subtracted from each of their ratings. Raters with few ratings get a shrunken offset, so two early 9s don’t brand someone “generous” forever.</p>
 <div class="formula">offset = (rater_mean − league_mean) × n / (n + 10)
 calibrated = score − offset</div>
 <div class="example"><b>Rahul:</b> 40 ratings averaging 9.0, league mean 6.5 → offset (9.0 − 6.5) × 40/50 = <b>+2.0</b>, so his 9 counts as 7.0. <b>Priya:</b> 40 ratings averaging 4.5 → offset <b>−1.6</b>, so her 6 counts as 7.6.</div>
-<p>Rater-effects correction like this is standard in psychometrics and performance reviews. The shrink constant is the guess: it decides how many ratings it takes before the app trusts a rater’s habit.</p>
+<p>Rater-effects correction like this is standard in psychometrics and performance reviews. The shrink constant is the guess: it decides how many ratings it takes before the app trusts a rater’s habit. The benchmark is fixed rather than the live league average on purpose: a live average would rise with every generous rater and drag everyone’s scores up with it.</p>
 </div>
 
 <div class="stage">
