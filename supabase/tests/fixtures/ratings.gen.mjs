@@ -8,6 +8,17 @@
 // docs/PLAN.md → "Ranking pipeline" so the SQL can be checked against them. It is deterministic:
 // the same seed always writes the same file.
 
+import {
+  DEFAULT_CONFIG,
+  SKILLS,
+  TIER_VALUE,
+  groupBy,
+  isStraightLine,
+  leagueMeanFromSeason0,
+  mean,
+  recompute as runPipeline,
+} from './pipeline.mjs'
+
 const PLAYERS = [
   // name,    abbr,  true bat / bowl / field, rater bias (match ratings and Season 0)
   ['Aman', 'Ama', [8.5, 9.5, 9.0], 0.3], // all-rounder, 9 overall
@@ -24,7 +35,6 @@ const PLAYERS = [
   ['Kabir', 'Kab', [5.5, 5.0, 6.0], 0.4],
 ]
 const NAMES = PLAYERS.map((p) => p[0])
-const SKILLS = ['bat', 'bowl', 'field']
 const GENEROUS = 'Vikram'
 const HARSH = 'Meera'
 // How far above / below the truth the two extreme raters score, before clamping to 8–10 and 3–5.
@@ -49,9 +59,8 @@ const MATCHES = [
   { no: 5, roster: rotate(CORE, 1).concat('Isha') },
 ]
 
-// app_config defaults. leagueMean is set from Season 0 below, as reveal_season0() does.
-const CONFIG = { priorWeight: 3, decay: 0.85, season0Decay: 0.93, shrink: 10, leagueMean: 6.5 }
-const TIER_VALUE = { 1: 2.0, 2: 5.0, 3: 7.5, 4: 9.5 }
+// leagueMean is set from Season 0 below, as reveal_season0() does.
+const CONFIG = { ...DEFAULT_CONFIG }
 
 function rotate(list, k) {
   return list.slice(k).concat(list.slice(0, k))
@@ -125,108 +134,10 @@ for (const rater of NAMES) {
   }
 }
 
-// ------------------------------------------------------------------ the pipeline (docs/PLAN.md)
+// ------------------------------------------------------------------ the pipeline (pipeline.mjs)
 
-const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
-
-function isStraightLine(scores) {
-  return scores.length >= 4 && scores.every((s) => s === scores[0])
-}
-
-function trimmedMean(xs) {
-  if (xs.length < 3) return null
-  const s = [...xs].sort((a, b) => a - b)
-  return mean(xs.length >= 5 ? s.slice(1, -1) : s)
-}
-
-// Offsets are measured from league_mean, the Season 0 average frozen at the reveal, not the live
-// mean of match ratings (decisions 2026-10-30, Jerry).
-function offsets(rows, value) {
-  const byRater = groupBy(rows, (r) => r.rater)
-  const out = new Map()
-  for (const [rater, rs] of byRater) {
-    const n = rs.length
-    out.set(rater, ((mean(rs.map(value)) - CONFIG.leagueMean) * n) / (n + CONFIG.shrink))
-  }
-  return { dataMean: mean(rows.map(value)), offsets: out }
-}
-
-function groupBy(rows, key) {
-  const m = new Map()
-  for (const r of rows) {
-    const k = key(r)
-    if (!m.has(k)) m.set(k, [])
-    m.get(k).push(r)
-  }
-  return m
-}
-
-function recompute(ratings, { roundMatchScores = false } = {}) {
-  // 1. Straight-line filter on raw scores, per (match, rater, skill).
-  const groups = groupBy(ratings, (r) => `${r.match}|${r.rater}|${r.skill}`)
-  const surviving = [...groups.values()]
-    .filter((g) => !isStraightLine(g.map((r) => r.score)))
-    .flat()
-
-  // 2. Calibration over what survived.
-  const cal = offsets(surviving, (r) => r.score)
-
-  // 3. Per (ratee, match, skill) trimmed mean, n ≥ 3.
-  const matchScores = []
-  for (const [, rs] of groupBy(surviving, (r) => `${r.ratee}|${r.match}|${r.skill}`)) {
-    const vals = rs.map((r) => r.score - cal.offsets.get(r.rater))
-    const score = trimmedMean(vals)
-    if (score === null) continue
-    const { ratee, match, skill } = rs[0]
-    matchScores.push({
-      player: ratee,
-      match,
-      skill,
-      score: roundMatchScores ? round2(score) : score,
-      raters: vals.length,
-    })
-  }
-
-  // 4. Season 0 prior: tier map, calibration within Season 0, trimmed mean, n ≥ 3.
-  const s0 = season0.filter((r) => r.tier !== null)
-  const s0cal = offsets(s0, (r) => TIER_VALUE[r.tier])
-  const priors = new Map()
-  for (const [key, rs] of groupBy(s0, (r) => `${r.ratee}|${r.skill}`)) {
-    priors.set(key, trimmedMean(rs.map((r) => TIER_VALUE[r.tier] - s0cal.offsets.get(r.rater))))
-  }
-
-  // 5. Decay-weighted blend; k = later matches with a score for the same skill.
-  const result = []
-  for (const name of NAMES) {
-    const ratedMatches = new Set(matchScores.filter((s) => s.player === name).map((s) => s.match))
-    const s0raters = new Set(s0.filter((r) => r.ratee === name).map((r) => r.rater))
-    for (const skill of SKILLS) {
-      const prior = priors.get(`${name}|${skill}`)
-      if (prior == null) throw new Error(`${name} ${skill} has no prior; the fixture avoids that`)
-      const mine = matchScores
-        .filter((s) => s.player === name && s.skill === skill)
-        .sort((a, b) => a.match - b.match)
-      // Season 0 fades by season0_decay per rated match in this skill (decision 2026-10-30, Jerry).
-      const w0 = CONFIG.priorWeight * CONFIG.season0Decay ** mine.length
-      let num = w0 * prior
-      let den = w0
-      mine.forEach((s, i) => {
-        const w = CONFIG.decay ** (mine.length - 1 - i)
-        num += w * s.score
-        den += w
-      })
-      result.push({
-        player: name,
-        skill,
-        rating: num / den,
-        prior,
-        ratedMatches: ratedMatches.size,
-        season0Raters: s0raters.size,
-        provisional: ratedMatches.size < 3 && s0raters.size < 5,
-      })
-    }
-  }
-  return { result, matchScores, cal, s0cal, priors, surviving }
+function recompute(ratings, opts = {}) {
+  return runPipeline({ players: NAMES, matchRatings: ratings, season0, config: CONFIG, ...opts })
 }
 
 const round2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100
@@ -238,7 +149,7 @@ function check(cond, msg) {
   else if (!cond) throw new Error(`fixture check failed: ${msg}`)
 }
 
-CONFIG.leagueMean = mean(season0.filter((r) => r.tier !== null).map((r) => TIER_VALUE[r.tier]))
+CONFIG.leagueMean = leagueMeanFromSeason0(season0)
 const full = recompute(matchRatings)
 const maxMove = (other) =>
   Math.max(...full.result.map((r, i) => Math.abs(r.rating - other.result[i].rating)))

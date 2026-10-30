@@ -1,0 +1,148 @@
+// The ranking pipeline from docs/PLAN.md → "Ranking pipeline", as a test oracle.
+//
+// Not app code: the app computes rankings only in Postgres (recompute_ratings(), Task 10). This
+// module re-derives the same numbers independently so tests can check the SQL against them. It is
+// shared by ratings.gen.mjs (the Task 9 fixture) and simulate.mjs (box cricket seasons).
+
+export const SKILLS = ['bat', 'bowl', 'field']
+export const TIER_VALUE = { 1: 2.0, 2: 5.0, 3: 7.5, 4: 9.5 }
+
+// app_config defaults. leagueMean is replaced by the Season 0 average at the reveal.
+export const DEFAULT_CONFIG = {
+  priorWeight: 3,
+  decay: 0.85,
+  season0Decay: 0.93,
+  shrink: 10,
+  leagueMean: 6.5,
+}
+
+export const mean = (xs) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+export function groupBy(rows, key) {
+  const m = new Map()
+  for (const r of rows) {
+    const k = key(r)
+    if (!m.has(k)) m.set(k, [])
+    m.get(k).push(r)
+  }
+  return m
+}
+
+export function isStraightLine(scores) {
+  return scores.length >= 4 && scores.every((s) => s === scores[0])
+}
+
+export function trimmedMean(xs) {
+  if (xs.length < 3) return null
+  const s = [...xs].sort((a, b) => a - b)
+  return mean(xs.length >= 5 ? s.slice(1, -1) : s)
+}
+
+// What private.reveal_season0() stores as app_config.league_mean.
+export function leagueMeanFromSeason0(season0) {
+  const vals = season0.filter((r) => r.tier !== null).map((r) => TIER_VALUE[r.tier])
+  return vals.length ? mean(vals) : DEFAULT_CONFIG.leagueMean
+}
+
+// Offsets are measured from league_mean, the Season 0 average frozen at the reveal, not the live
+// mean of match ratings (decisions 2026-10-30, Jerry).
+function offsets(rows, value, config) {
+  const out = new Map()
+  for (const [rater, rs] of groupBy(rows, (r) => r.rater)) {
+    const n = rs.length
+    out.set(rater, ((mean(rs.map(value)) - config.leagueMean) * n) / (n + config.shrink))
+  }
+  return { dataMean: rows.length ? mean(rows.map(value)) : null, offsets: out }
+}
+
+/**
+ * matchRatings: { match, rater, ratee, skill, score }; match numbers are in play order.
+ * season0: { rater, ratee, skill, tier | null }.
+ * onNoPrior: 'throw', or 'leagueSkillMean' (the mean of every calibrated Season 0 value for
+ * that skill; the plan has not yet defined this fallback, see PROGRESS.md).
+ */
+export function recompute({
+  players,
+  matchRatings,
+  season0,
+  config = DEFAULT_CONFIG,
+  roundMatchScores = false,
+  onNoPrior = 'throw',
+}) {
+  const round2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100
+
+  // 1. Straight-line filter on raw scores, per (match, rater, skill).
+  const groups = groupBy(matchRatings, (r) => `${r.match}|${r.rater}|${r.skill}`)
+  const surviving = [...groups.values()]
+    .filter((g) => !isStraightLine(g.map((r) => r.score)))
+    .flat()
+
+  // 2. Calibration over what survived.
+  const cal = offsets(surviving, (r) => r.score, config)
+
+  // 3. Per (ratee, match, skill) trimmed mean, n ≥ 3.
+  const matchScores = []
+  for (const [, rs] of groupBy(surviving, (r) => `${r.ratee}|${r.match}|${r.skill}`)) {
+    const vals = rs.map((r) => r.score - cal.offsets.get(r.rater))
+    const score = trimmedMean(vals)
+    if (score === null) continue
+    const { ratee, match, skill } = rs[0]
+    matchScores.push({
+      player: ratee,
+      match,
+      skill,
+      score: roundMatchScores ? round2(score) : score,
+      raters: vals.length,
+    })
+  }
+
+  // 4. Season 0 prior: tier map, calibration within Season 0, trimmed mean, n ≥ 3.
+  const s0 = season0.filter((r) => r.tier !== null)
+  const s0cal = offsets(s0, (r) => TIER_VALUE[r.tier], config)
+  const calibratedS0 = (r) => TIER_VALUE[r.tier] - s0cal.offsets.get(r.rater)
+  const priors = new Map()
+  for (const [key, rs] of groupBy(s0, (r) => `${r.ratee}|${r.skill}`)) {
+    priors.set(key, trimmedMean(rs.map(calibratedS0)))
+  }
+  const skillMean = Object.fromEntries(
+    SKILLS.map((k) => [k, mean(s0.filter((r) => r.skill === k).map(calibratedS0))]),
+  )
+
+  // 5. Decay-weighted blend; k = later matches with a score for the same skill.
+  const scoresBy = groupBy(matchScores, (s) => `${s.player}|${s.skill}`)
+  const result = []
+  for (const name of players) {
+    const ratedMatches = new Set(matchScores.filter((s) => s.player === name).map((s) => s.match))
+    const s0raters = new Set(s0.filter((r) => r.ratee === name).map((r) => r.rater))
+    for (const skill of SKILLS) {
+      let prior = priors.get(`${name}|${skill}`)
+      let priorFromLeague = false
+      if (prior == null) {
+        if (onNoPrior === 'throw') throw new Error(`${name} ${skill} has no Season 0 prior`)
+        prior = skillMean[skill]
+        priorFromLeague = true
+      }
+      const mine = [...(scoresBy.get(`${name}|${skill}`) ?? [])].sort((a, b) => a.match - b.match)
+      // Season 0 fades by season0_decay per rated match in this skill (decision 2026-10-30, Jerry).
+      const w0 = config.priorWeight * config.season0Decay ** mine.length
+      let num = w0 * prior
+      let den = w0
+      mine.forEach((s, i) => {
+        const w = config.decay ** (mine.length - 1 - i)
+        num += w * s.score
+        den += w
+      })
+      result.push({
+        player: name,
+        skill,
+        rating: num / den,
+        prior,
+        priorFromLeague,
+        ratedMatches: ratedMatches.size,
+        season0Raters: s0raters.size,
+        provisional: ratedMatches.size < 3 && s0raters.size < 5,
+      })
+    }
+  }
+  return { result, matchScores, cal, s0cal, priors, surviving }
+}
