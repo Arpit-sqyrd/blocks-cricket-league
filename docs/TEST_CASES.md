@@ -186,19 +186,21 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RANK-05 | Trim at exactly 5 | `trimmed_mean([9,8,7,6,1])` | 7.00 | DB | P1 |
 | RANK-06 | Plain mean at n = 4 | `trimmed_mean([9,7,6,4])` | 6.50 | DB | P0 |
 | RANK-07 | Too few raters | `trimmed_mean([8,7])` | NULL (discarded) | DB | P0 |
-| RANK-08 | Prior blend | `blend(7.0, [8.5, 8.0], [0, 1], 3, 0.85)` | 7.48 | DB | P0 |
-| RANK-09 | No matches yet | `blend(7.0, [], [], 3, 0.85)` | 7.00 | DB | P1 |
-| RANK-10 | No prior | Prior = league mean 6.5, one match 8.0 at k = 0 | 6.88 | DB | P1 |
+| RANK-08 | Prior blend | `blend(7.0, [8.5, 8.0], [0, 1], 3, 0.85, 0.93)`: prior weight 3 × 0.93² | 7.53 | DB | P0 |
+| RANK-09 | No matches yet | `blend(7.0, [], [], 3, 0.85, 0.93)` | 7.00 | DB | P1 |
+| RANK-10 | No prior | Prior = league mean 6.5, one match 8.0 at k = 0 (prior weight 3 × 0.93) | 6.90 | DB | P1 |
 | RANK-11 | Straight-line detection | `is_straight_line` on [7,7,7,7], [7,7,7], [7,7,7,8] | true, false (n < 4), false | DB | P0 |
 | RANK-12 | Season 0 tier map | Tiers [4, 3, 3, NULL], zero offsets | 9.5, 7.5, 7.5 used; NULL excluded; mean 8.17 | DB | P0 |
-| RANK-13 | Generous rater cancels out | Fixture + a rater giving varied 8–10 scores (mean ≈ 9), never identical across 4+ ratees in a skill and match, so the straight-line filter doesn't remove them | No player's skill rating moves by more than 0.05 | DB | P0 |
-| RANK-14 | Harsh rater cancels out | Fixture + a rater giving varied 3–5 scores (mean ≈ 4), not straight-lined | No player's skill rating moves by more than 0.05 | DB | P0 |
+| RANK-13 | Generous rater cancels out | Fixture + a rater giving varied 8–10 scores (mean ≈ 9), never identical across 4+ ratees in a skill and match, so the straight-line filter doesn't remove them | No player's skill rating moves by more than 0.1 (a rater squeezed into a 3-point band still nudges the strongest and weakest players by up to about 0.06) | DB | P0 |
+| RANK-14 | Harsh rater cancels out | Fixture + a rater giving varied 3–5 scores (mean ≈ 4), not straight-lined | No player's skill rating moves by more than 0.1 (a rater squeezed into a 3-point band still nudges the strongest and weakest players by up to about 0.06) | DB | P0 |
 | RANK-15 | Straight-liner excluded | A rater gives all 7s for batting across 6 ratees | Their batting scores for that match are ignored; their bowling and fielding still count | DB | P1 |
 | RANK-16 | Skips excluded, not zero | Player skipped on bowling by 4 of 9 raters | Bowling uses the 5 real scores; no zeros | DB | P0 |
 | RANK-17 | Overall | Bat 7.8, bowl 6.9, field 7.5 | Overall 7.40 | DB | P1 |
 | RANK-18 | Provisional rule | (rated matches, S0 raters) = (2, 4), (3, 0), (0, 5) | true, false, false | DB | P1 |
 | RANK-19 | Full fixture | Load `tests/fixtures/ratings.sql`; recompute | Every `skill_ratings` value within 0.01 of `private.expected_ratings` | DB | P0 |
 | RANK-20 | Deterministic | Recompute twice | Identical results | DB | P0 |
+| RANK-21 | Anchor from Season 0 | Season 0 tiers [4, 3, 3, 2] only; reveal; then add match ratings averaging 9 and recompute | `league_mean` = 7.375 after the reveal and still 7.375 after the match ratings | DB | P0 |
+| RANK-22 | Season 0 fades | `blend(7.0, ten scores of 9.0 at k = 0..9, 3, 0.85, 0.93)` | 8.57 (Season 0 weight 1.45 of 6.81) | DB | P1 |
 
 ## LB — Leaderboard and profile
 

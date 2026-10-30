@@ -143,11 +143,11 @@ footer{margin-top:64px;font-size:14px;color:var(--faint)}
 
 <div class="stage">
 <div class="stage-head"><span class="idx">1</span><h3>Calibrate each rater</h3><span class="badge b-est">Established method</span><span class="badge b-tune">Shrink constant 10</span></div>
-<p>Every rater gets an <strong>offset</strong>: how far their average score sits from a fixed league benchmark of 6.5. The offset is subtracted from each of their ratings. Raters with few ratings get a shrunken offset, so two early 9s don’t brand someone “generous” forever.</p>
+<p>Every rater gets an <strong>offset</strong>: how far their average score sits from the league benchmark: the average of everyone’s Season 0 tiers, worked out once at the reveal and then frozen.The offset is subtracted from each of their ratings. Raters with few ratings get a shrunken offset, so two early 9s don’t brand someone “generous” forever.</p>
 <div class="formula">offset = (rater_mean − league_mean) × n / (n + 10)
 calibrated = score − offset</div>
 <div class="example"><b>Rahul:</b> 40 ratings averaging 9.0, league mean 6.5 → offset (9.0 − 6.5) × 40/50 = <b>+2.0</b>, so his 9 counts as 7.0. <b>Priya:</b> 40 ratings averaging 4.5 → offset <b>−1.6</b>, so her 6 counts as 7.6.</div>
-<p>Rater-effects correction like this is standard in psychometrics and performance reviews. The shrink constant is the guess: it decides how many ratings it takes before the app trusts a rater’s habit. The benchmark is fixed rather than the live league average on purpose: a live average would rise with every generous rater and drag everyone’s scores up with it.</p>
+<p>Rater-effects correction like this is standard in psychometrics and performance reviews. The shrink constant is the guess: it decides how many ratings it takes before the app trusts a rater’s habit. The benchmark is frozen rather than the live league average on purpose: a live average would rise with every generous rater and drag everyone’s scores up with it. It comes from Season 0 rather than a fixed 6.5 so a strong league reads as strong: with a fixed 6.5, a league whose honest raters average 7.4 would see every rating about 0.8 too low.</p>
 </div>
 
 <div class="stage">
@@ -159,10 +159,10 @@ Plain mean <b>6.78</b> → trimmed mean <b>7.00</b>. The lone 2 was dragging him
 </div>
 
 <div class="stage">
-<div class="stage-head"><span class="idx">3</span><h3>Blend with Season 0, favour recent form</h3><span class="badge b-est">Bayesian average</span><span class="badge b-tune">Prior weight 3 · decay 0.85</span></div>
-<p>Season 0 acts as a <strong>prior</strong> worth 3 matches. Real matches pile on top, each weighted by how recent it is: the latest counts fully, the one before 0.85, then 0.72, and so on. After 4–5 matches, live form dominates and Season 0 fades out, which is exactly how placement matches behave in ranked games.</p>
-<div class="formula">rating = (3 × prior + Σ wᵢ · scoreᵢ) / (3 + Σ wᵢ)      wᵢ = 0.85^k</div>
-<div class="example"><b>Isha</b>, prior 7.0, two matches: 8.5 (latest) and 8.0.<br>(3 × 7.0 + 1 × 8.5 + 0.85 × 8.0) / (3 + 1.85) = <b>7.48</b>, versus <b>8.27</b> with no prior. Two great games move her up, but not straight past players with eight solid ones. She stays marked Provisional until her third rated match.</div>
+<div class="stage-head"><span class="idx">3</span><h3>Blend with Season 0, favour recent form</h3><span class="badge b-est">Bayesian average</span><span class="badge b-tune">Prior weight 3 · decay 0.85 · Season 0 fade 0.93</span></div>
+<p>Season 0 acts as a <strong>prior</strong> worth 3 matches. Real matches pile on top, each weighted by how recent it is: the latest counts fully, the one before 0.85, then 0.72, and so on. Season 0 fades too, but more slowly: its weight shrinks by 0.93 for every match played. After 5 matches live form dominates; after 10 Season 0 still carries about a fifth of the rating, and over a season or two it fades out, the way placement matches stop mattering in ranked games.</p>
+<div class="formula">rating = (w₀ × prior + Σ wᵢ · scoreᵢ) / (w₀ + Σ wᵢ)      wᵢ = 0.85^k      w₀ = 3 × 0.93^matches</div>
+<div class="example"><b>Isha</b>, prior 7.0, two matches: 8.5 (latest) and 8.0.<br>(2.59 × 7.0 + 1 × 8.5 + 0.85 × 8.0) / (2.59 + 1.85) = <b>7.53</b>, versus <b>8.27</b> with no prior. Two great games move her up, but not straight past players with eight solid ones. She stays marked Provisional until her third rated match.</div>
 <p>The structure is the same one IMDb uses to keep a three-vote film off the top of its chart. The two numbers are guesses: if rankings feel sluggish after five matches, lower the prior weight; if they feel jumpy, raise the decay toward 0.9.</p>
 </div>
 
@@ -268,6 +268,7 @@ evenness % = max(0, 100 − 15 × gap)</div>
 <thead><tr><th>Signal</th><th>If you see this</th><th>Adjust</th></tr></thead>
 <tbody>
 <tr><td>Ranks barely move</td><td>Season 0 is overpowering live form</td><td>Lower <code>prior_weight</code> from 3 to 2</td></tr>
+<tr><td>Players who improved still sit near their Season 0 level</td><td>Season 0 is fading too slowly</td><td>Lower <code>season0_decay</code> from 0.93 to 0.9</td></tr>
 <tr><td>Ranks swing wildly</td><td>One match counts too much</td><td>Raise <code>decay</code> from 0.85 to 0.9</td></tr>
 <tr><td>Teams feel lopsided at “90% even”</td><td>The evenness scale is too generous</td><td>Raise <code>evenness_k</code> from 15 to 20</td></tr>
 <tr><td>A new rater’s habit isn’t corrected</td><td>Offsets are shrinking too hard</td><td>Lower <code>offset_shrink</code> from 10 to 6</td></tr>
