@@ -17,6 +17,7 @@ import {
   leagueMeanFromSeason0,
   mean,
   recompute as runPipeline,
+  trimCount,
 } from './pipeline.mjs'
 
 const PLAYERS = [
@@ -181,8 +182,11 @@ for (const [key, g] of groupBy(matchRatings, (r) => `${r.match}|${r.ratee}|${r.s
   check(g.length >= 3 || key === thin, `only ${thin} has fewer than 3 raters (${key})`)
 }
 check(withoutGenerous.result.length === 36, '36 ratings')
-check(maxMove(withoutGenerous) <= 0.07, `generous rater moves ≤ 0.07 (${maxMove(withoutGenerous)})`)
-check(maxMove(withoutHarsh) <= 0.07, `harsh rater moves ≤ 0.07 (${maxMove(withoutHarsh)})`)
+check(
+  maxMove(withoutGenerous) <= 0.085,
+  `generous rater moves ≤ 0.085 (${maxMove(withoutGenerous)})`,
+)
+check(maxMove(withoutHarsh) <= 0.085, `harsh rater moves ≤ 0.085 (${maxMove(withoutHarsh)})`)
 // Rounding stored match scores to 2 dp first must not matter: a move under 0.005 keeps the
 // rounded rating within one step (0.01) of the expected value, which the tests allow.
 check(maxMove(rounded) < 0.005, 'rounding match scores to 2 dp changes no rating by 0.005')
@@ -212,6 +216,19 @@ function report() {
     '· without harsh',
     f(maxMove(withoutHarsh)),
   )
+  for (const [label, o] of [
+    ['generous', withoutGenerous],
+    ['harsh', withoutHarsh],
+  ]) {
+    const top = full.result
+      .map((r, i) => [r.player, r.skill, r.rating - o.result[i].rating])
+      .sort((a, b) => Math.abs(b[2]) - Math.abs(a[2]))
+      .slice(0, 3)
+    console.log(
+      `largest moves from the ${label} rater`,
+      top.map(([p, k, d]) => `${p} ${k} ${f(d)}`).join(', '),
+    )
+  }
   console.log('max move if match scores are rounded first', f(maxMove(rounded)))
   console.log('offsets', [...full.cal.offsets].map(([k, v]) => `${k} ${f(v)}`).join(', '))
   console.log('s0 offsets', [...full.s0cal.offsets].map(([k, v]) => `${k} ${f(v)}`).join(', '))
@@ -273,13 +290,13 @@ function sql() {
 -- Cases built in on purpose:
 --   * ${GENEROUS} is the generous rater (varied 8–10, mean ≈ 9) and ${HARSH} the harsh one (varied 3–5,
 --     mean ≈ 4). Each plays 2 matches. Removing either one's match ratings moves no rating by more
---     than 0.07 (RANK-13 and RANK-14 allow 0.1). Offsets are measured from league_mean,
+--     than 0.085 (RANK-13 and RANK-14 allow 0.1; the gap covers rounding). Offsets are measured from league_mean,
 --     frozen at the reveal, so neither rater shifts the players they never rated.
 --   * ${STRAIGHT_LINE.rater} straight-lines batting in match ${STRAIGHT_LINE.match} (all ${STRAIGHT_LINE.score}s): those scores are dropped before calibration.
 --   * ${THIN.ratee}'s bowling in match ${THIN.match} has only ${THIN.raters.length} raters: discarded, so it is not a rated match for
 --     bowling and does not count towards k for his earlier bowling scores.
 --   * Isha plays matches 3 and 5 and has ${NEWCOMER.knownBy.length} Season 0 raters, so she is the one provisional player.
---   * Every player has at least 3 Season 0 tiers per skill, so no prior falls back to the league mean.
+--   * Every player has at least 3 Season 0 tiers per skill, so every skill has a prior.
 --
 -- Settings: league_mean = the Season 0 average (${CONFIG.leagueMean.toFixed(4)}), set below the way reveal_season0()
 -- sets it; prior_weight ${CONFIG.priorWeight}, decay ${CONFIG.decay}, season0_decay ${CONFIG.season0Decay}, offset_shrink ${CONFIG.shrink}.
@@ -560,7 +577,7 @@ function workedExample(name, skill) {
   const lines = [
     `-- Worked example, ${name}'s ${skill} rating (offsets: rater mean minus league_mean ${CONFIG.leagueMean.toFixed(2)}, times n / (n + 10)):`,
     `--   Season 0: ${s0.map((r, i) => `${r.rater} tier ${r.tier} → ${TIER_VALUE[r.tier]} ${full.s0cal.offsets.get(r.rater) < 0 ? '+' : '−'} ${f(Math.abs(full.s0cal.offsets.get(r.rater)))} = ${f(s0vals[i])}`).join('; ')}.`,
-    `--     prior = ${s0vals.length >= 5 ? 'trimmed ' : ''}mean ${f(res.prior)}`,
+    `--     prior = ${trimCount(s0vals.length) ? 'trimmed ' : ''}mean ${f(res.prior)}`,
   ]
   for (const s of scores) {
     const rs = full.surviving.filter(
@@ -568,7 +585,7 @@ function workedExample(name, skill) {
     )
     const vals = rs.map((r) => r.score - full.cal.offsets.get(r.rater)).sort((a, b) => a - b)
     lines.push(
-      `--   Match ${s.match}: calibrated ${vals.map(f).join(' ')}; ${vals.length >= 5 ? 'drop the lowest and highest, ' : ''}mean ${f(s.score)}`,
+      `--   Match ${s.match}: calibrated ${vals.map(f).join(' ')}; ${['', 'drop the lowest and highest, ', 'drop the two lowest and two highest, '][trimCount(vals.length)]}mean ${f(s.score)}`,
     )
   }
   const terms = scores.map(

@@ -5,18 +5,21 @@
 //   node supabase/tests/fixtures/simulate.mjs --seeds 50   # fewer seasons per scenario (faster)
 //
 // A test tool, not app code (the app ranks only in Postgres). Each scenario plays many seasons of
-// 6-a-side box cricket among 12 colleagues: who turns up, how each player actually performs on the
-// day, and how each rater perceives and scores it. Every random draw is keyed by (season, match,
-// player, ...), so a scenario and its honest twin see exactly the same matches; only the behaviour
-// under test differs. That isolates its effect.
+// 6-a-side box cricket among 12 colleagues. A season is a run of match days with 1–3 games each;
+// sides are kept or reshuffled between games, and ratings for all of a day's games are given after
+// the last one (Jerry, 2026-10-30). Every random draw is keyed by (season, day, game, player, ...),
+// so a scenario and its honest twin see exactly the same games; only the behaviour under test
+// differs. That isolates its effect. SIM-* in docs/TEST_CASES.md run this through sim.test.mjs, and
+// sim-report.mjs turns one season per scenario into a match-by-match report.
 
-import { SKILLS, groupBy, leagueMeanFromSeason0, mean, recompute } from './pipeline.mjs'
-import { DEFAULT_CONFIG, TIER_VALUE } from './pipeline.mjs'
+import { pathToFileURL } from 'node:url'
+import { DEFAULT_CONFIG, SKILLS, TIER_VALUE, leagueMeanFromSeason0, mean } from './pipeline.mjs'
+import { overallOf, recompute } from './pipeline.mjs'
 
 // ------------------------------------------------------------------ the league
 // True level per skill (bat, bowl, field). The top six are Jerry's colleagues' profiles under
 // made-up names (2026-10-30); the rest fill out a typical office spread.
-const POOL = [
+export const POOL = [
   ['Sachin', [9.5, 8.5, 9.0]], // all-rounder, 9
   ['Aman', [8.5, 9.5, 9.0]], // all-rounder, 9
   ['Priya', [8.5, 8.0, 9.0]], // all-rounder, 8.5
@@ -30,15 +33,24 @@ const POOL = [
   ['Meera', [6.0, 6.0, 7.5]],
   ['Kabir', [5.5, 5.0, 6.0]],
 ]
-const NAMES = POOL.map((p) => p[0])
+export const NAMES = POOL.map((p) => p[0])
 const BASE = Object.fromEntries(POOL)
+const base = (n, s) => BASE[n][SKILLS.indexOf(s)]
 
-// How much a player's performance swings from day to day, per skill (box cricket batting is
-// streaky: one ball can end an innings), and how noisy one rater's view of it is.
+// How much a player's performance swings from game to game, per skill (box cricket batting is
+// streaky: one ball can end an innings), and how noisy one rater's view of it is. Part of the
+// swing is the player's form that day, shared by all their games that day.
 const FORM_SD = { bat: 0.9, bowl: 0.7, field: 0.5 }
+const DAY_SHARE = 0.6 // weight of the day-form draw; the per-game draw gets sqrt(1 − 0.6²) = 0.8
 const PERCEPTION_SD = 0.7
 const SEASON0_SD = 0.9 // general impression before any match
-const MATCHES = 15
+export const DAYS = 10
+const GAMES_PER_DAY = [0.3, 0.7] // cumulative: 30% one game, 40% two, 30% three
+const SAME_SIDES = 0.5 // chance the next game keeps the same sides when nobody has left
+const LEAVES_EARLY = 0.08 // per player, per later game, while more than 10 remain
+// Rating after the day's last game blurs the games together: a rater's view of one game drifts
+// this far toward how the player did across that day's games the rater saw.
+const BLUR = 0.3
 
 // ------------------------------------------------------------------ keyed randomness
 
@@ -67,21 +79,23 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
 
 /**
  * scenario: {
- *   truth(name, skill, match) → true level that day (defaults to BASE),
- *   joins: { name: firstMatch },   // newcomers; no Season 0 rows
- *   attend(name, match, seed) → bool override,
+ *   truth(name, skill, day) → true level that day (defaults to BASE; day 0 is Season 0),
+ *   joins: { name: firstDay },     // newcomers; no Season 0 rows
+ *   attend(name, day, seed) → bool override,
  *   rate(ctx) → score | null        // behaviour override for one rating; ctx.honest is the default
  *   season0(ctx) → tier | null      // behaviour override for one Season 0 answer
- *   formShock(name, skill, match) → extra performance that day (e.g. −3 for a duck)
+ *   formShock(name, skill, day, game) → extra performance (e.g. −3 for a shocker)
  *   completion: share of attending raters who submit (default 0.85)
- *   matches: number of matches (default 15)
+ *   days: number of match days (default 10)
+ *   perDay: true → one rating per player per day instead of one per game
  * }
+ * Ratings carry `match` (the game number, or the day number when perDay) and `day`.
  */
-function playSeason(scenario, seed) {
-  const nMatches = scenario.matches ?? MATCHES
-  const truth = scenario.truth ?? ((n, s) => BASE[n][SKILLS.indexOf(s)])
+export function playSeason(scenario, seed) {
+  const nDays = scenario.days ?? DAYS
+  const truth = scenario.truth ?? base
   const joins = scenario.joins ?? {}
-  const inLeague = (n, m) => (joins[n] ?? 1) <= m
+  const inLeague = (n, d) => (joins[n] ?? 1) <= d
   const completion = scenario.completion ?? 0.85
 
   // Season 0: everyone tiers everyone already in the league.
@@ -108,64 +122,101 @@ function playSeason(scenario, seed) {
     }
   }
 
-  // Matches.
   const matchRatings = []
-  const rosters = []
-  for (let m = 1; m <= nMatches; m++) {
-    let roster = NAMES.filter((n) => inLeague(n, m)).filter((n) =>
-      scenario.attend ? scenario.attend(n, m, seed) : uniform(seed, 'attend', n, m) < 0.85,
+  const games = [] // { match, day, game, roster, team, perf, didNot }
+  let m = 0
+  for (let d = 1; d <= nDays; d++) {
+    const u = uniform(seed, 'games', d)
+    const nGames = u < GAMES_PER_DAY[0] ? 1 : u < GAMES_PER_DAY[1] ? 2 : 3
+    let roster = NAMES.filter((n) => inLeague(n, d)).filter((n) =>
+      scenario.attend ? scenario.attend(n, d, seed) : uniform(seed, 'attend', n, d) < 0.85,
     )
     // Top up to 10 from whoever is in the league (box cricket needs two sides of five or more).
-    for (const n of NAMES.filter((x) => inLeague(x, m) && !roster.includes(x)).sort(
-      (a, b) => uniform(seed, 'topup', a, m) - uniform(seed, 'topup', b, m),
+    for (const n of NAMES.filter((x) => inLeague(x, d) && !roster.includes(x)).sort(
+      (a, b) => uniform(seed, 'topup', a, d) - uniform(seed, 'topup', b, d),
     )) {
       if (roster.length >= 10) break
       roster.push(n)
     }
-    // Sides by snake on true overall, which is roughly what the balancer produces.
-    const overall = (n) => mean(SKILLS.map((s) => truth(n, s, m)))
-    const order = [...roster].sort((a, b) => overall(b) - overall(a))
-    const team = Object.fromEntries(order.map((n, i) => [n, [0, 3].includes(i % 4) ? 'A' : 'B']))
-    rosters.push({ match: m, roster, team })
 
-    // What actually happened on the day.
-    const perf = {}
-    const didNot = {}
-    for (const n of roster) {
-      for (const s of SKILLS) {
-        perf[`${n}|${s}`] =
-          truth(n, s, m) +
-          FORM_SD[s] * gauss(seed, 'form', n, s, m) +
-          (scenario.formShock?.(n, s, m) ?? 0)
+    const today = []
+    let team = null
+    for (let g = 1; g <= nGames; g++) {
+      m++
+      let changed = false
+      for (const n of g > 1 ? [...roster] : []) {
+        if (roster.length > 10 && uniform(seed, 'leave', n, d, g) < LEAVES_EARLY) {
+          roster = roster.filter((x) => x !== n)
+          changed = true
+        }
       }
-      // Some players don't get a bat (top order bats through) or don't bowl that day.
-      didNot[`${n}|bat`] = uniform(seed, 'nobat', n, m) < 0.12
-      didNot[`${n}|bowl`] = uniform(seed, 'nobowl', n, m) < 0.15
-      didNot[`${n}|field`] = false
+      if (!team || changed || uniform(seed, 'reshuffle', d, g) >= SAME_SIDES) {
+        // Sides by snake on a rough read of each player (the balancer works from ratings, not
+        // truth), so reshuffled sides differ from game to game.
+        const read = (n) =>
+          mean(SKILLS.map((s) => truth(n, s, d))) + 0.5 * gauss(seed, 'read', n, d, g)
+        const order = [...roster].sort((a, b) => read(b) - read(a))
+        team = Object.fromEntries(order.map((n, i) => [n, [0, 3].includes(i % 4) ? 'A' : 'B']))
+      }
+      // What actually happened in this game.
+      const perf = {}
+      const didNot = {}
+      for (const n of roster) {
+        for (const s of SKILLS) {
+          const form =
+            DAY_SHARE * gauss(seed, 'dayform', n, s, d) +
+            Math.sqrt(1 - DAY_SHARE ** 2) * gauss(seed, 'form', n, s, d, g)
+          perf[`${n}|${s}`] =
+            truth(n, s, d) + FORM_SD[s] * form + (scenario.formShock?.(n, s, d, g) ?? 0)
+        }
+        // Some players don't get a bat (top order bats through) or don't bowl in a game.
+        didNot[`${n}|bat`] = uniform(seed, 'nobat', n, d, g) < 0.12
+        didNot[`${n}|bowl`] = uniform(seed, 'nobowl', n, d, g) < 0.15
+        didNot[`${n}|field`] = false
+      }
+      const game = { match: m, day: d, game: g, roster: [...roster], team, perf, didNot }
+      games.push(game)
+      today.push(game)
     }
 
-    for (const rater of roster) {
-      if (uniform(seed, 'submits', rater, m) >= completion) continue
-      for (const ratee of roster) {
+    // Ratings for the whole day, given after its last game.
+    for (const rater of NAMES) {
+      const mine = today.filter((x) => x.roster.includes(rater))
+      if (!mine.length || uniform(seed, 'submits', rater, d) >= completion) continue
+      for (const ratee of NAMES) {
         if (ratee === rater) continue
-        if (uniform(seed, 'unseen', rater, ratee, m) < 0.04) continue // "Didn't see enough"
+        const shared = mine.filter((x) => x.roster.includes(ratee))
+        if (!shared.length) continue
+        if (uniform(seed, 'unseen', rater, ratee, d) < 0.04) continue // "Didn't see enough"
         for (const skill of SKILLS) {
-          if (didNot[`${ratee}|${skill}`]) continue
-          if (skill === 'bowl' && uniform(seed, 'missbowl', rater, ratee, m) < 0.06) continue
-          const seen =
-            perf[`${ratee}|${skill}`] +
-            raterBias(seed, rater) +
-            PERCEPTION_SD * gauss(seed, 'see', rater, ratee, skill, m)
-          const honest = clamp(Math.round(seen), 1, 10)
-          const ctx = { rater, ratee, skill, match: m, seen, honest, team, seed }
-          const score = scenario.rate ? scenario.rate(ctx) : honest
-          if (score === null || score === undefined) continue
-          matchRatings.push({ match: m, rater, ratee, skill, score })
+          const played = shared.filter((x) => !x.didNot[`${ratee}|${skill}`])
+          if (!played.length) continue
+          if (skill === 'bowl' && uniform(seed, 'missbowl', rater, ratee, d) < 0.06) continue
+          const dayAvg = mean(played.map((x) => x.perf[`${ratee}|${skill}`]))
+          const units = scenario.perDay
+            ? [{ match: d, perf: dayAvg, team: played.at(-1).team }]
+            : played.map((x) => ({
+                match: x.match,
+                perf: (1 - BLUR) * x.perf[`${ratee}|${skill}`] + BLUR * dayAvg,
+                team: x.team,
+              }))
+          for (const unit of units) {
+            const seen =
+              unit.perf +
+              raterBias(seed, rater) +
+              PERCEPTION_SD * gauss(seed, 'see', rater, ratee, skill, d, unit.match)
+            const honest = clamp(Math.round(seen), 1, 10)
+            const ctx = { rater, ratee, skill, match: unit.match, day: d, seen, honest, seed }
+            ctx.team = unit.team
+            const score = scenario.rate ? scenario.rate(ctx) : honest
+            if (score === null || score === undefined) continue
+            matchRatings.push({ match: unit.match, day: d, rater, ratee, skill, score })
+          }
         }
       }
     }
   }
-  return { season0, matchRatings, rosters, nMatches, truth, joins }
+  return { season0, matchRatings, games, nDays, truth, joins, perDay: !!scenario.perDay }
 }
 
 // Everyday leniency: most people are within half a point of each other.
@@ -178,21 +229,21 @@ function nearestTier(v) {
   return best
 }
 
-function rate(season, upToMatch = season.nMatches) {
+// Ratings as recompute_ratings() would leave them after match day `upToDay` (0 = at the reveal).
+export function rate(season, upToDay = season.nDays) {
   const config = { ...DEFAULT_CONFIG, leagueMean: leagueMeanFromSeason0(season.season0) }
   const out = recompute({
     players: NAMES,
-    matchRatings: season.matchRatings.filter((r) => r.match <= upToMatch),
+    matchRatings: season.matchRatings.filter((r) => r.day <= upToDay),
     season0: season.season0,
     config,
-    onNoPrior: 'leagueSkillMean',
   })
   const by = {}
   for (const r of out.result) by[`${r.player}|${r.skill}`] = r
   const overall = Object.fromEntries(
-    NAMES.map((n) => [n, mean(SKILLS.map((s) => by[`${n}|${s}`].rating))]),
+    NAMES.map((n) => [n, overallOf(SKILLS.map((s) => by[`${n}|${s}`].rating))]),
   )
-  return { by, overall, out }
+  return { by, overall, out, config }
 }
 
 // ------------------------------------------------------------------ measures
@@ -210,7 +261,7 @@ function spearman(a, b) {
   const d2 = ra.reduce((s, x, i) => s + (x - rb[i]) ** 2, 0)
   return 1 - (6 * d2) / (n * (n * n - 1))
 }
-const trueOverall = (season, n, m) => mean(SKILLS.map((s) => season.truth(n, s, m)))
+export const trueOverall = (season, n, d) => mean(SKILLS.map((s) => season.truth(n, s, d)))
 function fitSlope(pts) {
   const mx = mean(pts.map((p) => p[0]))
   const my = mean(pts.map((p) => p[1]))
@@ -231,6 +282,28 @@ const summary = (xs) => ({
   max: Math.max(...xs),
 })
 
+// How close the final leaderboard is to the players' true levels.
+function accuracy(season) {
+  const r = rate(season)
+  const t = NAMES.map((n) => trueOverall(season, n, season.nDays))
+  const o = NAMES.map((n) => r.overall[n])
+  const top3 = (xs) =>
+    [...xs.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([i]) => i)
+  const pts = NAMES.flatMap((n) =>
+    SKILLS.map((s) => [season.truth(n, s, season.nDays), r.by[`${n}|${s}`].rating]),
+  )
+  return {
+    rankCorrelation: spearman(t, o),
+    top3Found: top3(o).filter((i) => top3(t).includes(i)).length,
+    meanError: mean(pts.map(([a, b]) => Math.abs(a - b))),
+    worstError: Math.max(...pts.map(([a, b]) => Math.abs(a - b))),
+    gapKept: fitSlope(pts),
+  }
+}
+
 // ------------------------------------------------------------------ scenarios
 
 const honestTwin = (scenario) => ({
@@ -240,38 +313,29 @@ const honestTwin = (scenario) => ({
   completion: undefined,
 })
 const maxMove = (a, b) =>
-  Math.max(...Object.keys(a.by).map((k) => Math.abs(a.by[k].rating - b.by[k].rating)))
+  Math.max(
+    ...Object.keys(a.by)
+      .filter((k) => a.by[k].rating !== null && b.by[k].rating !== null)
+      .map((k) => Math.abs(a.by[k].rating - b.by[k].rating)),
+  )
 
-const SCENARIOS = [
+export const SCENARIOS = [
   {
     id: 'baseline',
     title: 'A normal season',
     story:
-      '12 colleagues, 15 matches, 10–12 turn up each week, honest raters with everyday leniency, 85% submit ratings, some players don’t bat or bowl on a given day.',
+      '12 colleagues, 10 match days of 1–3 games (about 20 games), 10–12 turn up, sides kept or reshuffled between games, ratings given after the day’s last game, 85% of players rate, some don’t bat or bowl in a game.',
     scenario: {},
-    measure(season) {
-      const r = rate(season)
-      const t = NAMES.map((n) => trueOverall(season, n, season.nMatches))
-      const o = NAMES.map((n) => r.overall[n])
-      const top3True = [...t.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([i]) => i)
-      const top3Got = [...o.entries()]
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 3)
-        .map(([i]) => i)
-      const pts = NAMES.flatMap((n) =>
-        SKILLS.map((s) => [season.truth(n, s, season.nMatches), r.by[`${n}|${s}`].rating]),
-      )
-      return {
-        rankCorrelation: spearman(t, o),
-        top3Found: top3Got.filter((i) => top3True.includes(i)).length,
-        meanError: mean(pts.map(([a, b]) => Math.abs(a - b))),
-        worstError: Math.max(...pts.map(([a, b]) => Math.abs(a - b))),
-        gapKept: fitSlope(pts),
-      }
-    },
+    measure: accuracy,
+  },
+  {
+    id: 'perday',
+    title: 'One rating per day instead of per game',
+    story:
+      'The same seasons as the normal one, but each player gives one score per player for the whole day rather than one per game.',
+    scenario: { perDay: true },
+    seedAs: 'baseline',
+    measure: accuracy,
   },
   {
     id: 'generous',
@@ -304,7 +368,7 @@ const SCENARIOS = [
   {
     id: 'friends',
     title: 'Two friends boost each other',
-    story: 'Rohan and Kabir give each other +2 on everything, every match.',
+    story: 'Rohan and Kabir give each other +2 on everything, every game.',
     scenario: {
       rate: (c) =>
         (c.rater === 'Rohan' && c.ratee === 'Kabir') || (c.rater === 'Kabir' && c.ratee === 'Rohan')
@@ -337,7 +401,7 @@ const SCENARIOS = [
   {
     id: 'grudge',
     title: 'A grudge',
-    story: 'Dev gives Sachin 3 points less than he deserves, every match.',
+    story: 'Dev gives Sachin 3 points less than he deserves, every game.',
     scenario: {
       rate: (c) =>
         c.rater === 'Dev' && c.ratee === 'Sachin' ? clamp(Math.round(c.seen - 3), 1, 10) : c.honest,
@@ -358,9 +422,9 @@ const SCENARIOS = [
   {
     id: 'lazy',
     title: 'Lazy raters',
-    story: 'Three in ten rating sets are all 7s (one rater, one skill, one match).',
+    story: 'Three in ten rating sets are all 7s (one rater, one skill, one game).',
     scenario: {
-      rate: (c) => (uniform(c.seed, 'lazy', c.rater, c.skill, c.match) < 0.3 ? 7 : c.honest),
+      rate: (c) => (uniform(c.seed, 'lazy', c.rater, c.skill, c.day, c.match) < 0.3 ? 7 : c.honest),
     },
     paired: true,
   },
@@ -374,27 +438,20 @@ const SCENARIOS = [
   {
     id: 'improver',
     title: 'A player who gets better',
-    story: 'Kabir (5.5 overall in Season 0) improves steadily to 8.0 by match 6 and stays there.',
+    story: 'Kabir (5.5 overall in Season 0) improves steadily to 8.0 by day 4 and stays there.',
     scenario: {
-      truth: (n, s, m) => {
-        const b = BASE[n][SKILLS.indexOf(s)]
-        if (n !== 'Kabir') return b
-        return b + 2.5 * Math.min(1, m / 6)
-      },
-      attend: (n, m, seed) => n === 'Kabir' || uniform(seed, 'attend', n, m) < 0.85,
+      truth: (n, s, d) => base(n, s) + (n === 'Kabir' ? 2.5 * Math.min(1, d / 4) : 0),
+      attend: (n, d, seed) => n === 'Kabir' || uniform(seed, 'attend', n, d) < 0.85,
     },
     trajectory: 'Kabir',
   },
   {
     id: 'decliner',
     title: 'A star who gets injured',
-    story: 'Sachin (9.0) hurts his shoulder before match 6 and plays at 6.5 from then on.',
+    story: 'Sachin (9.0) hurts his shoulder before day 4 and plays at 6.5 from then on.',
     scenario: {
-      truth: (n, s, m) => {
-        const b = BASE[n][SKILLS.indexOf(s)]
-        return n === 'Sachin' && m >= 6 ? b - 2.5 : b
-      },
-      attend: (n, m, seed) => n === 'Sachin' || uniform(seed, 'attend', n, m) < 0.85,
+      truth: (n, s, d) => base(n, s) - (n === 'Sachin' && d >= 4 ? 2.5 : 0),
+      attend: (n, d, seed) => n === 'Sachin' || uniform(seed, 'attend', n, d) < 0.85,
     },
     trajectory: 'Sachin',
   },
@@ -402,21 +459,22 @@ const SCENARIOS = [
     id: 'badday',
     title: 'A star has one bad day',
     story:
-      'Aman (9.0) has a shocker in match 8: out first ball, hit for 20 in his over, drops two catches (−3 on every skill).',
+      'Aman (9.0) has a shocker on day 5: out cheaply, expensive overs, dropped catches (−2.5 on every skill in every game that day).',
     scenario: {
-      formShock: (n, s, m) => (n === 'Aman' && m === 8 ? -3 : 0),
-      attend: (n, m, seed) => n === 'Aman' || uniform(seed, 'attend', n, m) < 0.85,
+      formShock: (n, s, d) => (n === 'Aman' && d === 5 ? -2.5 : 0),
+      attend: (n, d, seed) => n === 'Aman' || uniform(seed, 'attend', n, d) < 0.85,
     },
     trajectory: 'Aman',
   },
   {
     id: 'newcomer',
     title: 'A strong newcomer mid-season',
-    story: 'Isha joins at match 6 with no Season 0, and is really an 8.5 all-rounder.',
+    story:
+      'Isha joins on day 4 with no Season 0, and is really an 8.5 all-rounder. With no Season 0 her rating is her match scores alone.',
     scenario: {
-      joins: { Isha: 6 },
-      truth: (n, s) => (n === 'Isha' ? 8.5 : BASE[n][SKILLS.indexOf(s)]),
-      attend: (n, m, seed) => (n === 'Isha' ? m >= 6 : uniform(seed, 'attend', n, m) < 0.85),
+      joins: { Isha: 4 },
+      truth: (n, s) => (n === 'Isha' ? 8.5 : base(n, s)),
+      attend: (n, d, seed) => (n === 'Isha' ? d >= 4 : uniform(seed, 'attend', n, d) < 0.85),
     },
     trajectory: 'Isha',
   },
@@ -427,7 +485,7 @@ const SCENARIOS = [
     scenario: {
       season0: (c) =>
         c.ratee === 'Dev' && c.skill === 'bowl' ? nearestTier(c.seen - 2) : c.honest,
-      attend: (n, m, seed) => n === 'Dev' || uniform(seed, 'attend', n, m) < 0.85,
+      attend: (n, d, seed) => n === 'Dev' || uniform(seed, 'attend', n, d) < 0.85,
     },
     trajectory: 'Dev',
     trajectorySkill: 'bowl',
@@ -435,10 +493,10 @@ const SCENARIOS = [
   {
     id: 'parttimer',
     title: 'A part-timer',
-    story: 'Priya (8.5) only turns up for 4 of the 15 matches.',
+    story: 'Priya (8.5) only turns up on 3 of the 10 match days.',
     scenario: {
-      attend: (n, m, seed) =>
-        n === 'Priya' ? [3, 7, 11, 14].includes(m) : uniform(seed, 'attend', n, m) < 0.85,
+      attend: (n, d, seed) =>
+        n === 'Priya' ? [2, 5, 9].includes(d) : uniform(seed, 'attend', n, d) < 0.85,
     },
     focusAccuracy: 'Priya',
   },
@@ -453,15 +511,17 @@ const SCENARIOS = [
 
 // ------------------------------------------------------------------ run
 
-function runScenario(def, seeds) {
+// The season a scenario plays for seed k (scenarios with seedAs replay another one's seasons).
+export const seasonOf = (def, k) => playSeason(def.scenario, `${def.seedAs ?? def.id}-${k}`)
+
+export function runScenario(def, seeds) {
   const rows = []
   for (let k = 0; k < seeds; k++) {
-    const seed = `${def.id}-${k}`
-    const season = playSeason(def.scenario, seed)
+    const season = seasonOf(def, k)
     if (def.measure) {
       rows.push(def.measure(season))
     } else if (def.paired) {
-      const twin = playSeason(honestTwin(def.scenario), seed)
+      const twin = playSeason(honestTwin(def.scenario), `${def.seedAs ?? def.id}-${k}`)
       const a = rate(season)
       const b = rate(twin)
       const row = { maxMove: maxMove(a, b) }
@@ -471,7 +531,7 @@ function runScenario(def, seeds) {
           [...NAMES].sort((x, y) => r.overall[y] - r.overall[x]).indexOf(n) + 1
         row.focusRankChange = mean(def.focus.map((n) => rankOf(b, n) - rankOf(a, n)))
       }
-      const t = NAMES.map((n) => trueOverall(season, n, season.nMatches))
+      const t = NAMES.map((n) => trueOverall(season, n, season.nDays))
       row.rankCorrelation = spearman(
         t,
         NAMES.map((n) => a.overall[n]),
@@ -485,17 +545,15 @@ function runScenario(def, seeds) {
       const name = def.trajectory
       const skill = def.trajectorySkill
       const level = (r) => (skill ? r.by[`${name}|${skill}`].rating : r.overall[name])
-      const truthAt = (m) => (skill ? season.truth(name, skill, m) : trueOverall(season, name, m))
+      const truthAt = (d) => (skill ? season.truth(name, skill, d) : trueOverall(season, name, d))
       const path = []
-      for (let m = 0; m <= season.nMatches; m++) {
-        const r = rate(season, m)
-        path.push({ match: m, rating: level(r), truth: truthAt(Math.max(m, 1)) })
+      for (let d = 0; d <= season.nDays; d++) {
+        path.push({ day: d, rating: level(rate(season, d)), truth: truthAt(Math.max(d, 1)) })
       }
       rows.push({ path })
     } else if (def.focusAccuracy) {
-      const r = rate(season)
       const n = def.focusAccuracy
-      rows.push({ error: r.overall[n] - trueOverall(season, n, season.nMatches) })
+      rows.push({ error: rate(season).overall[n] - trueOverall(season, n, season.nDays) })
     } else if (def.specialist) {
       const r = rate(season)
       const n = def.specialist
@@ -509,53 +567,60 @@ function runScenario(def, seeds) {
   return rows
 }
 
-function summarise(def, rows) {
+export function summarise(def, rows) {
   if (def.trajectory) {
-    const n = rows[0].path.length
+    // A newcomer has no rating before their first rated game: those seasons are left out of that
+    // day's figures, and a day where nobody has one yet reports null.
     return {
-      path: Array.from({ length: n }, (_, m) => ({
-        match: m,
-        truth: rows[0].path[m].truth,
-        ...summary(rows.map((r) => r.path[m].rating)),
-      })),
+      path: rows[0].path.map((p, d) => {
+        const got = rows.map((r) => r.path[d].rating).filter((x) => x !== null)
+        return { day: d, truth: p.truth, rated: got.length, ...(got.length ? summary(got) : {}) }
+      }),
     }
   }
   const keys = Object.keys(rows[0])
   return Object.fromEntries(keys.map((k) => [k, summary(rows.map((r) => r[k]))]))
 }
 
-const argSeeds = process.argv.indexOf('--seeds')
-const SEEDS = argSeeds > 0 ? Number(process.argv[argSeeds + 1]) : 200
-const results = SCENARIOS.map((def) => {
-  const seeds = def.trajectory ? Math.max(20, Math.round(SEEDS / 4)) : SEEDS
-  return {
-    id: def.id,
-    title: def.title,
-    story: def.story,
-    seeds,
-    ...summarise(def, runScenario(def, seeds)),
-  }
-})
+export function runAll(seedCount) {
+  return SCENARIOS.map((def) => {
+    const seeds = def.trajectory ? Math.max(20, Math.round(seedCount / 4)) : seedCount
+    return {
+      id: def.id,
+      title: def.title,
+      story: def.story,
+      seeds,
+      ...summarise(def, runScenario(def, seeds)),
+    }
+  })
+}
 
-if (process.argv.includes('--json')) {
-  process.stdout.write(JSON.stringify({ results, pool: POOL, matches: MATCHES }))
-} else {
-  const f = (x) => (typeof x === 'number' ? x.toFixed(3) : x)
-  for (const r of results) {
-    console.log(`\n${r.id} · ${r.title} (${r.seeds} seasons)\n  ${r.story}`)
-    if (r.path) {
-      for (const p of r.path.filter((p) => [0, 1, 3, 5, 6, 8, 9, 10, 12, 15].includes(p.match))) {
+// ------------------------------------------------------------------ command line
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const argSeeds = process.argv.indexOf('--seeds')
+  const results = runAll(argSeeds > 0 ? Number(process.argv[argSeeds + 1]) : 200)
+  if (process.argv.includes('--json')) {
+    process.stdout.write(JSON.stringify({ results, pool: POOL, days: DAYS }))
+  } else {
+    const f = (x) => (typeof x === 'number' ? x.toFixed(3) : x)
+    for (const r of results) {
+      console.log(`\n${r.id} · ${r.title} (${r.seeds} seasons)\n  ${r.story}`)
+      if (r.path) {
+        for (const p of r.path) {
+          console.log(
+            `  after day ${String(p.day).padStart(2)}: truth ${p.truth.toFixed(2)}  rating ${f(p.mean ?? '—')} (5–95%: ${f(p.p5 ?? '—')}–${f(p.p95 ?? '—')})`,
+          )
+        }
+        continue
+      }
+      for (const [k, v] of Object.entries(r)) {
+        if (!v || typeof v !== 'object') continue
+        const low = k.includes('Correlation') || k === 'top3Found' || k === 'gapKept'
         console.log(
-          `  after ${String(p.match).padStart(2)}: truth ${p.truth.toFixed(2)}  rating ${f(p.mean)} (5–95%: ${f(p.p5)}–${f(p.p95)})`,
+          `  ${k.padEnd(22)} mean ${f(v.mean)}  5% ${f(v.p5)}  95% ${f(v.p95)}  worst ${f(low ? v.min : v.max)}`,
         )
       }
-      continue
-    }
-    for (const [k, v] of Object.entries(r)) {
-      if (!v || typeof v !== 'object') continue
-      console.log(
-        `  ${k.padEnd(22)} mean ${f(v.mean)}  5% ${f(v.p5)}  95% ${f(v.p95)}  worst ${f(k.includes('Correlation') || k === 'top3Found' || k === 'gapKept' ? v.min : v.max)}`,
-      )
     }
   }
 }

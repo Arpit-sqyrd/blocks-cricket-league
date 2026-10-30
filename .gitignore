@@ -34,3 +34,6 @@ test-results
 playwright/.auth
 playwright-report
 coverage
+
+# Simulation report (sim.yml uploads it)
+sim-report

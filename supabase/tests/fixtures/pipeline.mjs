@@ -32,10 +32,21 @@ export function isStraightLine(scores) {
   return scores.length >= 4 && scores.every((s) => s === scores[0])
 }
 
+// How many scores to drop at each end: none below 5 raters, one at 5–7, two at 8 or more. Dropping
+// two blunts a clique scoring its own members 10 (decision 2026-10-30, Jerry).
+export const trimCount = (n) => (n >= 8 ? 2 : n >= 5 ? 1 : 0)
+
 export function trimmedMean(xs) {
   if (xs.length < 3) return null
+  const t = trimCount(xs.length)
   const s = [...xs].sort((a, b) => a - b)
-  return mean(xs.length >= 5 ? s.slice(1, -1) : s)
+  return mean(t ? s.slice(t, -t) : s)
+}
+
+// Overall is the mean of the skills that have a rating; null when none do.
+export function overallOf(ratings) {
+  const xs = ratings.filter((r) => r !== null)
+  return xs.length ? mean(xs) : null
 }
 
 // What private.reveal_season0() stores as app_config.league_mean.
@@ -58,8 +69,8 @@ function offsets(rows, value, config) {
 /**
  * matchRatings: { match, rater, ratee, skill, score }; match numbers are in play order.
  * season0: { rater, ratee, skill, tier | null }.
- * onNoPrior: 'throw', or 'leagueSkillMean' (the mean of every calibrated Season 0 value for
- * that skill; the plan has not yet defined this fallback, see PROGRESS.md).
+ * A skill with no prior (fewer than 3 Season 0 raters, or a newcomer) blends match scores alone;
+ * no league average stands in for it. With neither, the rating is null (decision 2026-10-30, Jerry).
  */
 export function recompute({
   players,
@@ -67,7 +78,6 @@ export function recompute({
   season0,
   config = DEFAULT_CONFIG,
   roundMatchScores = false,
-  onNoPrior = 'throw',
 }) {
   const round2 = (x) => Math.round((x + Number.EPSILON) * 100) / 100
 
@@ -104,9 +114,6 @@ export function recompute({
   for (const [key, rs] of groupBy(s0, (r) => `${r.ratee}|${r.skill}`)) {
     priors.set(key, trimmedMean(rs.map(calibratedS0)))
   }
-  const skillMean = Object.fromEntries(
-    SKILLS.map((k) => [k, mean(s0.filter((r) => r.skill === k).map(calibratedS0))]),
-  )
 
   // 5. Decay-weighted blend; k = later matches with a score for the same skill.
   const scoresBy = groupBy(matchScores, (s) => `${s.player}|${s.skill}`)
@@ -115,17 +122,11 @@ export function recompute({
     const ratedMatches = new Set(matchScores.filter((s) => s.player === name).map((s) => s.match))
     const s0raters = new Set(s0.filter((r) => r.ratee === name).map((r) => r.rater))
     for (const skill of SKILLS) {
-      let prior = priors.get(`${name}|${skill}`)
-      let priorFromLeague = false
-      if (prior == null) {
-        if (onNoPrior === 'throw') throw new Error(`${name} ${skill} has no Season 0 prior`)
-        prior = skillMean[skill]
-        priorFromLeague = true
-      }
+      const prior = priors.get(`${name}|${skill}`) ?? null
       const mine = [...(scoresBy.get(`${name}|${skill}`) ?? [])].sort((a, b) => a.match - b.match)
       // Season 0 fades by season0_decay per rated match in this skill (decision 2026-10-30, Jerry).
-      const w0 = config.priorWeight * config.season0Decay ** mine.length
-      let num = w0 * prior
+      const w0 = prior === null ? 0 : config.priorWeight * config.season0Decay ** mine.length
+      let num = w0 * (prior ?? 0)
       let den = w0
       mine.forEach((s, i) => {
         const w = config.decay ** (mine.length - 1 - i)
@@ -135,9 +136,8 @@ export function recompute({
       result.push({
         player: name,
         skill,
-        rating: num / den,
+        rating: den > 0 ? num / den : null,
         prior,
-        priorFromLeague,
         ratedMatches: ratedMatches.size,
         season0Raters: s0raters.size,
         provisional: ratedMatches.size < 3 && s0raters.size < 5,
