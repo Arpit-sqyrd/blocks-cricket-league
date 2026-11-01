@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(24);
+select plan(25);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (id, aud, role) values
@@ -112,6 +112,10 @@ select throws_ok(
 );
 select throws_ok(
   'select private.current_player_id()', '42501', null, 'ANON-05 private schema unreachable'
+);
+select throws_ok(
+  'select * from private.match_scores_raw(6.5, 10)', '42501', null,
+  'ANON-05 per-match scores (private.match_scores_raw) not executable'
 );
 
 -- A session that has not claimed a player has no identity.

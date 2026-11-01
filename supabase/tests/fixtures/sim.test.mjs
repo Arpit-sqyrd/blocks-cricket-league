@@ -6,6 +6,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { EXPORTS, fixturePath, seasonSql } from './sim-export.mjs'
 import { buildReport } from './sim-report.mjs'
 import { NAMES, SCENARIOS, playSeason, rate, runScenario, summarise } from './simulate.mjs'
 
@@ -140,5 +141,12 @@ describe('SIM rating simulation', () => {
     const out = process.env.SIM_REPORT ?? path.join(os.tmpdir(), 'sim-report', 'index.html')
     fs.mkdirSync(path.dirname(out), { recursive: true })
     fs.writeFileSync(out, html)
+  })
+
+  // The SQL that CI checks recompute_ratings() against must be today's simulator output.
+  it('RANK-25 the simulated-season SQL fixtures are up to date (run sim-export.mjs)', () => {
+    for (const e of EXPORTS) {
+      expect(fs.readFileSync(fixturePath(e), 'utf8').replace(/\r\n/g, '\n')).toBe(seasonSql(e))
+    }
   })
 })
