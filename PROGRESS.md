@@ -34,7 +34,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 5 — PWA and notifications
 
-- [ ] 19. Make it installable
+- [x] 19. Make it installable — vite-plugin-pwa manifest (OCL, navy, standalone, 192/512 + maskable), prompt service worker precaching only the build, "Update available · Reload" toast, one-time iPhone Safari Add to Home Screen sheet, apple-touch-icon. Placeholder gold OCL monogram from `scripts/gen-icons.mjs` — **HUMAN (open): Jerry to supply final icon artwork; rerun with real art before launch.** Checked in the production preview: service worker active at /, manifest and icons 200. Tests: pwa.spec (PWA-01 stand-in), install.test (PWA-03). Lighthouse on production waits for Task 25. ci #50 green.
 - [ ] 20. Add web push
 
 ## Phase 6 — Polish
