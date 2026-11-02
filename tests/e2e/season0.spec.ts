@@ -23,9 +23,17 @@ test.beforeAll(async () => {
   )
 })
 
-test('S0-08 rating all 11 others in 3 skills takes 33 taps plus 3 Next, and reload keeps them', async ({
+// With the 12 fixture players that is 11 others: 33 taps plus 3 Next. Other specs may add players
+// (auth.spec adds Newbie), so the count comes from the database: one tap per player per skill.
+test('S0-08 one tap per player per skill plus 3 Next, and reload keeps the answers', async ({
   page,
 }) => {
+  const { rows: roster } = await sql(
+    `select count(*)::int as n from public.players where active and display_name <> 'Kabir'`,
+  )
+  const others: number = roster[0].n
+  expect(others).toBeGreaterThanOrEqual(11)
+
   await signIn(page, 'Kabir')
   await expectHome(page, 'Kabir')
   await page.getByRole('link', { name: /Rate 3 skills/ }).click()
@@ -39,28 +47,28 @@ test('S0-08 rating all 11 others in 3 skills takes 33 taps plus 3 Next, and relo
     const rows = page
       .getByRole('listitem')
       .filter({ has: page.getByRole('button', { name: /Not sure$/ }) })
-    await expect(rows).toHaveCount(11)
+    await expect(rows).toHaveCount(others)
 
-    for (let i = 0; i < 11; i++) {
+    for (let i = 0; i < others; i++) {
       await expect(next).toBeDisabled()
       const name = (await rows.nth(i).locator('span').first().textContent())!.trim()
       const word = WORDS[(i + s) % WORDS.length]
       await page.getByRole('button', { name: `${name} ${skill.noun} ${word}`, exact: true }).click()
       taps++
     }
-    await expect(page.getByText('11 of 11 rated')).toBeVisible()
+    await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
 
     if (s === 0) {
       // S0-08: reload keeps every answer.
       await page.reload()
-      await expect(page.getByText('11 of 11 rated')).toBeVisible()
-      await expect(page.getByRole('button', { name: /batting/, pressed: true })).toHaveCount(11)
+      await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
+      await expect(page.getByRole('button', { name: /batting/, pressed: true })).toHaveCount(others)
     }
     await next.click()
     taps++
   }
 
-  expect(taps).toBe(33 + 3)
+  expect(taps).toBe(3 * others + 3)
   await expectHome(page, 'Kabir')
   const saved = await sql(
     `select skill::text, count(*)::int as n, count(tier)::int as tiers
@@ -70,9 +78,9 @@ test('S0-08 rating all 11 others in 3 skills takes 33 taps plus 3 Next, and relo
   )
   // Every fifth answer is "Not sure", stored as NULL.
   expect(saved.rows.map((r) => [r.skill, r.n])).toEqual([
-    ['bat', 11],
-    ['bowl', 11],
-    ['field', 11],
+    ['bat', others],
+    ['bowl', others],
+    ['field', others],
   ])
-  expect(saved.rows.every((r) => r.tiers < 11)).toBe(true)
+  expect(saved.rows.every((r) => r.tiers < others)).toBe(true)
 })
