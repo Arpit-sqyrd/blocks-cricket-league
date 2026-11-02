@@ -89,7 +89,8 @@ test('UX-04 losing the network shows errors with retry, and retry recovers', asy
     })
   } catch (error) {
     // Diagnostic: what the screen showed instead.
-    console.log('OFFLINE TEAMS SCREEN:', await page.locator('main').innerText())
+    console.log('OFFLINE TEAMS URL:', page.url())
+    console.log('OFFLINE TEAMS HTML:', (await page.locator('main').innerHTML()).slice(0, 1500))
     console.log('navigator.onLine:', await page.evaluate(() => navigator.onLine))
     throw error
   }
