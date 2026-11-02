@@ -1,0 +1,207 @@
+/* Rankings, after design-reference/Leaderboard.dc.html. */
+.screen {
+  padding: 28px var(--gutter) var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.sub {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--color-deep);
+}
+
+.tab,
+.tabOn {
+  min-height: var(--tap-target);
+  border: none;
+  border-radius: 8px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 700;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.78);
+  cursor: pointer;
+}
+
+.tabOn {
+  background: var(--color-gold);
+  color: var(--color-ground);
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.you {
+  background: var(--color-panel-raised);
+  border-color: rgba(201, 168, 76, 0.45);
+}
+
+.rank {
+  width: 22px;
+  flex: none;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--color-text-muted);
+}
+
+.top {
+  color: var(--color-gold);
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-panel-raised);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--color-gold-light);
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youTag {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--color-gold);
+  color: var(--color-ground);
+}
+
+.provisional {
+  font-size: 12px;
+  color: var(--color-secondary);
+}
+
+.matches {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.move {
+  width: 28px;
+  flex: none;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.up {
+  color: var(--color-secondary);
+}
+
+.down {
+  color: var(--color-negative);
+}
+
+.score {
+  width: 40px;
+  flex: none;
+  text-align: right;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.countdown {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 20px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+}
+
+.countdownLead {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.retry {
+  min-height: var(--tap-target);
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold);
+  background: none;
+  color: var(--color-gold);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

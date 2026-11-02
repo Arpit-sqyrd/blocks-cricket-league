@@ -30,7 +30,7 @@ describe('app shell', () => {
     ['/matches/new', 'Match request'],
     ['/teams', 'Teams'],
     ['/rankings', 'Rankings'],
-    ['/me', 'Profile'],
+    ['/me', 'Sachin'],
   ])('shows the bottom nav on %s', (path, title) => {
     const html = render(path)
     expect(html).toContain(title)

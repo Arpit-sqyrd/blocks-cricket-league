@@ -1,5 +1,145 @@
-import { PlaceholderScreen } from '../components/PlaceholderScreen.tsx'
+import { useQuery } from '@tanstack/react-query'
+import { Link, useSearchParams } from 'react-router'
+import { useMe } from '../auth/session.ts'
+import { api, type LeaderboardRow, type LeaderboardTab } from '../lib/api.ts'
+import { formatDateTime, formatScore, untilText } from '../lib/format.ts'
+import styles from './Leaderboard.module.css'
+
+// Rankings (docs/PLAN.md → Screens, design-reference/Leaderboard.dc.html). Movement shows on the
+// Overall tab only. Before the Season 0 reveal the list is empty and a countdown shows instead.
+
+const TABS: { tab: LeaderboardTab; label: string }[] = [
+  { tab: 'overall', label: 'Overall' },
+  { tab: 'bat', label: 'Bat' },
+  { tab: 'bowl', label: 'Bowl' },
+  { tab: 'field', label: 'Field' },
+]
+
+function Movement({ value }: { value: number | null }) {
+  if (!value) return <span className={styles.move} />
+  const up = value > 0
+  return (
+    <span
+      className={`${styles.move} ${up ? styles.up : styles.down}`}
+      aria-label={`${up ? 'up' : 'down'} ${Math.abs(value)}`}
+    >
+      {up ? '▲' : '▼'}
+      {Math.abs(value)}
+    </span>
+  )
+}
+
+function Row({ row, you }: { row: LeaderboardRow; you: boolean }) {
+  const matches = `${row.rated_matches} ${row.rated_matches === 1 ? 'match' : 'matches'}`
+  // One sentence for screen readers instead of the row's separate fragments.
+  const label = [
+    `${row.rank}. ${row.display_name}${you ? ' (you)' : ''}`,
+    formatScore(row.score),
+    row.provisional ? `provisional, ${matches}` : matches,
+    row.movement ? `${row.movement > 0 ? 'up' : 'down'} ${Math.abs(row.movement)}` : null,
+  ]
+    .filter(Boolean)
+    .join(', ')
+  return (
+    <li>
+      <Link
+        to={you ? '/me' : `/players/${row.player_id}`}
+        className={`${styles.row} ${you ? styles.you : ''}`}
+        aria-label={label}
+      >
+        <span className={`${styles.rank} ${row.rank <= 3 ? styles.top : ''}`}>{row.rank}</span>
+        <span className={styles.avatar} aria-hidden="true">
+          {row.display_name.charAt(0).toUpperCase()}
+        </span>
+        <span className={styles.who}>
+          <span className={styles.nameLine}>
+            <span className={styles.name}>{row.display_name}</span>
+            {you && <span className={styles.youTag}>YOU</span>}
+          </span>
+          {row.provisional ? (
+            <span className={styles.provisional}>Provisional · {matches}</span>
+          ) : (
+            <span className={styles.matches}>{matches}</span>
+          )}
+        </span>
+        <Movement value={row.movement} />
+        <span className={styles.score}>{formatScore(row.score)}</span>
+      </Link>
+    </li>
+  )
+}
 
 export default function Leaderboard() {
-  return <PlaceholderScreen title="Rankings" task={12} />
+  const { data: me } = useMe()
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((t) => t.tab === params.get('tab'))?.tab ?? 'overall'
+  const board = useQuery({
+    queryKey: ['leaderboard', tab],
+    queryFn: () => api.getLeaderboard(tab),
+  })
+
+  const revealAt = me?.config.season0_reveal_at ?? null
+  const beforeReveal = revealAt !== null && new Date(revealAt) > new Date()
+  const rows = board.data?.rows ?? []
+
+  return (
+    <section className={styles.screen}>
+      <header className={styles.header}>
+        <h1 className={styles.title}>Rankings</h1>
+        <p className={styles.sub}>Calibrated average of match ratings</p>
+      </header>
+
+      {beforeReveal ? (
+        <div className={styles.countdown}>
+          <span className={styles.countdownLead}>
+            Rankings reveal {untilText(new Date(revealAt))}
+          </span>
+          <span className={styles.sub}>{formatDateTime(revealAt)}</span>
+        </div>
+      ) : (
+        <>
+          <div className={styles.tabs} role="group" aria-label="Skill">
+            {TABS.map((t) => (
+              <button
+                key={t.tab}
+                type="button"
+                aria-pressed={t.tab === tab}
+                className={t.tab === tab ? styles.tabOn : styles.tab}
+                onClick={() =>
+                  setParams(t.tab === 'overall' ? {} : { tab: t.tab }, { replace: true })
+                }
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {board.isPending && (
+            <p className={styles.sub} role="status">
+              Loading rankings…
+            </p>
+          )}
+          {board.isError && (
+            <div className={styles.status}>
+              <p className={styles.sub}>Couldn't load the rankings.</p>
+              <button type="button" className={styles.retry} onClick={() => board.refetch()}>
+                Try again
+              </button>
+            </div>
+          )}
+          {board.isSuccess && rows.length === 0 && (
+            <p className={styles.sub}>No one is ranked here yet.</p>
+          )}
+          <ol
+            className={styles.list}
+            aria-label={`${TABS.find((t) => t.tab === tab)!.label} rankings`}
+          >
+            {rows.map((row) => (
+              <Row key={row.player_id} row={row} you={row.player_id === me?.id} />
+            ))}
+          </ol>
+        </>
+      )}
+    </section>
+  )
 }

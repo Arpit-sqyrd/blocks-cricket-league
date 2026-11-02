@@ -47,6 +47,52 @@ export type Season0Row = {
   answered: boolean
 }
 
+export type LeaderboardTab = 'overall' | Skill
+export type LeaderboardRow = {
+  rank: number
+  player_id: string
+  display_name: string
+  score: number
+  rated_matches: number
+  provisional: boolean
+  /** Places gained since the previous snapshot (Overall tab only); null when unknown. */
+  movement: number | null
+}
+export type Leaderboard = { stale: boolean; rows: LeaderboardRow[] }
+
+export type ProfileMatch = {
+  match_id: string
+  played_at: string
+  team: 'A' | 'B' | null
+  /** Most raters any one skill had; null when the match produced no score. */
+  raters: number | null
+  /** Null when hidden (fewer than 4 raters) or not rated. */
+  bat: number | null
+  bowl: number | null
+  field: number | null
+}
+export type Profile = {
+  stale: boolean
+  player_id: string
+  display_name: string
+  revealed: boolean
+  ratings: {
+    bat: number | null
+    bowl: number | null
+    field: number | null
+    overall: number | null
+    rank: number | null
+    movement: number | null
+    rated_matches: number
+    provisional: boolean
+    delta: { bat: number | null; bowl: number | null; field: number | null }
+  } | null
+  /** Last 8 rated matches, oldest first. */
+  trend: ProfileMatch[]
+  /** Every closed match played, newest first. */
+  history: ProfileMatch[]
+}
+
 /** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
 export const TEST_MODE_PIN = '0000'
 
@@ -64,6 +110,8 @@ export const api = {
     rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
   getSeason0Queue: (skill: Skill) => rpc<Season0Row[]>('get_season0_queue', { p_skill: skill }),
+  getLeaderboard: (tab: LeaderboardTab) => rpc<Leaderboard>('get_leaderboard', { p_skill: tab }),
+  getProfile: (playerId: string) => rpc<Profile | null>('get_profile', { p_player_id: playerId }),
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */

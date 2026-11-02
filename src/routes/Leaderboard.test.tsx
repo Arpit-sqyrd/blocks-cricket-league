@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { meQuery, type Me } from '../auth/session.ts'
+import { api, type LeaderboardRow } from '../lib/api.ts'
+import Leaderboard from './Leaderboard.tsx'
+
+vi.mock('../lib/api.ts', () => ({ api: { getLeaderboard: vi.fn() } }))
+
+const row = (rank: number, name: string, extra: Partial<LeaderboardRow> = {}): LeaderboardRow => ({
+  rank,
+  player_id: `p-${name}`,
+  display_name: name,
+  score: 9 - rank / 2,
+  rated_matches: 5,
+  provisional: false,
+  movement: null,
+  ...extra,
+})
+
+const me = (revealAt: string | null): Me => ({
+  id: 'p-Sachin',
+  name: 'Sachin',
+  config: { season0_reveal_at: revealAt, min_players: 10, test_mode: true },
+})
+const PAST = new Date(Date.now() - 864e5).toISOString()
+
+function renderBoard(revealAt: string | null = PAST) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient.setQueryData(meQuery.queryKey, me(revealAt))
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/rankings']}>
+        <Leaderboard />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return userEvent.setup()
+}
+
+beforeEach(() => {
+  vi.mocked(api.getLeaderboard).mockImplementation(async (tab) => ({
+    stale: false,
+    rows:
+      tab === 'overall'
+        ? [
+            row(1, 'Aman', { movement: 2 }),
+            row(2, 'Sachin', { movement: -1 }),
+            row(3, 'Isha', { provisional: true, rated_matches: 2, movement: 0 }),
+          ]
+        : [row(1, 'Isha', { provisional: true, rated_matches: 2 }), row(2, 'Aman')],
+  }))
+})
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Rankings screen', () => {
+  it('LB-01 lists rows in rank order with scores to one decimal and a YOU tag', async () => {
+    renderBoard()
+    const list = await screen.findByRole('list', { name: 'Overall rankings' })
+    await within(list).findByText('Aman')
+    const items = within(list).getAllByRole('listitem')
+    expect(items.map((li) => li.querySelector('a')!.textContent)).toEqual([
+      expect.stringContaining('Aman'),
+      expect.stringContaining('Sachin'),
+      expect.stringContaining('Isha'),
+    ])
+    expect(items[0].textContent).toContain('8.5')
+    expect(within(items[1]).getByText('YOU')).toBeTruthy()
+    expect(items[1].querySelector('a')!.getAttribute('href')).toBe('/me')
+    expect(items[0].querySelector('a')!.getAttribute('href')).toBe('/players/p-Aman')
+  })
+
+  it('LB-02 a provisional player is labelled', async () => {
+    renderBoard()
+    expect(await screen.findByText('Provisional · 2 matches')).toBeTruthy()
+  })
+
+  it('LB-03 movement arrows on Overall only, none for no change', async () => {
+    const user = renderBoard()
+    expect(await screen.findByLabelText('up 2')).toBeTruthy()
+    expect(screen.getByLabelText('down 1')).toBeTruthy()
+    expect(screen.queryByLabelText(/up 0|down 0/)).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Bat' }))
+    await screen.findByRole('list', { name: 'Bat rankings' })
+    expect(api.getLeaderboard).toHaveBeenLastCalledWith('bat')
+    expect(screen.getByRole('button', { name: 'Bat' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByLabelText(/^(up|down) /)).toBeNull()
+  })
+
+  it('S0-05 shows a countdown before the reveal, not a list', () => {
+    renderBoard(new Date(Date.now() + 3.5 * 864e5).toISOString())
+    expect(screen.getByText('Rankings reveal in 3 days')).toBeTruthy()
+    expect(screen.queryByRole('list')).toBeNull()
+    expect(api.getLeaderboard).toHaveBeenCalled() // harmless: the server returns no rows anyway
+  })
+})
