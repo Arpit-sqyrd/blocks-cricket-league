@@ -175,7 +175,7 @@ Plain mean <b>7.00</b>, but only because the two 10s and the lone 2 roughly canc
 
 <div class="stage">
 <div class="stage-head"><span class="idx">5</span><h3>Balance teams per skill</h3><span class="badge b-est">Local search</span><span class="badge b-tune">Evenness × 15</span></div>
-<p>With the two captains fixed, the remaining players are dealt out snake-style by overall rating, then the engine tries every 1-for-1 swap and keeps any that shrink the gap. The gap is measured on <strong>each skill separately</strong>, because two teams with equal totals can still be all batters versus all bowlers.</p>
+<p>With the two captains fixed, the remaining players are dealt out snake-style by overall rating, then the engine tries every 1-for-1 swap (and, with an odd number of players, moving one player across) and keeps any that shrink the gap. It repeats this from 8 fixed reshuffled deals and keeps the best, because a single run can get stuck on a split that no one swap improves even when a much better one exists. The gap is measured on <strong>each skill separately</strong>, because two teams with equal totals can still be all batters versus all bowlers.</p>
 <div class="formula">gap = |batA − batB| + |bowlA − bowlB| + |fieldA − fieldB|
 evenness % = max(0, 100 − 15 × gap)</div>
 <p>For 22 players this is a few thousand comparisons, well under a second. Late joiners are placed on whichever side keeps the gap smallest, without moving anyone already placed, so nobody gets reshuffled minutes before the toss. When sizes are uneven, the smaller side is targeted 0.3 higher on average.</p>
