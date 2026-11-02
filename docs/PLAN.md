@@ -412,6 +412,8 @@ recompute_ratings() → void                                    # called by tick
 
 ### Phase 6 — Polish
 
+Order (decision 2026-11-02, Jerry): Task 25 (Vercel) runs right after Task 22 and before Task 23, so real-device QA uses the live https address; phones can't install the app or allow push from the PC's localhost over Wi-Fi. Then 23, 24, 26. The app stays on the anon key for now; switching to a publishable key is revisited before launch.
+
 21. **Empty, error, and loading states for every screen.** Implement each state listed under "Screens". Map every RPC error code in `errors.ts`. Acceptance: Playwright visual checks with an empty DB and with the network offline.
 22. **Accessibility pass.** Run `@axe-core/playwright` on every route; fix all violations of "moderate" or higher. Verify keyboard-only completion of the Rate and Teams flows. Acceptance: zero moderate+ violations; Lighthouse Accessibility ≥ 95.
 23. **Mobile QA.** // HUMAN: test on one real iPhone (installed PWA) and one Android phone at 320px and 430px widths: sign-in, Season 0, join, vote, trade, start, rate, push receipt. Report breakages back for fixing.
