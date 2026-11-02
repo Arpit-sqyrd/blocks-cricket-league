@@ -59,7 +59,8 @@ test('S0-08 one tap per player per skill plus 3 Next, and reload keeps the answe
     await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
 
     if (s === 0) {
-      // S0-08: reload keeps every answer.
+      // S0-08: reload keeps every answer. Next unlocks only once every save has gone through.
+      await expect(next).toBeEnabled()
       await page.reload()
       await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
       await expect(page.getByRole('button', { name: /batting/, pressed: true })).toHaveCount(others)
