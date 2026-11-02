@@ -26,7 +26,14 @@ const MESSAGES: Record<string, string> = {
 
 export const GENERIC_ERROR = 'Something went wrong. Try again.'
 
+export const OFFLINE_ERROR = 'No connection. Check your signal and try again.'
+
+/** Network failures are NetworkError (src/lib/api.ts); matched by name so test doubles work. */
+export const isNetworkError = (error: unknown) =>
+  error instanceof Error && error.name === 'NetworkError'
+
 export function errorMessage(error: unknown): string {
   if (error instanceof RpcError && error.code in MESSAGES) return MESSAGES[error.code]
+  if (isNetworkError(error)) return OFFLINE_ERROR
   return GENERIC_ERROR
 }

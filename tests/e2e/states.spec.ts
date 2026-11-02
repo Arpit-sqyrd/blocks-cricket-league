@@ -79,10 +79,14 @@ test('UX-04 losing the network shows errors with retry, and retry recovers', asy
   await expect(page.getByRole('heading', { level: 1, name: /^Hi, / })).toBeVisible()
 
   await context.setOffline(true)
-  await page.getByRole('link', { name: 'Rankings' }).click()
+  // Teams, not Rankings: before the Season 0 reveal Rankings shows a countdown instead.
+  await page.getByRole('link', { name: 'Teams' }).click()
   // TanStack Query retries a few times first, so allow for its back-off.
-  await expect(page.getByText("Couldn't load the rankings.")).toBeVisible({ timeout: 20_000 })
-  await shot(page, 'offline /rankings')
+  // With a match that has teams the screen shows that match, so its own error text applies.
+  await expect(page.getByText(/^Couldn’t load the (matches|teams).$/)).toBeVisible({
+    timeout: 20_000,
+  })
+  await shot(page, 'offline /teams')
   await page.getByRole('link', { name: 'Me' }).click()
   await expect(page.getByText("Couldn't load this profile.")).toBeVisible({ timeout: 20_000 })
   await shot(page, 'offline /me')

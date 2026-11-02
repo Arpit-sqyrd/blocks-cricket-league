@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { api, RpcError, type MatchScores, type QueuePlayer } from '../lib/api.ts'
-import { errorMessage } from '../lib/errors.ts'
+import { errorMessage, isNetworkError } from '../lib/errors.ts'
 import { formatDate } from '../lib/format.ts'
 import styles from './Rate.module.css'
 
@@ -251,12 +251,12 @@ export default function Rate() {
             })}
 
             <p className={styles.error} role="alert">
-              {submit.error && !closed && submit.error instanceof RpcError
+              {submit.error && !closed && !isNetworkError(submit.error)
                 ? errorMessage(submit.error)
                 : null}
             </p>
             {/* The network dropped: keep the answer on screen and offer the same save again. */}
-            {submit.error && !(submit.error instanceof RpcError) && submit.variables && (
+            {submit.error && isNetworkError(submit.error) && submit.variables && (
               <button
                 type="button"
                 className={styles.retrySave}

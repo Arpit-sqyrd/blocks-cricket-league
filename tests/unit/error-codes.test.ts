@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { RpcError } from '../../src/lib/api.ts'
-import { errorMessage, GENERIC_ERROR } from '../../src/lib/errors.ts'
+import { NetworkError, RpcError } from '../../src/lib/api.ts'
+import { errorMessage, GENERIC_ERROR, OFFLINE_ERROR } from '../../src/lib/errors.ts'
 
 // Task 21: every stable code listed in docs/PLAN.md → "Logging / errors" has its own wording.
 // BAD_PIN and PIN_LOCKED are returned by claim_player rather than raised; src/auth/messages.ts
@@ -17,6 +17,10 @@ describe('error codes', () => {
       .filter((c) => c !== 'BAD_PIN' && c !== 'PIN_LOCKED')
       .filter((c) => errorMessage(new RpcError(c)) === GENERIC_ERROR)
     expect(unmapped).toEqual([])
+  })
+
+  it('a lost connection says so', () => {
+    expect(errorMessage(new NetworkError('TypeError: Failed to fetch'))).toBe(OFFLINE_ERROR)
   })
 
   it('anything unexpected gets the generic line', () => {

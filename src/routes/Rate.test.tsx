@@ -141,7 +141,9 @@ describe('Rate screen', () => {
   })
 
   it('UX-04 a save lost to the network keeps the answer and offers "Not saved · retry"', async () => {
-    vi.mocked(api.submitMatchRatings).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    vi.mocked(api.submitMatchRatings).mockRejectedValueOnce(
+      Object.assign(new Error('Failed to fetch'), { name: 'NetworkError' }),
+    )
     const user = renderRate()
     await user.click(await screen.findByRole('button', { name: 'Batting 6' }))
     await user.click(screen.getByRole('button', { name: 'Bowling 5' }))

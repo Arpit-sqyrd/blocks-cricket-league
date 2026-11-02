@@ -18,16 +18,32 @@ export class RpcError extends Error {
   }
 }
 
+/** The request never got an answer (offline, dropped connection). Safe to retry as-is. */
+export class NetworkError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'NetworkError'
+  }
+}
+
+// supabase-js doesn't throw when fetch fails: it returns an error with an empty code. A real
+// answer from the database always carries one (P0001 for our stable codes).
+function toError(error: { message: string; code?: string }) {
+  return error.code ? new RpcError(error.message) : new NetworkError(error.message)
+}
+
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   const { data, error } = await supabase().rpc(fn, args)
-  if (error) throw new RpcError(error.message)
+  if (error) throw toError(error)
   return data as T
 }
 
 /** Reads of tables whose row-level policy lets any signed-in player see them (matches, rosters). */
-async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>) {
+async function rows<T>(
+  query: PromiseLike<{ data: unknown; error: { message: string; code?: string } | null }>,
+) {
   const { data, error } = await query
-  if (error) throw new RpcError(error.message)
+  if (error) throw toError(error)
   return data as T
 }
 
