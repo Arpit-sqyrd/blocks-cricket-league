@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useMe } from '../auth/session.ts'
 import { AccountSheet } from '../components/AccountSheet.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
 import { api, type Match, type Participant } from '../lib/api.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
 import { playersIn, quorumText } from '../lib/match.ts'
@@ -99,6 +100,7 @@ export default function Home() {
           Rate your last match to see the latest rankings ›
         </Link>
       )}
+      {!season0Open && standing.isPending && <Skeleton height={88} />}
       {!season0Open && r && (
         <Link to="/me" className={styles.standing}>
           <span className={styles.matchLabel}>Your standing</span>
@@ -118,9 +120,13 @@ export default function Home() {
       )}
       <section className={styles.matches} aria-label="Upcoming matches">
         {matches.isPending && (
-          <p className={styles.note} role="status">
-            Loading matches…
-          </p>
+          <>
+            <span className={styles.srOnly} role="status">
+              Loading matches…
+            </span>
+            <Skeleton height={112} />
+            <Skeleton height={112} />
+          </>
         )}
         {matches.isError && (
           <div className={styles.retryCard}>

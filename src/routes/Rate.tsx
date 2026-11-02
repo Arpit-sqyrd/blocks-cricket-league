@@ -64,6 +64,7 @@ export default function Rate() {
     mutationFn: ({ player, scores }: { player: QueuePlayer; scores: MatchScores }) =>
       api.submitMatchRatings(matchId!, player.player_id, scores),
     onSuccess: async () => {
+      submit.reset()
       setPicks({ bat: undefined, bowl: undefined, field: undefined })
       await queryClient.invalidateQueries({ queryKey: ['queue', matchId] })
       await queryClient.invalidateQueries({ queryKey: ['completion', matchId] })
@@ -250,8 +251,21 @@ export default function Rate() {
             })}
 
             <p className={styles.error} role="alert">
-              {submit.error && !closed ? errorMessage(submit.error) : null}
+              {submit.error && !closed && submit.error instanceof RpcError
+                ? errorMessage(submit.error)
+                : null}
             </p>
+            {/* The network dropped: keep the answer on screen and offer the same save again. */}
+            {submit.error && !(submit.error instanceof RpcError) && submit.variables && (
+              <button
+                type="button"
+                className={styles.retrySave}
+                disabled={submit.isPending}
+                onClick={() => submit.mutate(submit.variables!)}
+              >
+                Not saved · retry
+              </button>
+            )}
             <div className={styles.footer}>
               <button
                 type="button"

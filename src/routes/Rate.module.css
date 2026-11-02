@@ -267,3 +267,14 @@
   font-size: 12px;
   color: rgba(255, 255, 255, 0.68);
 }
+
+.retrySave {
+  min-height: var(--tap-target);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-negative);
+  background: none;
+  color: var(--color-negative);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

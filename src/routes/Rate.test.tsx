@@ -139,4 +139,24 @@ describe('Rate screen', () => {
       await screen.findByText('You’re all caught up. Nobody is waiting on your ratings.'),
     ).toBeTruthy()
   })
+
+  it('UX-04 a save lost to the network keeps the answer and offers "Not saved · retry"', async () => {
+    vi.mocked(api.submitMatchRatings).mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    const user = renderRate()
+    await user.click(await screen.findByRole('button', { name: 'Batting 6' }))
+    await user.click(screen.getByRole('button', { name: 'Bowling 5' }))
+    await user.click(screen.getByRole('button', { name: 'Fielding 7' }))
+    await user.click(screen.getByRole('button', { name: 'Next player ›' }))
+    const retry = await screen.findByRole('button', { name: 'Not saved · retry' })
+    expect(screen.getByRole('button', { name: 'Fielding 7' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    await user.click(retry)
+    expect(api.submitMatchRatings).toHaveBeenCalledTimes(2)
+    expect(api.submitMatchRatings).toHaveBeenLastCalledWith('m1', 'p-Rohan', {
+      bat: 6,
+      bowl: 5,
+      field: 7,
+    })
+  })
 })
