@@ -25,7 +25,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 4 — Match lifecycle
 
-- [ ] 13. Build match requests
+- [x] 13. Build match requests — migration `20261105100000_match_requests.sql`: `propose_match` (START_IN_PAST), `join_match` (row lock, idempotent, min_players-th join → matchup_vote once with vote_closes_at = start − 1h, calls suggest_matchups stub; teams_set join calls backfill_player stub), `leave_match` ("can't make it" = row with left_at, works without joining), `cancel_match` (NOT_PROPOSER), `vote_closes_at` column, `league_tz` + `private.match_day()`. Match request screen, propose form, Home upcoming-match cards; `src/lib/errors.ts` maps every code (START_IN_PAST and NOT_PROPOSER added to the plan). Tests: match_requests.test.sql (24), MatchRequest/match unit tests, e2e matches.spec (propose → join → quorum via a second browser → drop below 10). ci #40 green.
 - [ ] 14. Implement the balancer
 - [ ] 15. Implement matchup suggestion and voting
 - [ ] 16. Implement trades and the Teams screen
