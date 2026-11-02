@@ -75,33 +75,21 @@ test('UX-04 losing the network shows errors with retry, and retry recovers', asy
   page,
   context,
 }) => {
+  // Screens already loaded keep showing what they last had while offline, so test a cold open:
+  // the service worker serves the app shell and the first request fails visibly.
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1, name: /^Hi, / })).toBeVisible()
+  await page.evaluate(() => navigator.serviceWorker.ready)
 
   await context.setOffline(true)
-  // Teams, not Rankings: before the Season 0 reveal Rankings shows a countdown instead.
-  await page.getByRole('link', { name: 'Teams' }).click()
+  await page.goto('/matches/00000000-0000-4000-8000-0000000000aa')
   // TanStack Query retries a few times first, so allow for its back-off.
-  // With a match that has teams the screen shows that match, so its own error text applies.
-  try {
-    await expect(page.getByText(/^Couldn’t load the (matches|teams).$/)).toBeVisible({
-      timeout: 20_000,
-    })
-  } catch (error) {
-    // Diagnostic: what the screen showed instead.
-    console.log('OFFLINE TEAMS URL:', page.url())
-    console.log('OFFLINE TEAMS HTML:', (await page.locator('main').innerHTML()).slice(0, 1500))
-    console.log('navigator.onLine:', await page.evaluate(() => navigator.onLine))
-    throw error
-  }
-  await shot(page, 'offline /teams')
-  await page.getByRole('link', { name: 'Me' }).click()
-  await expect(page.getByText("Couldn't load this profile.")).toBeVisible({ timeout: 20_000 })
-  await shot(page, 'offline /me')
+  await expect(page.getByText("Couldn't reach the server.")).toBeVisible({ timeout: 20_000 })
+  await shot(page, 'offline cold open')
 
   await context.setOffline(false)
   await page.getByRole('button', { name: 'Try again' }).click()
-  await expect(page.getByText("Couldn't load this profile.")).toHaveCount(0, { timeout: 20_000 })
+  await expect(page.getByText('Match not found.')).toBeVisible({ timeout: 20_000 })
 })
 
 test('UX-04 a rating lost to the network says "Not saved · retry" and the retry saves it', async ({
