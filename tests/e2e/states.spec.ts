@@ -83,9 +83,16 @@ test('UX-04 losing the network shows errors with retry, and retry recovers', asy
   await page.getByRole('link', { name: 'Teams' }).click()
   // TanStack Query retries a few times first, so allow for its back-off.
   // With a match that has teams the screen shows that match, so its own error text applies.
-  await expect(page.getByText(/^Couldn’t load the (matches|teams).$/)).toBeVisible({
-    timeout: 20_000,
-  })
+  try {
+    await expect(page.getByText(/^Couldn’t load the (matches|teams).$/)).toBeVisible({
+      timeout: 20_000,
+    })
+  } catch (error) {
+    // Diagnostic: what the screen showed instead.
+    console.log('OFFLINE TEAMS SCREEN:', await page.locator('main').innerText())
+    console.log('navigator.onLine:', await page.evaluate(() => navigator.onLine))
+    throw error
+  }
   await shot(page, 'offline /teams')
   await page.getByRole('link', { name: 'Me' }).click()
   await expect(page.getByText("Couldn't load this profile.")).toBeVisible({ timeout: 20_000 })
