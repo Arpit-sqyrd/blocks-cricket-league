@@ -56,6 +56,9 @@ const MATCH: Match = {
   status: 'proposed',
   captain_a: null,
   captain_b: null,
+  a_start_at: null,
+  b_start_at: null,
+  over_at: null,
 }
 const joined = (names: string[], left: string[] = []): Participant[] => [
   ...names.map((n) => ({

@@ -70,3 +70,53 @@ test('MR-01/03/05/08/10 CAP-01/07/08 propose, join, quorum, captain vote, droppi
   await expect(aman.locator(`a[href="/matches/${matchId}"]`)).toContainText('1 more needed ›')
   await expect(aman.locator(`a[href="/matches/${matchId}"]`)).toContainText('You can’t make it')
 })
+
+// Play again (Task 17): after a game the captain starts game 2 with the same sides.
+test('LIFE-18 Play again with the same sides opens game 2', async ({ browser }) => {
+  const roster = [
+    'Sachin',
+    'Aman',
+    'Priya',
+    'Isha',
+    'Neha',
+    'Karan',
+    'Rohan',
+    'Meera',
+    'Vikram',
+    'Arjun',
+  ]
+  const { rows } = await sql(
+    `insert into public.matches (proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at)
+     select s.id, now() - interval '1 hour', 'E2E box arena', 'over', s.id, a.id, now() - interval '1 hour', now()
+       from public.players s, public.players a where s.display_name = 'Sachin' and a.display_name = 'Aman'
+     returning id`,
+  )
+  const gameOne: string = rows[0].id
+  const made = [gameOne]
+  try {
+    await sql(
+      `insert into public.match_participants (match_id, player_id)
+       select $1, id from public.players where display_name = any($2)`,
+      [gameOne, roster],
+    )
+    await sql('select private.balance_teams($1)', [gameOne])
+
+    const priya = await browser.newPage()
+    await signIn(priya, 'Priya')
+    await expectHome(priya, 'Priya')
+    await priya.goto(`/teams?match=${gameOne}`)
+    await expect(priya.getByText('Game over · rate after your last game today')).toBeVisible()
+
+    const sachin = await browser.newPage()
+    await signIn(sachin, 'Sachin')
+    await expectHome(sachin, 'Sachin')
+    await sachin.goto(`/teams?match=${gameOne}`)
+    await sachin.getByRole('button', { name: 'Same sides' }).click()
+    await expect(sachin.getByText(/^Game 2 today/)).toBeVisible()
+    await expect(sachin.getByRole('button', { name: 'Press start' })).toBeVisible()
+    made.push(new URL(sachin.url()).searchParams.get('match')!)
+  } finally {
+    // These games would leave everyone on the roster with ratings to give; other specs vote.
+    await sql('delete from public.matches where id = any($1)', [made])
+  }
+})

@@ -110,6 +110,9 @@ beforeEach(() => {
       status: 'matchup_vote',
       captain_a: null,
       captain_b: null,
+      a_start_at: null,
+      b_start_at: null,
+      over_at: null,
     },
     participants: NAMES.slice(0, 11).map((n) => ({
       match_id: 'm1',

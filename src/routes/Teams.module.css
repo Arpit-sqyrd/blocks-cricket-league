@@ -291,3 +291,42 @@ button.player:disabled {
   font-size: 14px;
   text-decoration: none;
 }
+
+.start,
+.startDone {
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  border: none;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.start {
+  background: var(--color-gold);
+  color: var(--color-ground);
+}
+
+.startDone {
+  background: var(--color-panel-raised);
+  color: var(--color-gold-light);
+  cursor: default;
+}
+
+.again {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  border: 1px solid rgba(201, 168, 76, 0.45);
+}
+
+.againTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 800;
+}

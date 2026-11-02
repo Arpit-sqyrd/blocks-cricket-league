@@ -2,7 +2,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { meQuery, playersQuery, type Me } from '../auth/session.ts'
 import { api, type Match, type Participant, type Trade } from '../lib/api.ts'
@@ -25,6 +25,9 @@ vi.mock('../lib/api.ts', () => ({
     proposeTrade: vi.fn(),
     respondTrade: vi.fn(),
     withdrawTrade: vi.fn(),
+    pressStart: vi.fn(),
+    markOver: vi.fn(),
+    playAgain: vi.fn(),
     listPlayers: vi.fn(),
     ensureSession: vi.fn(),
   },
@@ -41,6 +44,9 @@ const MATCH: Match = {
   status: 'teams_set',
   captain_a: id('Aman'),
   captain_b: id('Priya'),
+  a_start_at: null,
+  b_start_at: null,
+  over_at: null,
 }
 const participants: Participant[] = [
   ...A.map((n) => ({
@@ -74,7 +80,10 @@ function renderTeams(meName: string) {
   render(
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={['/teams']}>
-        <Teams />
+        <Routes>
+          <Route path="/teams" element={<Teams />} />
+          <Route path="/matches/:id/captains" element={<p>Captains screen</p>} />
+        </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
   )
@@ -89,6 +98,7 @@ beforeEach(() => {
     b: { bat: 7.2, bowl: 7.3, field: 7.4 },
     gap: 0.5,
     evenness: 92,
+    game_of_day: 1,
     players: [...A, ...B].map((n) => ({ player_id: id(n), overall: 7 })),
   })
   vi.mocked(api.pendingTrade).mockResolvedValue(null)
@@ -153,5 +163,64 @@ describe('Teams screen', () => {
     expect(
       await screen.findByText('No teams yet. They’re split when a captain vote closes.'),
     ).toBeTruthy()
+  })
+
+  it('LIFE-01 a captain presses start, then waits for the other', async () => {
+    vi.mocked(api.pressStart).mockResolvedValue(undefined)
+    const user = renderTeams('Aman')
+    await user.click(await screen.findByRole('button', { name: 'Press start' }))
+    expect(api.pressStart).toHaveBeenCalledWith('m1')
+
+    cleanup()
+    const pressed = { ...MATCH, a_start_at: '2026-11-07T01:25:00Z' }
+    vi.mocked(api.listUpcomingMatches).mockResolvedValue([{ match: pressed, participants }])
+    vi.mocked(api.getMatch).mockResolvedValue({ match: pressed, participants })
+    renderTeams('Aman')
+    const waiting = await screen.findByRole('button', { name: 'Waiting for Priya' })
+    expect((waiting as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('LIFE-05 a captain ends a live match', async () => {
+    vi.mocked(api.markOver).mockResolvedValue(undefined)
+    const live = { ...MATCH, status: 'live' as const }
+    vi.mocked(api.listUpcomingMatches).mockResolvedValue([{ match: live, participants }])
+    vi.mocked(api.getMatch).mockResolvedValue({ match: live, participants })
+    const user = renderTeams('Priya')
+    await user.click(await screen.findByRole('button', { name: 'Match over' }))
+    expect(api.markOver).toHaveBeenCalledWith('m1')
+  })
+
+  it('LIFE-18 after the game captains can play again; everyone else is told to rate later', async () => {
+    vi.mocked(api.playAgain).mockResolvedValue('m2')
+    const over = {
+      ...MATCH,
+      status: 'over' as const,
+      over_at: new Date(Date.now() - 600_000).toISOString(),
+    }
+    vi.mocked(api.listUpcomingMatches).mockResolvedValue([{ match: over, participants }])
+    vi.mocked(api.getMatch).mockResolvedValue({ match: over, participants })
+    const user = renderTeams('Aman')
+    expect(await screen.findByRole('button', { name: 'Same sides' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'New sides' }))
+    expect(api.playAgain).toHaveBeenCalledWith('m1', true)
+    expect(await screen.findByText('Captains screen')).toBeTruthy()
+
+    cleanup()
+    renderTeams('Rohan')
+    expect(await screen.findByText('Game over · rate after your last game today')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Same sides' })).toBeNull()
+  })
+
+  it('LIFE-18 a second game says so', async () => {
+    vi.mocked(api.getTeamBalance).mockResolvedValue({
+      a: { bat: 7, bowl: 7, field: 7 },
+      b: { bat: 7, bowl: 7, field: 7 },
+      gap: 0,
+      evenness: 100,
+      game_of_day: 2,
+      players: [],
+    })
+    renderTeams('Rohan')
+    expect(await screen.findByText(/^Game 2 today/)).toBeTruthy()
   })
 })

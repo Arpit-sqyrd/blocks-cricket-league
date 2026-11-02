@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { playersQuery, useMe } from '../auth/session.ts'
 import { api, type Participant, type SkillTriple } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
@@ -23,14 +23,18 @@ export default function Teams() {
   const { data: me } = useMe()
   const [params] = useSearchParams()
   const upcoming = useQuery({ queryKey: ['matches'], queryFn: api.listUpcomingMatches })
-  const withTeams = (upcoming.data ?? []).filter(
-    (m) => m.match.status === 'teams_set' || m.match.status === 'live',
-  )
+  const all = upcoming.data ?? []
+  const mine = (m: (typeof all)[number]) =>
+    playersIn(m.participants).some((p) => p.player_id === me?.id)
+  const active = (m: (typeof all)[number]) =>
+    m.match.status === 'teams_set' || m.match.status === 'live'
+  // Your match being organised or played, else your game that just ended, else any with teams.
   const matchId =
     params.get('match') ??
     (
-      withTeams.find((m) => playersIn(m.participants).some((p) => p.player_id === me?.id)) ??
-      withTeams[0]
+      all.find((m) => active(m) && mine(m)) ??
+      all.find((m) => m.match.status === 'over' && mine(m)) ??
+      all.find(active)
     )?.match.id
 
   if (!matchId) {
@@ -60,6 +64,8 @@ function TeamsView({ matchId }: { matchId: string }) {
     queryFn: () => api.getTeamBalance(matchId),
   })
   const trade = useQuery({ queryKey: ['trade', matchId], queryFn: () => api.pendingTrade(matchId) })
+  // Read the clock once per mount (render must stay pure) for the "New" tag and Play again.
+  const [now] = useState(() => Date.now())
   const [give, setGive] = useState<string | null>(null)
   const [get, setGet] = useState<string | null>(null)
   const preview = useQuery({
@@ -89,6 +95,16 @@ function TeamsView({ matchId }: { matchId: string }) {
   const withdraw = useMutation({
     mutationFn: (id: string) => api.withdrawTrade(id),
     onSettled: refresh,
+  })
+  const start = useMutation({ mutationFn: () => api.pressStart(matchId), onSettled: refresh })
+  const over = useMutation({ mutationFn: () => api.markOver(matchId), onSettled: refresh })
+  const navigate = useNavigate()
+  const again = useMutation({
+    mutationFn: (newSides: boolean) => api.playAgain(matchId, newSides),
+    onSuccess: async (id, newSides) => {
+      await queryClient.invalidateQueries({ queryKey: ['matches'] })
+      navigate(newSides ? `/matches/${id}/captains` : `/teams?match=${id}`)
+    },
   })
 
   const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
@@ -125,7 +141,19 @@ function TeamsView({ matchId }: { matchId: string }) {
   const incoming = pending && myCaptainSide && pending.proposed_by !== me?.id
   const side = (team: 'A' | 'B') => playersIn(participants).filter((p) => p.team === team)
   const isCaptain = (id: string) => id === match.captain_a || id === match.captain_b
-  const failure = send.error ?? respond.error ?? withdraw.error ?? preview.error
+  const failure =
+    send.error ??
+    respond.error ??
+    withdraw.error ??
+    preview.error ??
+    start.error ??
+    over.error ??
+    again.error
+  const iPressed =
+    myCaptainSide === 'A' ? !!match.a_start_at : myCaptainSide === 'B' ? !!match.b_start_at : false
+  const canPlayAgain =
+    match.status === 'over' && !!match.over_at && now - new Date(match.over_at).getTime() < 2 * 36e5
+  const game = balance.data?.game_of_day ?? 1
 
   function pickFor(p: Participant) {
     if (!myCaptainSide || !trading || pending || isCaptain(p.player_id)) return undefined
@@ -143,9 +171,7 @@ function TeamsView({ matchId }: { matchId: string }) {
           const onPick = pickFor(p)
           const picked = p.player_id === give || p.player_id === get
           const isNew =
-            !isCaptain(p.player_id) &&
-            Date.now() - new Date(p.joined_at).getTime() < NEW_FOR_MS &&
-            trading
+            !isCaptain(p.player_id) && now - new Date(p.joined_at).getTime() < NEW_FOR_MS && trading
           const body = (
             <>
               <span className={styles.playerName}>
@@ -185,10 +211,17 @@ function TeamsView({ matchId }: { matchId: string }) {
     <section className={styles.screen}>
       <header className={styles.header}>
         <h1 className={styles.title}>
-          Teams{trading ? ' · trading open' : match.status === 'live' ? ' · match live' : ''}
+          Teams
+          {trading
+            ? ' · trading open'
+            : match.status === 'live'
+              ? ' · match live'
+              : match.status === 'over'
+                ? ' · game over'
+                : ''}
         </h1>
         <p className={styles.muted}>
-          {formatDate(match.starts_at)}
+          {game > 1 ? `Game ${game} today` : formatDate(match.starts_at)}
           {myCaptainSide ? ` · you captain Team ${myCaptainSide}` : ''}
           {trading ? ' · late joiners are auto-placed' : ''}
         </p>
@@ -298,6 +331,62 @@ function TeamsView({ matchId }: { matchId: string }) {
           )}
         </div>
       )}
+
+      {trading &&
+        (myCaptainSide ? (
+          <button
+            type="button"
+            className={iPressed ? styles.startDone : styles.start}
+            aria-pressed={iPressed}
+            disabled={iPressed || start.isPending}
+            onClick={() => start.mutate()}
+          >
+            {iPressed ? `Waiting for ${nameOf(otherCaptain)}` : 'Press start'}
+          </button>
+        ) : (
+          <p className={styles.hint}>
+            Waiting for {nameOf(match.captain_a)} and {nameOf(match.captain_b)} to press start.
+          </p>
+        ))}
+      {match.status === 'live' &&
+        (myCaptainSide ? (
+          <button
+            type="button"
+            className={styles.start}
+            disabled={over.isPending}
+            onClick={() => over.mutate()}
+          >
+            Match over
+          </button>
+        ) : (
+          <p className={styles.hint}>Match in progress.</p>
+        ))}
+      {match.status === 'over' &&
+        (myCaptainSide && canPlayAgain ? (
+          <div className={styles.again}>
+            <h2 className={styles.againTitle}>Play again</h2>
+            <div className={styles.tradeButtons}>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={again.isPending}
+                onClick={() => again.mutate(false)}
+              >
+                Same sides
+              </button>
+              <button
+                type="button"
+                className={styles.ghost}
+                disabled={again.isPending}
+                onClick={() => again.mutate(true)}
+              >
+                New sides
+              </button>
+            </div>
+          </div>
+        ) : (
+          <p className={styles.hint}>Game over · rate after your last game today</p>
+        ))}
 
       <p className={styles.error} role="alert">
         {failure ? errorMessage(failure) : null}

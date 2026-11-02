@@ -110,6 +110,9 @@ export type Match = {
   status: MatchStatus
   captain_a: string | null
   captain_b: string | null
+  a_start_at: string | null
+  b_start_at: string | null
+  over_at: string | null
 }
 /** One player's answer to a request: in (left_at null) or "can't make it" (left_at set). */
 export type Participant = {
@@ -151,6 +154,8 @@ export type TeamBalance = {
   b: SkillTriple
   gap: number | null
   evenness: number | null
+  /** 1 for the first game of its match day, 2 for the next, ... */
+  game_of_day: number
   /** Overall from the latest snapshot; null when unrated. */
   players: { player_id: string; overall: number | null }[]
 }
@@ -162,10 +167,11 @@ export type Trade = {
   get_player: string
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'void'
 }
-const MATCH_COLUMNS = 'id, proposed_by, starts_at, venue, status, captain_a, captain_b'
+const MATCH_COLUMNS =
+  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, a_start_at, b_start_at, over_at'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
-/** Statuses shown as upcoming on Home: still being organised, or being played. */
-const UPCOMING: MatchStatus[] = ['proposed', 'matchup_vote', 'teams_set', 'live']
+/** Statuses shown as upcoming on Home: being organised, being played, or just over. */
+const UPCOMING: MatchStatus[] = ['proposed', 'matchup_vote', 'teams_set', 'live', 'over']
 
 /** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
 export const TEST_MODE_PIN = '0000'
@@ -252,6 +258,10 @@ export const api = {
   respondTrade: (tradeId: string, accept: boolean) =>
     rpc<void>('respond_trade', { p_trade_id: tradeId, p_accept: accept }),
   withdrawTrade: (tradeId: string) => rpc<void>('withdraw_trade', { p_trade_id: tradeId }),
+  pressStart: (matchId: string) => rpc<void>('press_start', { p_match_id: matchId }),
+  markOver: (matchId: string) => rpc<void>('mark_over', { p_match_id: matchId }),
+  playAgain: (matchId: string, newSides: boolean) =>
+    rpc<string>('play_again', { p_match_id: matchId, p_new_sides: newSides }),
   /** The match's pending trade, if any (at most one). */
   pendingTrade: (matchId: string) =>
     rows<Trade | null>(

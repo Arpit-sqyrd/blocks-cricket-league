@@ -100,7 +100,7 @@ select is((public.get_team_balance((select id from m)) -> 'evenness'), (select j
   'TRD-06 get_team_balance shows the previewed balance after the swap');
 select is(
   (select array_agg(k order by k) from jsonb_object_keys(public.get_team_balance((select id from m))) k),
-  array['a', 'b', 'evenness', 'gap', 'players'], 'ANON-07 get_team_balance returns aggregates only');
+  array['a', 'b', 'evenness', 'game_of_day', 'gap', 'players'], 'ANON-07 get_team_balance returns aggregates only');
 
 -- ---------------------------------------------------------------- reject and withdraw
 -- After the swap, side A's k = 2 player is still on A and B's k = 2 still on B.
