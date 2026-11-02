@@ -13,7 +13,7 @@ const SKILLS = [
   { noun: 'bowling', next: 'Next: fielding ›' },
   { noun: 'fielding', next: 'Done' },
 ]
-const WORDS = ['Learning', 'Solid', 'Strong', 'Star', 'Not sure']
+const WORDS = ['1–3 Learning', '4–6 Solid', '7–8 Strong', '9–10 Star', 'Not sure']
 
 test.beforeAll(async () => {
   await sql(

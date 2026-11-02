@@ -73,13 +73,15 @@ afterEach(() => {
 describe('Season 0 screen', () => {
   it('S0-08 Next unlocks only after the 11th answer, one tap per player', async () => {
     const user = renderSeason0()
-    await screen.findByRole('button', { name: 'Aman batting Strong' })
+    await screen.findByRole('button', { name: 'Aman batting 7–8 Strong' })
     expect(screen.getByText('Step 1 of 3 · Batting')).toBeTruthy()
 
     for (const [i, name] of NAMES.entries()) {
       expect(nextButton().disabled).toBe(true)
       await user.click(
-        screen.getByRole('button', { name: `${name} batting ${i === 0 ? 'Not sure' : 'Solid'}` }),
+        screen.getByRole('button', {
+          name: `${name} batting ${i === 0 ? 'Not sure' : '4–6 Solid'}`,
+        }),
       )
     }
     expect(screen.getByText('11 of 11 rated')).toBeTruthy()
@@ -95,7 +97,7 @@ describe('Season 0 screen', () => {
 
   it('S0-02 a tap shows at once, and "Not sure" counts as an answer', async () => {
     const user = renderSeason0()
-    const strong = await screen.findByRole('button', { name: 'Neha batting Strong' })
+    const strong = await screen.findByRole('button', { name: 'Neha batting 7–8 Strong' })
     await user.click(strong)
     expect(strong.getAttribute('aria-pressed')).toBe('true')
     const notSure = screen.getByRole('button', { name: 'Kabir batting Not sure' })
@@ -110,7 +112,7 @@ describe('Season 0 screen', () => {
     )
     renderSeason0('/season0?step=bowl')
     expect(
-      (await screen.findByRole('button', { name: 'Priya bowling Strong' })).getAttribute(
+      (await screen.findByRole('button', { name: 'Priya bowling 7–8 Strong' })).getAttribute(
         'aria-pressed',
       ),
     ).toBe('true')
@@ -128,7 +130,7 @@ describe('Season 0 screen', () => {
     )
     vi.mocked(api.submitSeason0).mockRejectedValueOnce(new Error('offline'))
     const user = renderSeason0('/season0?step=field')
-    await user.click(await screen.findByRole('button', { name: 'Dev fielding Star' }))
+    await user.click(await screen.findByRole('button', { name: 'Dev fielding 9–10 Star' }))
     const retry = await screen.findByRole('button', { name: 'Not saved · retry' })
     expect(nextButton().disabled).toBe(true)
     expect(nextButton().textContent).toBe('Done')

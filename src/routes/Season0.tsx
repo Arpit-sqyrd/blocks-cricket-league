@@ -178,7 +178,7 @@ export default function Season0() {
                         <button
                           key={o.label}
                           type="button"
-                          aria-label={`${row.display_name} ${step.noun} ${o.word}`}
+                          aria-label={`${row.display_name} ${step.noun} ${o.tier === null ? o.label : `${o.label} ${o.word}`}`}
                           aria-pressed={on}
                           className={[
                             styles.option,
