@@ -437,6 +437,14 @@ on conflict (key) do update set value = excluded.value;`)
   out(`  join public.players e on e.display_name = ro.player`)
   out(` where c.cell ~ '^[0-9]+$';`)
   out()
+  out(`-- Everyone finished rating these matches: each player answered every teammate (Task 18's
+-- pending rule; without this every fixture player would look pending and see stale rankings).
+insert into public.rating_progress (match_id, rater_id, ratee_id)
+select a.match_id, a.player_id, b.player_id
+  from public.match_participants a
+  join public.match_participants b on b.match_id = a.match_id and b.player_id <> a.player_id
+ where a.match_id::text like 'f9000000-%';`)
+  out()
 
   out(`-- ---------------------------------------------------------------- expected results`)
   out(`create table private.expected_ratings (

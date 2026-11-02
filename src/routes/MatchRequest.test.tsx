@@ -22,6 +22,7 @@ vi.mock('../lib/api.ts', () => ({
     leaveMatch: vi.fn(),
     cancelMatch: vi.fn(),
     proposeMatch: vi.fn(),
+    getPendingRating: vi.fn(),
     listPlayers: vi.fn(),
     ensureSession: vi.fn(),
   },
@@ -109,6 +110,7 @@ beforeEach(() => {
   vi.mocked(api.joinMatch).mockResolvedValue(undefined)
   vi.mocked(api.leaveMatch).mockResolvedValue(undefined)
   vi.mocked(api.cancelMatch).mockResolvedValue(undefined)
+  vi.mocked(api.getPendingRating).mockResolvedValue(null)
 })
 afterEach(() => {
   cleanup()

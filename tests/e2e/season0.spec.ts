@@ -103,16 +103,6 @@ async function loadRatingsFixture() {
     .replace(/^\\if [^\n]*\n\\else\n[\s\S]*?^\\endif\n?/gm, '')
   await sql('delete from public.season0_ratings')
   await sql(text)
-  // The fixture's ratings are finished: record every teammate as answered, so no fixture player
-  // looks pending to other specs (pending players can't vote or captain, Task 15).
-  await sql(
-    `insert into public.rating_progress (match_id, rater_id, ratee_id)
-     select a.match_id, a.player_id, b.player_id
-       from public.match_participants a
-       join public.match_participants b on b.match_id = a.match_id and b.player_id <> a.player_id
-      where a.match_id::text like 'f9000000-%'
-     on conflict do nothing`,
-  )
   await sql(
     `update public.app_config set value = (now() - interval '1 minute')::text
       where key = 'season0_reveal_at'`,
@@ -209,5 +199,50 @@ test.describe('after the reveal', () => {
     await page.goto(`/players/${rows[0].id}`)
     await expect(page.getByRole('heading', { level: 1, name: 'Rookie' })).toBeVisible()
     await expect(page.getByText('No matches yet.')).toBeVisible()
+  })
+
+  // Task 18: Meera played yesterday and hasn't rated; the match has since closed and rankings
+  // moved on, so she sees the old ones everywhere, and I'm in sends her to Rate first.
+  test('RATE-21 stale everywhere while pending; RATE-16 soft gate', async ({ page }) => {
+    const made: string[] = []
+    try {
+      const { rows } = await sql(`
+        insert into public.matches (proposed_by, starts_at, venue, status, started_at, over_at, closed_at)
+        select id, now() - interval '50 hours', 'E2E box arena', 'closed', now() - interval '50 hours',
+               now() - interval '49 hours', now() - interval '1 hour'
+          from public.players where display_name = 'Meera'
+        returning id`)
+      made.push(rows[0].id)
+      await sql(
+        `insert into public.match_participants (match_id, player_id, team)
+         select $1, id, 'A' from public.players where display_name in ('Meera', 'Vikram', 'Rohan', 'Kabir')`,
+        [rows[0].id],
+      )
+      await sql('select public.recompute_ratings()')
+      const next = await sql(`
+        insert into public.matches (proposed_by, starts_at, venue)
+        select id, now() + interval '2 days', 'E2E box arena' from public.players where display_name = 'Kabir'
+        returning id`)
+      made.push(next.rows[0].id)
+
+      await signIn(page, 'Meera')
+      await expectHome(page, 'Meera')
+      const banner = 'Rate your last match to see the latest rankings ›'
+      await expect(page.getByRole('link', { name: banner })).toBeVisible()
+      await page.goto('/rankings')
+      await expect(page.getByRole('link', { name: banner })).toBeVisible()
+      await page.goto('/me')
+      await expect(page.getByRole('link', { name: banner })).toBeVisible()
+
+      await page.goto(`/matches/${next.rows[0].id}`)
+      await page.getByRole('button', { name: 'I’m in' }).click()
+      await expect(page.getByRole('button', { name: 'Join now, rate later' })).toBeVisible()
+      await expect(page.getByText('Player 1 of 3')).toBeVisible()
+      await page.getByRole('button', { name: 'Join now, rate later' }).click()
+      await expect(page.getByText('Meera (you)')).toBeVisible()
+    } finally {
+      await sql('delete from public.matches where id = any($1)', [made])
+      await sql('select public.recompute_ratings()')
+    }
   })
 })

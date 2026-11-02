@@ -167,6 +167,26 @@ export type Trade = {
   get_player: string
   status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'void'
 }
+export type PendingRating = {
+  match_id: string
+  /** Teammates still to rate across that match day. */
+  remaining: number
+  /** That day's games still unfinished. */
+  games: number
+  gate: 'soft' | 'hard'
+  /** Games the caller played that day, and which of them match_id is ("Game 2 of 3"). */
+  day_games: number
+  game_number: number
+}
+export type QueuePlayer = {
+  player_id: string
+  display_name: string
+  team: 'A' | 'B' | null
+  done: boolean
+}
+/** null = didn't bat / didn't bowl. */
+export type MatchScores =
+  { bat: number | null; bowl: number | null; field: number } | { unseen: true }
 const MATCH_COLUMNS =
   'id, proposed_by, starts_at, venue, status, captain_a, captain_b, a_start_at, b_start_at, over_at'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
@@ -272,6 +292,18 @@ export const api = {
         .eq('status', 'pending')
         .maybeSingle(),
     ),
+  getPendingRating: (forMatch?: string) =>
+    rpc<PendingRating | null>('get_pending_rating', forMatch ? { p_for_match: forMatch } : {}),
+  getRatingQueue: (matchId: string) =>
+    rpc<QueuePlayer[]>('get_rating_queue', { p_match_id: matchId }),
+  getRatingCompletion: (matchId: string) =>
+    rpc<{ rated: number; total: number }>('get_rating_completion', { p_match_id: matchId }),
+  submitMatchRatings: (matchId: string, rateeId: string, ratings: MatchScores) =>
+    rpc<void>('submit_match_ratings', {
+      p_match_id: matchId,
+      p_ratee_id: rateeId,
+      p_ratings: ratings,
+    }),
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */

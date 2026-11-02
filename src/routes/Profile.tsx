@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { useMe } from '../auth/session.ts'
 import { TrendChart } from '../components/TrendChart.tsx'
 import { api, type ProfileMatch, type Skill } from '../lib/api.ts'
@@ -90,6 +90,11 @@ export default function Profile() {
         )}
       </header>
 
+      {p?.stale && (
+        <Link to="/rate" className={styles.stale}>
+          Rate your last match to see the latest rankings ›
+        </Link>
+      )}
       {profile.isPending && id && (
         <p className={styles.muted} role="status">
           Loading…

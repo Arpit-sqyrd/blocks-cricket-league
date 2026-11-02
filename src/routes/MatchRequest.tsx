@@ -9,8 +9,8 @@ import { isOpen, playersIn, playersOut, quorumText } from '../lib/match.ts'
 import styles from './MatchRequest.module.css'
 
 // Match request (docs/PLAN.md → Screens, design-reference/MatchRequest.dc.html) at
-// /matches/:matchId, and the propose form at /matches/new. The soft rating gate on I'm in
-// arrives in Task 18.
+// /matches/:matchId, and the propose form at /matches/new. I'm in sends a player with a pending
+// rating to Rate first (the soft gate).
 
 export default function MatchRequest() {
   const { matchId } = useParams()
@@ -31,6 +31,7 @@ function RequestView({ matchId }: { matchId: string }) {
   const { data: me } = useMe()
   const players = useQuery(playersQuery)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const request = useQuery({ queryKey: ['match', matchId], queryFn: () => api.getMatch(matchId) })
   const [confirmCancel, setConfirmCancel] = useState(false)
 
@@ -40,7 +41,15 @@ function RequestView({ matchId }: { matchId: string }) {
       queryClient.invalidateQueries({ queryKey: ['matches'] }),
     ])
   const answer = useMutation({
-    mutationFn: (going: boolean) => (going ? api.joinMatch(matchId) : api.leaveMatch(matchId)),
+    // Soft rating gate: a pending player goes to Rate first, with "Join now, rate later" there.
+    mutationFn: async (going: boolean) => {
+      if (!going) return api.leaveMatch(matchId)
+      if (await api.getPendingRating(matchId)) {
+        navigate(`/rate?join=${matchId}`)
+        return
+      }
+      return api.joinMatch(matchId)
+    },
     onSettled: refresh,
   })
   const cancel = useMutation({ mutationFn: () => api.cancelMatch(matchId), onSettled: refresh })

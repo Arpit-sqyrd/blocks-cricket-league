@@ -317,6 +317,14 @@ select ('f9000000-0000-4000-8000-00000000000' || g.match_no)::uuid, r.id, e.id,
   join public.players e on e.display_name = ro.player
  where c.cell ~ '^[0-9]+$';
 
+-- Everyone finished rating these matches: each player answered every teammate (Task 18's
+-- pending rule; without this every fixture player would look pending and see stale rankings).
+insert into public.rating_progress (match_id, rater_id, ratee_id)
+select a.match_id, a.player_id, b.player_id
+  from public.match_participants a
+  join public.match_participants b on b.match_id = a.match_id and b.player_id <> a.player_id
+ where a.match_id::text like 'f9000000-%';
+
 -- ---------------------------------------------------------------- expected results
 create table private.expected_ratings (
   player_id      uuid not null references public.players (id),

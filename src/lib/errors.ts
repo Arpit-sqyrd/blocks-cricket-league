@@ -21,6 +21,7 @@ const MESSAGES: Record<string, string> = {
   MATCHUP_EXISTS: 'That matchup is already on the list.',
   BAD_TRADE: 'Pick one of your players and one of theirs. Captains stay put.',
   TRADE_PENDING: 'There’s already a trade waiting for an answer.',
+  FIELDING_REQUIRED: 'Score their fielding, or tap “Didn’t see enough”.',
 }
 
 export const GENERIC_ERROR = 'Something went wrong. Try again.'

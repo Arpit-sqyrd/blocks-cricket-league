@@ -88,6 +88,11 @@ export default function Leaderboard() {
         <h1 className={styles.title}>Rankings</h1>
         <p className={styles.sub}>Calibrated average of match ratings</p>
       </header>
+      {board.data?.stale && (
+        <Link to="/rate" className={styles.stale}>
+          Rate your last match to see the latest rankings ›
+        </Link>
+      )}
 
       {beforeReveal ? (
         <div className={styles.countdown}>
