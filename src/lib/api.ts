@@ -24,6 +24,13 @@ async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
   return data as T
 }
 
+/** Reads of tables whose row-level policy lets any signed-in player see them (matches, rosters). */
+async function rows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>) {
+  const { data, error } = await query
+  if (error) throw new RpcError(error.message)
+  return data as T
+}
+
 export type Player = { id: string; display_name: string; claimed: boolean }
 export type ClaimResult = {
   ok: boolean
@@ -93,6 +100,30 @@ export type Profile = {
   history: ProfileMatch[]
 }
 
+export type MatchStatus =
+  'proposed' | 'matchup_vote' | 'teams_set' | 'live' | 'over' | 'closed' | 'cancelled'
+export type Match = {
+  id: string
+  proposed_by: string
+  starts_at: string
+  venue: string
+  status: MatchStatus
+  captain_a: string | null
+  captain_b: string | null
+}
+/** One player's answer to a request: in (left_at null) or "can't make it" (left_at set). */
+export type Participant = {
+  match_id: string
+  player_id: string
+  team: 'A' | 'B' | null
+  joined_at: string
+  left_at: string | null
+}
+const MATCH_COLUMNS = 'id, proposed_by, starts_at, venue, status, captain_a, captain_b'
+const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
+/** Statuses shown as upcoming on Home: still being organised, or being played. */
+const UPCOMING: MatchStatus[] = ['proposed', 'matchup_vote', 'teams_set', 'live']
+
 /** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
 export const TEST_MODE_PIN = '0000'
 
@@ -112,6 +143,49 @@ export const api = {
   getSeason0Queue: (skill: Skill) => rpc<Season0Row[]>('get_season0_queue', { p_skill: skill }),
   getLeaderboard: (tab: LeaderboardTab) => rpc<Leaderboard>('get_leaderboard', { p_skill: tab }),
   getProfile: (playerId: string) => rpc<Profile | null>('get_profile', { p_player_id: playerId }),
+  proposeMatch: (startsAt: string, venue: string) =>
+    rpc<string>('propose_match', { p_starts_at: startsAt, p_venue: venue }),
+  joinMatch: (matchId: string) => rpc<void>('join_match', { p_match_id: matchId }),
+  leaveMatch: (matchId: string) => rpc<void>('leave_match', { p_match_id: matchId }),
+  cancelMatch: (matchId: string) => rpc<void>('cancel_match', { p_match_id: matchId }),
+  async getMatch(matchId: string) {
+    const [match, participants] = await Promise.all([
+      rows<Match | null>(
+        supabase().from('matches').select(MATCH_COLUMNS).eq('id', matchId).maybeSingle(),
+      ),
+      rows<Participant[]>(
+        supabase().from('match_participants').select(PARTICIPANT_COLUMNS).eq('match_id', matchId),
+      ),
+    ])
+    return match ? { match, participants } : null
+  },
+  /** Matches still to play (or being played), soonest first, with everyone's answers. */
+  async listUpcomingMatches() {
+    const since = new Date(Date.now() - 3 * 36e5).toISOString()
+    const matches = await rows<Match[]>(
+      supabase()
+        .from('matches')
+        .select(MATCH_COLUMNS)
+        .in('status', UPCOMING)
+        .gte('starts_at', since)
+        .order('starts_at'),
+    )
+    const participants = matches.length
+      ? await rows<Participant[]>(
+          supabase()
+            .from('match_participants')
+            .select(PARTICIPANT_COLUMNS)
+            .in(
+              'match_id',
+              matches.map((m) => m.id),
+            ),
+        )
+      : []
+    return matches.map((match) => ({
+      match,
+      participants: participants.filter((p) => p.match_id === match.id),
+    }))
+  },
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */

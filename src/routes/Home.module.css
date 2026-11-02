@@ -82,3 +82,82 @@
   font-size: 14px;
   color: var(--color-text-muted);
 }
+
+.matches {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.match {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.matchLabel {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.matchWhen {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.matchSub {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.matchStatus {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--color-gold-light);
+}
+
+.empty,
+.propose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap-target);
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  color: var(--color-text);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.empty {
+  min-height: 64px;
+  border-style: dashed;
+}
+
+.retryCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.retry {
+  min-height: var(--tap-target);
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold);
+  background: none;
+  color: var(--color-gold);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}

@@ -27,7 +27,7 @@ const NAV = 'aria-label="Main"'
 describe('app shell', () => {
   it.each([
     ['/', 'OFFICE CRICKET LEAGUE'],
-    ['/matches/new', 'Match request'],
+    ['/matches/new', 'Propose a match'],
     ['/teams', 'Teams'],
     ['/rankings', 'Rankings'],
     ['/me', 'Sachin'],
