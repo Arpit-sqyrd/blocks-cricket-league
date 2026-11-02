@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(36);
+select plan(37);
 
 -- ---------------------------------------------------------------- pure helpers
 select is(round(private.rater_offset(9.0, 40, 6.5, 10), 2), 2.00, 'RANK-01 generous offset');
@@ -14,6 +14,7 @@ select is(round(private.trimmed_mean(array[10, 10, 8, 7, 7, 6, 6, 2]), 2), 7.00,
 select is(round(private.trimmed_mean(array[9, 8, 7, 6, 1]), 2), 7.00, 'RANK-05 trim at exactly 5');
 select is(round(private.trimmed_mean(array[9, 7, 6, 4]), 2), 6.50, 'RANK-06 plain mean at n = 4');
 select is(private.trimmed_mean(array[8, 7]), null, 'RANK-07 too few raters');
+select is(private.trimmed_mean(array[9, 8, 7], 4), null, 'RANK-07 a match score needs 4 raters');
 select is(round(private.trimmed_mean(array[10, 10, 8, 7, 6, 5, 2]), 2), 7.20,
   'RANK-23 trim one at n = 7');
 select is(round(private.blend(7.0, array[8.5, 8.0], array[0, 1], 3, 0.85, 0.93), 2), 7.53,

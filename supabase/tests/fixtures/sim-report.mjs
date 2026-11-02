@@ -10,7 +10,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { SKILLS, trimCount } from './pipeline.mjs'
+import { MIN_MATCH_RATERS, SKILLS, trimCount } from './pipeline.mjs'
 import { NAMES, SCENARIOS, rate, seasonOf, trueOverall } from './simulate.mjs'
 
 const r2 = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100)
@@ -76,7 +76,7 @@ export function seasonReport(def, k = 0) {
               s: r2(scored.get(`${u.match}|${n}|${s}`) ?? null),
               v: vals.map(r2),
               raw: mine.map((x) => x.score).sort((a, b) => a - b),
-              t: vals.length >= 3 ? trimCount(vals.length) : 0,
+              t: vals.length >= MIN_MATCH_RATERS ? trimCount(vals.length) : 0,
               sl: raw.filter((x) => x.ratee === n && x.skill === s).length - mine.length,
             }
           }
@@ -208,7 +208,7 @@ function init() {
   const c = DATA.config;
   $('meta').textContent = 'One simulated season per scenario (seed ' + DATA.seed + ')' + (DATA.label ? ' · ' + DATA.label : '') +
     '. True levels are known only because this is a simulation.';
-  $('rules').textContent = 'Rules: rater offsets shrink by n / (n + ' + c.shrink + '); per game and skill, fewer than 3 raters is discarded, 5–7 drop the lowest and highest, 8 or more drop two of each; Season 0 weight ' +
+  $('rules').textContent = 'Rules: rater offsets shrink by n / (n + ' + c.shrink + '); per game and skill, fewer than 4 raters is discarded, 5–7 drop the lowest and highest, 8 or more drop two of each; Season 0 weight ' +
     c.priorWeight + ' fading ' + c.season0Decay + ' per rated game; games decay ' + c.decay + '; no Season 0 means match scores alone.';
   for (const s of DATA.scenarios) $('scenario').add(new Option(s.title, s.id));
   for (const n of DATA.players) $('follow').add(new Option(n, n));

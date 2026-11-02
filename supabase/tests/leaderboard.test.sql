@@ -159,9 +159,9 @@ delete from public.match_ratings r
                      order by r2.id limit 3);
 do $$ begin perform public.recompute_ratings(); end $$;
 select is(
-  (select raters from public.match_skill_scores s join public.players p on p.id = s.player_id
+  (select count(*) from public.match_skill_scores s join public.players p on p.id = s.player_id
     where p.display_name = 'Neha' and s.skill = 'bat' and s.match_id = 'f9000000-0000-4000-8000-000000000001'),
-  3, 'ANON-06 setup: Neha has 3 batting raters in match 1');
+  0::bigint, 'ANON-06 3 raters is too few: no match score is stored, so none reaches her rating');
 set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000ac01","role":"authenticated"}', true);
 create temp table neha_m1 on commit drop as

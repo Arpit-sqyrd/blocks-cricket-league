@@ -179,7 +179,7 @@ for (const [key, g] of groupBy(matchRatings, (r) => `${r.match}|${r.rater}|${r.s
 }
 for (const [key, g] of groupBy(matchRatings, (r) => `${r.match}|${r.ratee}|${r.skill}`)) {
   const thin = `${THIN.match}|${THIN.ratee}|${THIN.skill}`
-  check(g.length >= 3 || key === thin, `only ${thin} has fewer than 3 raters (${key})`)
+  check(g.length >= 4 || key === thin, `only ${thin} has fewer than 4 raters (${key})`)
 }
 check(withoutGenerous.result.length === 36, '36 ratings')
 check(

@@ -36,8 +36,14 @@ export function isStraightLine(scores) {
 // two blunts a clique scoring its own members 10 (decision 2026-10-30, Jerry).
 export const trimCount = (n) => (n >= 8 ? 2 : n >= 5 ? 1 : 0)
 
-export function trimmedMean(xs) {
-  if (xs.length < 3) return null
+// Fewest scores that make a result. A match score needs 4 raters: with 3, two colleagues comparing
+// notes could work out the third's score from a rating built on that one match (decision
+// 2026-11-02, Jerry). A Season 0 prior still needs only 3.
+export const MIN_MATCH_RATERS = 4
+export const MIN_SEASON0_RATERS = 3
+
+export function trimmedMean(xs, minN = MIN_SEASON0_RATERS) {
+  if (xs.length < minN) return null
   const t = trimCount(xs.length)
   const s = [...xs].sort((a, b) => a - b)
   return mean(t ? s.slice(t, -t) : s)
@@ -90,11 +96,11 @@ export function recompute({
   // 2. Calibration over what survived.
   const cal = offsets(surviving, (r) => r.score, config)
 
-  // 3. Per (ratee, match, skill) trimmed mean, n ≥ 3.
+  // 3. Per (ratee, match, skill) trimmed mean, n ≥ 4.
   const matchScores = []
   for (const [, rs] of groupBy(surviving, (r) => `${r.ratee}|${r.match}|${r.skill}`)) {
     const vals = rs.map((r) => r.score - cal.offsets.get(r.rater))
-    const score = trimmedMean(vals)
+    const score = trimmedMean(vals, MIN_MATCH_RATERS)
     if (score === null) continue
     const { ratee, match, skill } = rs[0]
     matchScores.push({

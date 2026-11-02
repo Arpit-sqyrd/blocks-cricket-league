@@ -196,7 +196,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RANK-04 | Trim two at n ≥ 8 | `trimmed_mean([10,10,8,7,7,6,6,2])`: drops 2, 6 and 10, 10 | 7.00 (dropping one of each would give 7.33) | DB | P0 |
 | RANK-05 | Trim at exactly 5 | `trimmed_mean([9,8,7,6,1])` | 7.00 | DB | P1 |
 | RANK-06 | Plain mean at n = 4 | `trimmed_mean([9,7,6,4])` | 6.50 | DB | P0 |
-| RANK-07 | Too few raters | `trimmed_mean([8,7])` | NULL (discarded) | DB | P0 |
+| RANK-07 | Too few raters | `trimmed_mean([8,7])`; for a match score `trimmed_mean([9,8,7], 4)` | NULL (discarded); NULL (a match score needs 4 raters) | DB | P0 |
 | RANK-08 | Prior blend | `blend(7.0, [8.5, 8.0], [0, 1], 3, 0.85, 0.93)`: prior weight 3 × 0.93² | 7.53 | DB | P0 |
 | RANK-09 | No matches yet | `blend(7.0, [], [], 3, 0.85, 0.93)` | 7.00 | DB | P1 |
 | RANK-10 | No prior | `blend(NULL, [8.0, 6.0], [0, 1], 3, 0.85, 0.93)`; then `blend(NULL, [], [], 3, 0.85, 0.93)` | 7.08 (match scores alone, no league mean); then NULL | DB | P0 |
@@ -261,7 +261,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | ANON-03 | RLS everywhere | Query `pg_class` for every `public` table | `relrowsecurity = true` for all | DB | P0 |
 | ANON-04 | No leaky views | List views in `public` | None reference raw rating or vote tables | DB | P0 |
 | ANON-05 | Internal functions locked | As `authenticated`, call `tick()` and `recompute_ratings()` | Permission denied | DB | P0 |
-| ANON-06 | Small-n hiding | Match where only 3 people rated Neha | `get_profile(Neha)` shows "—" for that match | DB | P0 |
+| ANON-06 | Small-n hiding | Match where only 3 people rated Neha | No match score is stored for it, so it never reaches her rating; `get_profile(Neha)` shows "—" for that match | DB | P0 |
 | ANON-07 | No rater identities in outputs | Inspect the return type of every `public` RPC | No column contains another player's rater id or individual score | DB | P0 |
 | ANON-08 | Network check | Open Rate, Profile and Rankings with devtools open | No response contains another player's individual ratings | Manual | P0 |
 
