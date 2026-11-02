@@ -51,3 +51,34 @@
   margin: 0;
   color: var(--color-text-muted);
 }
+
+.primary {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid rgba(201, 168, 76, 0.45);
+  background: var(--color-panel);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.primaryEyebrow {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--color-gold);
+}
+
+.primaryTitle {
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.primarySub {
+  font-size: 14px;
+  color: var(--color-text-muted);
+}

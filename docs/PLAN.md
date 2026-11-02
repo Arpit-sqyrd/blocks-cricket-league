@@ -294,7 +294,7 @@ play_again(match_id, new_sides bool) → uuid                   # captain of an 
 submit_match_ratings(match_id, ratee_id, ratings jsonb) → void   # {"bat":7,"bowl":null,"field":8}; null = skipped; {"unseen":true} = whole player skipped; open from over until the caller's next match on a later match day goes live; on time if before over_at+48h
 get_rating_queue(match_id) → [{ player_id, display_name, done bool }]
 submit_season0(ratee_id, skill, tier smallint|null) → void    # until season0_reveal_at
-get_season0_queue(skill) → [{ player_id, display_name, tier }] # caller's own tiers only; order = md5(rater_id||player_id)
+get_season0_queue(skill) → [{ player_id, display_name, tier, answered }] # caller's own tiers only; answered separates "not sure" (NULL tier) from unanswered; order = md5(rater_id||player_id)
 get_leaderboard(skill text default 'overall') → { stale bool, rows: [{ rank, player_id, display_name, score, rated_matches, provisional, movement }] }   # empty before reveal; if caller is pending, rows come from the pre-pending snapshot and stale = true
 get_profile(player_id) → { stale bool, ratings, rank, trend[8], history[] }   # same stale rule as get_leaderboard
 get_rating_completion(match_id) → { rated int, total int }   # "8 of 11 have rated"; counts only, no names

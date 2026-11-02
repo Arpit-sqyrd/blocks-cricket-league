@@ -36,6 +36,17 @@ export type PublicConfig = {
   test_mode: boolean
 }
 
+export type Skill = 'bat' | 'bowl' | 'field'
+/** Season 0 tier: 1 = 1–3, 2 = 4–6, 3 = 7–8, 4 = 9–10; null = "not sure". */
+export type Tier = 1 | 2 | 3 | 4 | null
+export type Season0Row = {
+  player_id: string
+  display_name: string
+  tier: Tier
+  /** False until the caller answers; separates "not sure" (null tier) from unanswered. */
+  answered: boolean
+}
+
 /** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
 export const TEST_MODE_PIN = '0000'
 
@@ -52,6 +63,9 @@ export const api = {
   claimPlayer: (playerId: string, pin: string) =>
     rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
+  getSeason0Queue: (skill: Skill) => rpc<Season0Row[]>('get_season0_queue', { p_skill: skill }),
+  submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
+    rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */
   async signOut() {
     try {

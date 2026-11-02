@@ -58,8 +58,8 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | S0-03 | Self-rating rejected | Sachin submits for Sachin | `SELF_RATING` | DB | P0 |
 | S0-04 | Locked after reveal | Set `season0_reveal_at` in the past, submit | Rejected; existing tiers unchanged | DB | P1 |
 | S0-05 | Hidden before reveal | `get_leaderboard()` before reveal | Empty list; Rankings screen shows the countdown | DB + E2E | P0 |
-| S0-06 | Reveal computes once | Reveal time passes; call `tick()` twice | `recompute_ratings()` runs once; `season0_computed_at` set | DB | P0 |
-| S0-07 | Thin prior falls back | A player with only 2 Season 0 raters | Prior = league skill mean, not their 2-rater average | DB | P1 |
+| S0-06 | Reveal computes once | Reveal time passes; call `private.reveal_season0()` twice (`tick()` calls it from Task 17) | `recompute_ratings()` runs once; `season0_computed_at` set | DB | P0 |
+| S0-07 | Thin Season 0 gives no prior | A player with only 2 Season 0 raters in a skill | No prior: no rating until a rated match, then the match scores alone; never the league mean or their 2-rater average | DB | P1 |
 | S0-08 | Step flow | Answer all 11 on Batting | Next enabled only after the 11th answer; reload keeps answers | E2E | P1 |
 
 ## MR — Match requests and joining
