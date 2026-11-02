@@ -40,7 +40,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 ## Phase 6 — Polish
 
 - [x] 21. Empty, error, and loading states — Home skeleton cards; network failures are now `NetworkError` (supabase-js returns them with an empty code, which had been shown as a server refusal) with "No connection" wording; a rating lost to the network keeps the answer and offers "Not saved · retry"; TanStack networkMode 'always' so offline requests fail visibly instead of pausing; unit guard that every code in PLAN.md is worded. e2e states.spec: empty data on every screen (route interception, screenshots attached), offline cold open → "Couldn't reach the server." → Try again recovers, offline rating retry. Note: screens already loaded keep their last data offline (by design). ci #62 green.
-- [ ] 22. Accessibility pass
+- [x] 22. Accessibility pass — @axe-core/playwright on every route plus the open account sheet (a11y.spec, UX-01): one serious issue found and fixed (Season 0 tier buttons now say their visible text, WCAG 2.5.3). Keyboard-only rating and a captain trade pass with visible focus rings (UX-02). Lighthouse Accessibility ≥ 95 runs on the Vercel URL in Task 25. ci #66 green.
 - [ ] 23. Mobile QA
 
 ## Phase 7 — Ship
@@ -65,5 +65,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - Phase 3 done 2026-11-02 (ci #34 green); `main` fast-forwarded for deploy. Next: Phase 4, Task 13. Real names and reveal time are due before Task 26. Publishable key: stay on the anon key for now, revisit before launch (Jerry, 2026-11-02).
 - Phase 4 done 2026-11-02 (ci #47, sim #5 green). `main` fast-forwarded at phase end; this deploy also carries the 4-rater minimum. Next: Phase 5, Task 19.
 - Phase 5 done 2026-11-02 (ci #53 green); `main` fast-forwarded — first deploy of send-push. Next: Phase 6, Task 21.
-- Next: Task 22 (accessibility pass), then Task 25 (Vercel) before Task 23, per the order change Jerry approved 2026-11-02.
+- Next: Task 25 (Vercel), then Task 23 (mobile QA on the live URL), per the order change Jerry approved 2026-11-02. main must move to dev first (vercel.json); the push to main was blocked by the permission check and waits for Jerry.
 - After Phase 3 (Jerry, 2026-11-02): a match score needs 4 raters, not 3 (migration `20261104100000_rating_min_raters.sql`, oracle MIN_MATCH_RATERS; Season 0 priors still need 3). Closes the gap where a newcomer's one-match rating was the mean of 3 scores. Simulations unchanged (accuracy 0.99); 0.14% of match scores dropped in a normal season, 18% in the low-turnout one (SIM-11 still passes). ci #38 and sim #4 green on dev. Not deployed yet: production still uses 3 until `main` moves (end of Phase 4, or sooner if Jerry approves).
