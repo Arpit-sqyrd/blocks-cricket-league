@@ -202,7 +202,8 @@ select results_eq(
 select results_eq(
   $$ select (select status from public.trades where match_id = (select id from m)),
             (select count(*) from public.notification_outbox where kind = 'captain'
-               and payload ->> 'match_id' = (select id from m)::text),
+               and payload ->> 'match_id' = (select id from m)::text
+               and player_id in (pg_temp.pid('Arjun'), pg_temp.pid('Neha'))),
             (select count(*) from public.match_participants
               where match_id = (select id from m) and left_at is null and team is null) $$,
   $$ values ('void', 2::bigint, 0::bigint) $$, 'CAP-14 trade void, new captains told, teams re-split');

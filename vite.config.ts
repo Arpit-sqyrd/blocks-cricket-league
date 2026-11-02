@@ -36,6 +36,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png}'],
         navigateFallback: '/index.html',
         runtimeCaching: [],
+        // Push and notification-tap handlers (Task 20).
+        importScripts: ['push-sw.js'],
       },
     }),
   ],

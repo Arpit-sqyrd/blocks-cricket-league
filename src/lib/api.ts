@@ -304,11 +304,23 @@ export const api = {
       p_ratee_id: rateeId,
       p_ratings: ratings,
     }),
+  savePushSubscription: (endpoint: string, p256dh: string, auth: string) =>
+    rpc<void>('save_push_subscription', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }),
+  deletePushSubscription: (endpoint: string) =>
+    rpc<void>('delete_push_subscription', { p_endpoint: endpoint }),
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */
   async signOut() {
     try {
+      // This device stops getting this player's alerts (best effort; see src/lib/push.ts).
+      const reg =
+        'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : undefined
+      const sub = await reg?.pushManager?.getSubscription()
+      if (sub) {
+        await rpc<void>('delete_push_subscription', { p_endpoint: sub.endpoint }).catch(() => {})
+        await sub.unsubscribe().catch(() => false)
+      }
       await rpc<void>('sign_out')
     } finally {
       await supabase().auth.signOut()

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { claimErrorMessage } from '../auth/messages.ts'
 import { playersQuery, useIdentity, type Me } from '../auth/session.ts'
 import styles from './AccountSheet.module.css'
+import { MatchAlerts } from './MatchAlerts.tsx'
 
 type Props = { me: Me; open: boolean; onClose: () => void }
 
@@ -52,6 +53,8 @@ export function AccountSheet({ me, open, onClose }: Props) {
       <h2 id="account-title" className={styles.title}>
         Signed in as {me.name}
       </h2>
+
+      {open && <MatchAlerts />}
 
       {testMode && (
         <section className={styles.section} aria-labelledby="switch-title">
