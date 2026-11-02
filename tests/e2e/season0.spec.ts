@@ -103,6 +103,16 @@ async function loadRatingsFixture() {
     .replace(/^\\if [^\n]*\n\\else\n[\s\S]*?^\\endif\n?/gm, '')
   await sql('delete from public.season0_ratings')
   await sql(text)
+  // The fixture's ratings are finished: record every teammate as answered, so no fixture player
+  // looks pending to other specs (pending players can't vote or captain, Task 15).
+  await sql(
+    `insert into public.rating_progress (match_id, rater_id, ratee_id)
+     select a.match_id, a.player_id, b.player_id
+       from public.match_participants a
+       join public.match_participants b on b.match_id = a.match_id and b.player_id <> a.player_id
+      where a.match_id::text like 'f9000000-%'
+     on conflict do nothing`,
+  )
   await sql(
     `update public.app_config set value = (now() - interval '1 minute')::text
       where key = 'season0_reveal_at'`,

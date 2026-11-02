@@ -4,7 +4,9 @@ import { expectHome, signIn, sql } from './helpers.ts'
 // Match requests (Task 13): propose from the form, join, reach the quorum through the real
 // join_match from a second player's browser, then drop back below it.
 
-test('MR-01/03/05/08/10 propose, join, quorum, and dropping back below 10', async ({ browser }) => {
+test('MR-01/03/05/08/10 CAP-01/07/08 propose, join, quorum, captain vote, dropping below 10', async ({
+  browser,
+}) => {
   const sachin = await browser.newPage()
   await signIn(sachin, 'Sachin')
   await expectHome(sachin, 'Sachin')
@@ -46,6 +48,20 @@ test('MR-01/03/05/08/10 propose, join, quorum, and dropping back below 10', asyn
   await expect(aman.getByRole('link', { name: 'Vote for captains ›' })).toBeVisible()
   const { rows } = await sql(`select status::text from public.matches where id = $1`, [matchId])
   expect(rows[0].status).toBe('matchup_vote')
+
+  // CAP-01/07/08: three suggestions; your own pair is locked; counts appear once you vote.
+  await aman.getByRole('link', { name: 'Vote for captains ›' }).click()
+  await expect(aman.getByRole('heading', { level: 1, name: 'Pick the captains' })).toBeVisible()
+  const options = aman.getByRole('button', { name: / vs / })
+  await expect(options).toHaveCount(3)
+  const own = options.filter({ hasText: 'You’re in this pair' })
+  expect(await own.count()).toBeLessThanOrEqual(1)
+  if (await own.count()) await expect(own).toBeDisabled()
+  await options.and(aman.locator(':enabled')).first().click()
+  await aman.getByRole('button', { name: 'Cast vote' }).click()
+  await expect(aman.getByText('Vote cast · teams split when voting closes')).toBeVisible()
+  await expect(aman.getByText('1 vote', { exact: true })).toBeVisible()
+  await aman.goto(`/matches/${matchId}`)
 
   // MR-08: one drops out; the status stays and Home asks for one more.
   await aman.getByRole('button', { name: 'Can’t make it' }).click()

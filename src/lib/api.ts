@@ -119,6 +119,32 @@ export type Participant = {
   joined_at: string
   left_at: string | null
 }
+export type MatchupOption = {
+  id: string
+  player_1: string
+  player_2: string
+  source: 'suggested' | 'nominated'
+  overall_1: number | null
+  overall_2: number | null
+  /** When this pair last captained against each other; null if never. */
+  last_faced_at: string | null
+  /** Captaincies between the two in their own last 3 matches. */
+  recent_captaincies: number
+  /** Null until the caller has voted (or the vote is over). */
+  votes: number | null
+}
+export type MatchupState = {
+  status: MatchStatus
+  vote_closes_at: string | null
+  captain_a: string | null
+  captain_b: string | null
+  my_vote: string | null
+  /** The caller has an unfinished rating that blocks voting in this match. */
+  pending: boolean
+  participants: number
+  voted: number
+  options: MatchupOption[]
+}
 const MATCH_COLUMNS = 'id, proposed_by, starts_at, venue, status, captain_a, captain_b'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
 /** Statuses shown as upcoming on Home: still being organised, or being played. */
@@ -186,6 +212,16 @@ export const api = {
       participants: participants.filter((p) => p.match_id === match.id),
     }))
   },
+  getMatchupState: (matchId: string) =>
+    rpc<MatchupState | null>('get_matchup_state', { p_match_id: matchId }),
+  voteMatchup: (matchId: string, optionId: string) =>
+    rpc<void>('vote_matchup', { p_match_id: matchId, p_option_id: optionId }),
+  nominateMatchup: (matchId: string, player1: string, player2: string) =>
+    rpc<string>('nominate_matchup', {
+      p_match_id: matchId,
+      p_player_1: player1,
+      p_player_2: player2,
+    }),
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */
