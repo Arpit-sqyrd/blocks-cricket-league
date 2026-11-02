@@ -26,7 +26,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 ## Phase 4 — Match lifecycle
 
 - [x] 13. Build match requests — migration `20261105100000_match_requests.sql`: `propose_match` (START_IN_PAST), `join_match` (row lock, idempotent, min_players-th join → matchup_vote once with vote_closes_at = start − 1h, calls suggest_matchups stub; teams_set join calls backfill_player stub), `leave_match` ("can't make it" = row with left_at, works without joining), `cancel_match` (NOT_PROPOSER), `vote_closes_at` column, `league_tz` + `private.match_day()`. Match request screen, propose form, Home upcoming-match cards; `src/lib/errors.ts` maps every code (START_IN_PAST and NOT_PROPOSER added to the plan). Tests: match_requests.test.sql (24), MatchRequest/match unit tests, e2e matches.spec (propose → join → quorum via a second browser → drop below 10). ci #40 green.
-- [ ] 14. Implement the balancer
+- [x] 14. Implement the balancer — migration `20261106100000_balancer.sql`: `balance_values` (current ratings, league mean for unrated), inlinable `balance_gap` (per-skill, +0.3 target for the smaller side), `balance_teams` (snake deal, steepest descent over swaps + moves with an odd count, 8 reproducible restarts; Jerry approved the search change 2026-11-02 after the plain climb missed 0.5 at 11/13 players), `backfill_player` (side with the smaller gap, nobody moves). `src/lib/evenness.ts` (BAL-08). Tests: balancer.test.sql (15: BAL-01..07 over 22 synthetic players, 10–22 sweep, 22 players in ~18 ms locally). ci #42 green.
 - [ ] 15. Implement matchup suggestion and voting
 - [ ] 16. Implement trades and the Teams screen
 - [ ] 17. Implement the ready check, match over, and `tick()`
