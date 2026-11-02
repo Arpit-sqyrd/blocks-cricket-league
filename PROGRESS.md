@@ -36,6 +36,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 19. Make it installable — vite-plugin-pwa manifest (OCL, navy, standalone, 192/512 + maskable), prompt service worker precaching only the build, "Update available · Reload" toast, one-time iPhone Safari Add to Home Screen sheet, apple-touch-icon. Placeholder gold OCL monogram from `scripts/gen-icons.mjs` — **HUMAN (open): Jerry to supply final icon artwork; rerun with real art before launch.** Checked in the production preview: service worker active at /, manifest and icons 200. Tests: pwa.spec (PWA-01 stand-in), install.test (PWA-03). Lighthouse on production waits for Task 25. ci #50 green.
 - [ ] 20. Add web push
+  - In progress 2026-11-02: `scripts/gen-vapid.mjs` ran — public key in .env.local, private key in .secrets/vapid-private.txt (never opened). **Waiting on Jerry (HUMAN):** VAPID_PRIVATE_KEY, VAPID_SUBJECT, PUSH_HOOK_SECRET in Edge Function secrets; PUSH_HOOK_SECRET also in Vault; delete the private key file. Then: subscriptions, service worker push/click, outbox events, send-push.
 
 ## Phase 6 — Polish
 
