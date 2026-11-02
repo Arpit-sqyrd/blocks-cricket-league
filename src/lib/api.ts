@@ -145,6 +145,23 @@ export type MatchupState = {
   voted: number
   options: MatchupOption[]
 }
+export type SkillTriple = { bat: number | null; bowl: number | null; field: number | null }
+export type TeamBalance = {
+  a: SkillTriple
+  b: SkillTriple
+  gap: number | null
+  evenness: number | null
+  /** Overall from the latest snapshot; null when unrated. */
+  players: { player_id: string; overall: number | null }[]
+}
+export type Trade = {
+  id: string
+  match_id: string
+  proposed_by: string
+  give_player: string
+  get_player: string
+  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'void'
+}
 const MATCH_COLUMNS = 'id, proposed_by, starts_at, venue, status, captain_a, captain_b'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
 /** Statuses shown as upcoming on Home: still being organised, or being played. */
@@ -222,6 +239,29 @@ export const api = {
       p_player_1: player1,
       p_player_2: player2,
     }),
+  getTeamBalance: (matchId: string) =>
+    rpc<TeamBalance>('get_team_balance', { p_match_id: matchId }),
+  previewTrade: (matchId: string, give: string, get: string) =>
+    rpc<{ before: number; after: number }>('preview_trade', {
+      p_match_id: matchId,
+      p_give: give,
+      p_get: get,
+    }),
+  proposeTrade: (matchId: string, give: string, get: string) =>
+    rpc<string>('propose_trade', { p_match_id: matchId, p_give: give, p_get: get }),
+  respondTrade: (tradeId: string, accept: boolean) =>
+    rpc<void>('respond_trade', { p_trade_id: tradeId, p_accept: accept }),
+  withdrawTrade: (tradeId: string) => rpc<void>('withdraw_trade', { p_trade_id: tradeId }),
+  /** The match's pending trade, if any (at most one). */
+  pendingTrade: (matchId: string) =>
+    rows<Trade | null>(
+      supabase()
+        .from('trades')
+        .select('id, match_id, proposed_by, give_player, get_player, status')
+        .eq('match_id', matchId)
+        .eq('status', 'pending')
+        .maybeSingle(),
+    ),
   submitSeason0: (rateeId: string, skill: Skill, tier: Tier) =>
     rpc<void>('submit_season0', { p_ratee_id: rateeId, p_skill: skill, p_tier: tier }),
   /** Unmap the session on the server first, so a leftover token can't act as the player. */

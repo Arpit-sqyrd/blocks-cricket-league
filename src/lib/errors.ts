@@ -19,6 +19,8 @@ const MESSAGES: Record<string, string> = {
   OWN_PAIR: 'You can’t vote for a pair you’re in.',
   MATCHUP_FULL: 'There are already 6 matchups to choose from.',
   MATCHUP_EXISTS: 'That matchup is already on the list.',
+  BAD_TRADE: 'Pick one of your players and one of theirs. Captains stay put.',
+  TRADE_PENDING: 'There’s already a trade waiting for an answer.',
 }
 
 export const GENERIC_ERROR = 'Something went wrong. Try again.'
