@@ -8,7 +8,11 @@ import { UpdateToast } from './components/UpdateToast.tsx'
 import { routes } from './routes.tsx'
 import './styles/global.css'
 
-const queryClient = new QueryClient()
+// Offline, requests still run and fail, so each screen shows its error and retry (UX-04)
+// instead of TanStack's default of pausing silently until the connection returns.
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { networkMode: 'always' }, mutations: { networkMode: 'always' } },
+})
 const router = createBrowserRouter(routes)
 
 createRoot(document.getElementById('root')!).render(
