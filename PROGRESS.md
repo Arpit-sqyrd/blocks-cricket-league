@@ -45,9 +45,9 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6a — Sign-up and admins
 
-- [ ] 27. Sign-up, admins and PIN reset in the database
-- [ ] 28. Sign-up, waiting, Forgot PIN and Admin screens
-- [ ] 29. Clean start and deploy
+- [x] 27. Sign-up, admins and PIN reset in the database — migration `20261112100000_signup_admin.sql`: `join_requests`, `pin_reset_requests`, `players.is_admin/approved_*`, case-insensitive names, request/approve/reject, admin roles with a last-admin guard, removal refused while in an open match, PIN reset bound to the asking session or a 6-digit code (5 wrong codes cancel), `private.bootstrap_admin`; pushes to admins (`join_request`, `pin_reset_request`). pgTAP `signup_admin.test.sql` (63: AUTH-11..22, ANON-09). ci #77 green.
+- [x] 28. Sign-up, waiting, Forgot PIN and Admin screens — I'm new (name + PIN twice), Waiting for approval, Not approved, Forgot PIN with code, Admin screen (requests, make/remove admin, remove/bring back), admins' Home card; `claim_player` lost the first-claim branch and `list_players` dropped `claimed` (AUTH-02 rewritten). Vitest SignIn (15), e2e signup.spec (AUTH-23..25), axe on I'm new and /admin. Also fixed SETUP_LOG.md formatting, which had failed CI since task-25. ci #77 green.
+- [ ] 29. Clean start and deploy — `private.clear_all_data()` + `supabase/clear_all_data.sql`, `supabase/queries/bootstrap_admin.sql`, TM-05 in `clear_all.test.sql` (9). ci #77 green; main fast-forwarded for deploy. Waiting on HUMAN: wipe, then join as Arpit and bootstrap.
 
 ## Phase 7 — Ship
 
@@ -73,4 +73,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - Phase 5 done 2026-11-02 (ci #53 green); `main` fast-forwarded — first deploy of send-push. Next: Phase 6, Task 21.
 - Task 25 done 2026-11-03. Next: Task 23 (HUMAN, mobile QA on https://office-cricket-league-ten.vercel.app), then Task 24, then 26. Every push to `main` now redeploys Vercel as well as Supabase.
 - Sign-up and admins approved 2026-11-03 (design docs/superpowers/specs/2026-11-03-signup-admin-design.md). Next: Task 27, then 28, 29 (mid-phase deploy approved), then 23, 24, 26. Demo league retired.
+- Tasks 27–28 done, 29 deployed 2026-11-03 (ci #77). Next: Jerry runs the wipe and bootstrap (Task 29 HUMAN), then Task 23 phone QA on the live URL, 24, 26.
 - After Phase 3 (Jerry, 2026-11-02): a match score needs 4 raters, not 3 (migration `20261104100000_rating_min_raters.sql`, oracle MIN_MATCH_RATERS; Season 0 priors still need 3). Closes the gap where a newcomer's one-match rating was the mean of 3 scores. Simulations unchanged (accuracy 0.99); 0.14% of match scores dropped in a normal season, 18% in the low-turnout one (SIM-11 still passes). ci #38 and sim #4 green on dev. Not deployed yet: production still uses 3 until `main` moves (end of Phase 4, or sooner if Jerry approves).
