@@ -5,7 +5,7 @@ import styles from './AppLayout.module.css'
 
 export type RouteHandle = { hideNav?: boolean }
 
-// One centred column (max 480px). Focused flows (sign in, Season 0, Rate, Captains) set
+// One centred column (max 480px). Focused flows (sign in, Season 0, Rate) set
 // `handle.hideNav` on their route so the bottom nav stays out of the way.
 // Also the sign-in gate: no claimed player → Sign in; signed in → never Sign in.
 export function AppLayout() {

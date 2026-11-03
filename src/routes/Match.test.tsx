@@ -6,6 +6,7 @@ import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { meQuery, playersQuery, type Me } from '../auth/session.ts'
 import { api, type Match, type Participant } from '../lib/api.ts'
+import { enablePush, markAlertsOffered, shouldOfferAlerts } from '../lib/push.ts'
 import { routes } from '../routes.tsx'
 import MatchScreen from './Match.tsx'
 import Propose from './Propose.tsx'
@@ -37,6 +38,12 @@ vi.mock('../lib/api.ts', () => ({
     listPlayers: vi.fn(),
     ensureSession: vi.fn(),
   },
+}))
+
+vi.mock('../lib/push.ts', () => ({
+  shouldOfferAlerts: vi.fn(() => false),
+  markAlertsOffered: vi.fn(),
+  enablePush: vi.fn(),
 }))
 
 const NAMES = [
@@ -193,6 +200,36 @@ describe('Match screen: who’s in', () => {
     expect(api.joinMatch).toHaveBeenCalledWith('m1')
     await user.click(screen.getByRole('button', { name: 'Can’t make it' }))
     expect(api.leaveMatch).toHaveBeenCalledWith('m1')
+  })
+
+  it('UX-06 the first join offers match alerts once; Turn on subscribes', async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true
+    }
+    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+      this.open = false
+      this.dispatchEvent(new Event('close'))
+    }
+    vi.mocked(shouldOfferAlerts).mockReturnValue(true)
+    vi.mocked(enablePush).mockResolvedValue(true)
+    vi.mocked(api.getMatch).mockResolvedValue({ match: MATCH, participants: [player('Karan')] })
+    const user = renderAt('/matches/m1')
+    await user.click(await screen.findByRole('button', { name: 'I’m in' }))
+    const sheet = await screen.findByRole('dialog', { name: 'Get a nudge when teams are out?' })
+    expect(markAlertsOffered).toHaveBeenCalled()
+    await user.click(within(sheet).getByRole('button', { name: 'Turn on' }))
+    expect(enablePush).toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('UX-06 once offered, joining asks nothing', async () => {
+    vi.mocked(shouldOfferAlerts).mockReturnValue(false)
+    vi.mocked(api.getMatch).mockResolvedValue({ match: MATCH, participants: [player('Karan')] })
+    const user = renderAt('/matches/m1')
+    await user.click(await screen.findByRole('button', { name: 'I’m in' }))
+    expect(api.joinMatch).toHaveBeenCalled()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('RATE-16 a pending player’s I’m in goes to Rate first', async () => {

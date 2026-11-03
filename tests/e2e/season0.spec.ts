@@ -8,11 +8,7 @@ import { expectHome, signIn, sql } from './helpers.ts'
 // Season 0 is open whatever date CI runs on.
 test.describe.configure({ mode: 'serial' })
 
-const SKILLS = [
-  { noun: 'batting', next: 'Next: bowling ›' },
-  { noun: 'bowling', next: 'Next: fielding ›' },
-  { noun: 'fielding', next: 'Done' },
-]
+const SKILLS = ['batting', 'bowling', 'fielding']
 const WORDS = ['1–3 Learning', '4–6 Solid', '7–8 Strong', '9–10 Star', 'Not sure']
 
 test.beforeAll(async () => {
@@ -26,9 +22,10 @@ test.beforeAll(async () => {
   )
 })
 
-// With the 12 fixture players that is 11 others: 33 taps plus 3 Next. Other specs may add players
-// (auth.spec adds Newbie), so the count comes from the database: one tap per player per skill.
-test('S0-08 one tap per player per skill plus 3 Next, and reload keeps the answers', async ({
+// One card per teammate with all three skills: with the 12 fixture players that is 11 cards, 33
+// taps plus 11 Next. Other specs may add players (auth.spec adds Newbie), so the count comes from
+// the database.
+test('S0-08 one card per teammate, three taps and Next each, and reload keeps the answers', async ({
   page,
 }) => {
   const { rows: roster } = await sql(
@@ -40,39 +37,38 @@ test('S0-08 one tap per player per skill plus 3 Next, and reload keeps the answe
   await signIn(page, 'Kabir')
   await expectHome(page, 'Kabir')
   await page.goto('/season0')
+  await expect(page.getByRole('heading', { level: 1, name: 'Season 0' })).toBeVisible()
 
   let taps = 0
-  for (const [s, skill] of SKILLS.entries()) {
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-      `Rate everyone’s ${skill.noun}`,
-    )
-    const next = page.getByRole('button', { name: skill.next })
-    const rows = page
-      .getByRole('listitem')
-      .filter({ has: page.getByRole('button', { name: /Not sure$/ }) })
-    await expect(rows).toHaveCount(others)
-
-    for (let i = 0; i < others; i++) {
+  for (let i = 0; i < others; i++) {
+    const card = page.getByRole('heading', { level: 2 })
+    await expect(page.getByText(`${i} of ${others} rated`)).toBeVisible()
+    const name = (await card.textContent())!.trim()
+    const next = page.getByRole('button', { name: i === others - 1 ? 'Finish' : 'Next ›' })
+    for (const [s, skill] of SKILLS.entries()) {
       await expect(next).toBeDisabled()
-      const name = (await rows.nth(i).locator('span').first().textContent())!.trim()
       const word = WORDS[(i + s) % WORDS.length]
-      await page.getByRole('button', { name: `${name} ${skill.noun} ${word}`, exact: true }).click()
+      await page.getByRole('button', { name: `${name} ${skill} ${word}`, exact: true }).click()
       taps++
     }
-    await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
+    await expect(next).toBeEnabled()
 
-    if (s === 0) {
-      // S0-08: reload keeps every answer. Next unlocks only once every save has gone through.
-      await expect(next).toBeEnabled()
+    if (i === 0) {
+      // S0-08: reload keeps the card and every answer on it.
       await page.reload()
-      await expect(page.getByText(`${others} of ${others} rated`)).toBeVisible()
-      await expect(page.getByRole('button', { name: /batting/, pressed: true })).toHaveCount(others)
+      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible()
+      await expect(page.getByText(`1 of ${others} rated`)).toBeVisible()
+      await expect(
+        page.getByRole('button', { name: new RegExp(`^${name} `), pressed: true }),
+      ).toHaveCount(3)
     }
     await next.click()
     taps++
   }
 
-  expect(taps).toBe(3 * others + 3)
+  expect(taps).toBe(4 * others)
+  await expect(page.getByText('All rated')).toBeVisible()
+  await page.getByRole('button', { name: 'Back to Home' }).click()
   await expectHome(page, 'Kabir')
   const saved = await sql(
     `select skill::text, count(*)::int as n, count(tier)::int as tiers

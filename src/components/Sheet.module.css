@@ -147,3 +147,15 @@ button:disabled {
   font-size: 15px;
   line-height: 1.45;
 }
+
+.later {
+  flex: 1;
+  min-height: var(--tap-target);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}

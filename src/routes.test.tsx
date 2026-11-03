@@ -58,6 +58,12 @@ describe('app shell', () => {
     expect(html).not.toContain(NAV)
   })
 
+  it('UX-07 the bottom bar is Home, Rankings, Me', () => {
+    const nav = render('/').split(NAV)[1]
+    const links = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+    expect(links).toEqual(['/', '/rankings', '/me'])
+  })
+
   it('marks only the current tab active', () => {
     const html = render('/rankings')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)

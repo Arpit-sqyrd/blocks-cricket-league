@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { playersQuery, useMe } from '../auth/session.ts'
+import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { Avatar } from '../components/Avatar.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
 import { api, type CaptainPair, type Match, type Participant } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
+import { shouldOfferAlerts } from '../lib/push.ts'
 import { clock, isOpen, playersIn, playersOut, statusLine, undoLeft } from '../lib/match.ts'
 import styles from './Match.module.css'
 
@@ -85,6 +87,11 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const [confirm, setConfirm] = useState<'start' | 'over' | 'cancel' | null>(null)
   const [picking, setPicking] = useState<string[] | null>(null)
+  // UX-06: right after a first join (here, or from Home or Rate), offer match alerts once.
+  const location = useLocation()
+  const [offerAlerts, setOfferAlerts] = useState(
+    () => !!(location.state as { joined?: boolean } | null)?.joined && shouldOfferAlerts(),
+  )
 
   const refresh = () =>
     Promise.all(
@@ -100,7 +107,8 @@ function MatchView({ matchId }: { matchId: string }) {
         navigate(`/rate?join=${matchId}`)
         return
       }
-      return api.joinMatch(matchId)
+      await api.joinMatch(matchId)
+      if (shouldOfferAlerts()) setOfferAlerts(true)
     },
     onSettled: refresh,
   })
@@ -579,6 +587,7 @@ function MatchView({ matchId }: { matchId: string }) {
           )}
         </div>
       )}
+      <AlertsPrompt open={offerAlerts} onClose={() => setOfferAlerts(false)} />
     </section>
   )
 }

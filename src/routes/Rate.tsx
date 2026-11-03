@@ -58,7 +58,7 @@ export default function Rate() {
     mutationFn: () => api.joinMatch(joinId!),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['matches'] })
-      navigate(`/matches/${joinId}`)
+      navigate(`/matches/${joinId}`, { state: { joined: true } })
     },
   })
   const submit = useMutation({
@@ -81,7 +81,7 @@ export default function Rate() {
   async function finishQueue() {
     // This game is done: refresh everything that depends on the pending rule.
     await Promise.all(
-      [['pending'], ['leaderboard'], ['profile'], ['matches'], ['matchup']].map((queryKey) =>
+      [['pending'], ['leaderboard'], ['profile'], ['matches'], ['captains']].map((queryKey) =>
         queryClient.invalidateQueries({ queryKey }),
       ),
     )

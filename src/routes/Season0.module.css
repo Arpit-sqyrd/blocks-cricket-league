@@ -1,4 +1,4 @@
-/* Season 0, after design-reference/Season0.dc.html. */
+/* Season 0, one teammate per card (docs/PLAN.md → Screens → Season 0, "Visual system"). */
 .screen {
   padding: 14px var(--gutter) 0;
   display: flex;
@@ -14,7 +14,7 @@
   margin: 0 -8px;
 }
 
-.back {
+.home {
   display: flex;
   align-items: center;
   min-height: var(--tap-target);
@@ -33,21 +33,18 @@
   padding-right: 8px;
 }
 
-.bars {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.bar,
-.barOn {
-  height: 4px;
-  border-radius: 2px;
+.bar {
+  height: 6px;
+  border-radius: 3px;
   background: var(--color-border);
+  overflow: hidden;
 }
 
-.barOn {
+.bar span {
+  display: block;
+  height: 100%;
   background: var(--color-gold);
+  transition: width 0.3s ease;
 }
 
 .header {
@@ -86,24 +83,45 @@
   background: var(--color-panel);
 }
 
-.rows {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.card {
   display: flex;
   flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 20px;
+  border: var(--card-border);
+  background: linear-gradient(170deg, var(--color-panel-elevated), var(--color-panel));
+  box-shadow: var(--card-shadow);
+  animation: slide-in 0.25s ease-out;
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
   gap: 12px;
 }
 
-.row {
+.name {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.skill {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.rowHead {
+.skillHead {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -111,17 +129,12 @@
   min-height: 24px;
 }
 
-.name {
-  font-size: 15px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.picked {
+.skillTitle {
   font-family: var(--font-heading);
   font-size: 13px;
   font-weight: 700;
-  color: var(--color-gold);
+  letter-spacing: 0.06em;
+  color: var(--color-gold-light);
 }
 
 .failed {
@@ -173,7 +186,7 @@
   color: var(--color-ground);
 }
 
-/* Progress and Next stay in reach while the list scrolls. */
+/* Back and Next stay in reach. */
 .footer {
   position: sticky;
   bottom: 0;
@@ -181,15 +194,26 @@
   padding: 12px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
   background: var(--color-ground);
   border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: auto 1fr;
   gap: 8px;
 }
 
-.progress {
-  text-align: center;
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+.back {
+  min-height: 52px;
+  padding: 0 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.back:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 
 .next {
@@ -208,6 +232,32 @@
   background: var(--color-panel-raised);
   color: rgba(255, 255, 255, 0.62);
   cursor: not-allowed;
+}
+
+.allDone {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-bottom: var(--gutter);
+}
+
+.pop {
+  margin: 8px 0 0;
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--color-gold);
+  animation: pop 0.45s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
 }
 
 .status {
@@ -230,4 +280,15 @@
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .pop {
+    animation: none;
+  }
+
+  .bar span {
+    transition: none;
+  }
 }

@@ -58,3 +58,26 @@ export async function disablePush(): Promise<void> {
     await sub.unsubscribe()
   }
 }
+
+const OFFERED_KEY = 'ocl.alerts-offered'
+
+/** UX-06: alerts are offered once per device, right after a player's first join. */
+export function shouldOfferAlerts(): boolean {
+  try {
+    return (
+      pushSupported() &&
+      Notification.permission === 'default' &&
+      localStorage.getItem(OFFERED_KEY) === null
+    )
+  } catch {
+    return false
+  }
+}
+
+export function markAlertsOffered() {
+  try {
+    localStorage.setItem(OFFERED_KEY, '1')
+  } catch {
+    // Private mode: the worst case is being asked again.
+  }
+}

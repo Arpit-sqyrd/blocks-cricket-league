@@ -85,7 +85,7 @@ export default function Home() {
         return
       }
       await api.joinMatch(matchId)
-      navigate(`/matches/${matchId}`)
+      navigate(`/matches/${matchId}`, { state: { joined: true } })
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
   })
