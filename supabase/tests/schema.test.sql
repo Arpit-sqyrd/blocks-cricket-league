@@ -10,7 +10,8 @@ select tables_are(
     'players', 'player_sessions', 'pin_attempts', 'app_config',
     'matches', 'match_participants', 'matchup_options', 'matchup_votes', 'trades',
     'match_ratings', 'rating_progress', 'season0_ratings', 'skill_ratings',
-    'match_skill_scores', 'leaderboard_snapshots', 'push_subscriptions', 'notification_outbox'
+    'match_skill_scores', 'leaderboard_snapshots', 'push_subscriptions', 'notification_outbox',
+    'join_requests', 'pin_reset_requests'
   ],
   'T5 schema: every table from the data model exists'
 );

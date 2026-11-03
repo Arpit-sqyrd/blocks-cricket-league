@@ -80,7 +80,7 @@ admin_set_active(player_id, on bool) → void    # off = removed: hidden everywh
 
 New outbox kinds, sent to every active admin:
 - `join_request`: "Rahul wants to join".
-- `pin_reset_request`: "Sachin asked to reset his PIN".
+- `pin_reset_request`: "Sachin asked for a PIN reset".
 
 Both deep-link to the Admin screen. The newcomer or requester isn't a player yet and can't receive pushes. They see the outcome when they next open the app (`get_my_access`), and the waiting screen also refetches whenever it regains focus.
 

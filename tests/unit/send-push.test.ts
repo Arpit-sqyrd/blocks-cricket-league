@@ -29,6 +29,17 @@ describe('send-push messages', () => {
     expect(messageFor('rating_closing', {}).url).toBe('/rate')
   })
 
+  it('AUTH-11 admins hear about join and PIN reset requests, deep-linked to Admin', () => {
+    expect(messageFor('join_request', { display_name: 'Rahul' })).toMatchObject({
+      title: 'Rahul wants to join',
+      url: '/admin',
+    })
+    expect(messageFor('pin_reset_request', { display_name: 'Sachin' })).toMatchObject({
+      title: 'Sachin asked for a PIN reset',
+      url: '/admin',
+    })
+  })
+
   it('every kind the database sends has its own wording', () => {
     for (const kind of [
       'match_proposed',

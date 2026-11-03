@@ -77,6 +77,18 @@ export function messageFor(kind: string, p: Payload): Message {
         body: 'Season 0 is done. See where you stand.',
         url: '/rankings',
       }
+    case 'join_request':
+      return {
+        title: `${String(p.display_name ?? 'Someone')} wants to join`,
+        body: 'Approve or reject them in Admin.',
+        url: '/admin',
+      }
+    case 'pin_reset_request':
+      return {
+        title: `${String(p.display_name ?? 'A player')} asked for a PIN reset`,
+        body: 'Check with them that it’s really them, then approve it in Admin.',
+        url: '/admin',
+      }
     default:
       return { title: 'Office Cricket League', body: 'Something changed. Tap to see.', url: '/' }
   }
