@@ -120,7 +120,8 @@ test.describe('UX-02 keyboard only', () => {
     }
   })
 
-  test('UX-02 a captain proposes a trade with the keyboard', async ({ page }) => {
+  // Trades are gone (Task 30); Task 31 replaces this with making teams by keyboard.
+  test.fixme('UX-02 a captain proposes a trade with the keyboard', async ({ page }) => {
     const { rows } = await sql(`
       insert into public.matches (proposed_by, starts_at, venue, status, captain_a, captain_b)
       select d.id, now() + interval '3 hours', 'E2E box arena', 'teams_set', d.id, k.id

@@ -28,31 +28,11 @@ export function messageFor(kind: string, p: Payload): Message {
         body: `${when(p.starts_at)} · ${String(p.venue ?? '')}. Tap I’m in to join.`,
         url: `/matches/${match}`,
       }
-    case 'more_needed': {
-      const n = Number(p.needed ?? 1)
+    case 'teams_made':
       return {
-        title: `${n} more needed`,
-        body: `${when(p.starts_at)}. Can you make it?`,
+        title: 'Teams are out',
+        body: `${when(p.starts_at)}. See your side.`,
         url: `/matches/${match}`,
-      }
-    }
-    case 'vote_open':
-      return {
-        title: 'Captain vote is open',
-        body: `${when(p.starts_at)} is on. Pick the captains.`,
-        url: `/matches/${match}/captains`,
-      }
-    case 'captain':
-      return {
-        title: 'You’re a captain',
-        body: `${when(p.starts_at)}. See your team and trade if you like.`,
-        url: `/teams?match=${match}`,
-      }
-    case 'trade_proposed':
-      return {
-        title: 'Trade offer',
-        body: 'The other captain has offered a trade. Tap to review it.',
-        url: `/teams?match=${match}`,
       }
     case 'rate_now': {
       const games = Number(p.games ?? 1)

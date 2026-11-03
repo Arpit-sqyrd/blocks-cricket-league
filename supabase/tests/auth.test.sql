@@ -59,12 +59,12 @@ select is(
   public.my_player_id(), '00000000-0000-0000-0000-0000000007a1'::uuid,
   'AUTH-03 the session now maps to that player'
 );
-select is(
-  (public.get_public_config() ->> 'test_mode')::boolean, true,
-  'TM-01 get_public_config exposes test_mode'
+select ok(
+  not (public.get_public_config() ? 'test_mode'),
+  'T30 get_public_config no longer exposes test_mode (Switch player is gone)'
 );
 select is(
-  (public.get_public_config() ->> 'min_players')::integer, 10, 'T7 get_public_config min_players'
+  (public.get_public_config() ->> 'min_players')::integer, 6, 'T30 get_public_config min_players is 6'
 );
 select isnt(
   public.get_public_config() ->> 'season0_reveal_at', null, 'T7 get_public_config reveal time'

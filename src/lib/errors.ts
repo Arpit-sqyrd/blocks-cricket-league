@@ -16,6 +16,8 @@ const MESSAGES: Record<string, string> = {
   NOT_ENOUGH_PLAYERS: 'Not enough players yet.',
   START_IN_PAST: 'Pick a time in the future.',
   NOT_A_PARTICIPANT: 'Only players in this match can do that.',
+  NOT_MATCH_DAY: 'That can only be done on the day of the match.',
+  UNDO_EXPIRED: 'It’s been more than 5 minutes, so the start can’t be undone.',
   OWN_PAIR: 'You can’t vote for a pair you’re in.',
   MATCHUP_FULL: 'There are already 6 matchups to choose from.',
   MATCHUP_EXISTS: 'That matchup is already on the list.',

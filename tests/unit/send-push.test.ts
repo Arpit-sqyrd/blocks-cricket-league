@@ -14,12 +14,12 @@ const sub = (id: string): Subscription => ({
 })
 
 describe('send-push messages', () => {
-  it('PWA-04 the quorum push says the captain vote is open and opens the vote', () => {
-    const m = messageFor('vote_open', { match_id: 'm1', starts_at: '2026-11-14T01:30:00Z' })
+  it('PWA-04 TEAM-10 the teams-out push opens the Match screen', () => {
+    const m = messageFor('teams_made', { match_id: 'm1', starts_at: '2026-11-14T01:30:00Z' })
     expect(m).toEqual({
-      title: 'Captain vote is open',
-      body: 'Sat, 14 Nov · 7:00 AM is on. Pick the captains.',
-      url: '/matches/m1/captains',
+      title: 'Teams are out',
+      body: 'Sat, 14 Nov · 7:00 AM. See your side.',
+      url: '/matches/m1',
     })
   })
 
@@ -43,13 +43,12 @@ describe('send-push messages', () => {
   it('every kind the database sends has its own wording', () => {
     for (const kind of [
       'match_proposed',
-      'more_needed',
-      'vote_open',
-      'captain',
-      'trade_proposed',
+      'teams_made',
       'rate_now',
       'rating_closing',
       'season0_reveal',
+      'join_request',
+      'pin_reset_request',
     ]) {
       expect(messageFor(kind, { match_id: 'm1' }).title).not.toBe('Office Cricket League')
     }

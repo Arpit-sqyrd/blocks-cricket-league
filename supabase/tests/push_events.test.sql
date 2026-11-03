@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(13);
+select plan(10);
 
 insert into auth.users (id, aud, role)
 select md5(display_name)::uuid, 'authenticated', 'authenticated' from public.players
@@ -44,49 +44,23 @@ set local role authenticated;
 do $$
 declare n text;
 begin
-  foreach n in array array['Karan', 'Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Rohan'] loop
+  foreach n in array array['Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Rohan', 'Meera', 'Vikram', 'Arjun'] loop
     perform pg_temp.act_as(n);
     perform public.join_match((select id from m));
   end loop;
 end $$;
 reset role;
-select is((select count(distinct created_at) from public.notification_outbox
-            where kind = 'more_needed' and payload ->> 'match_id' = (select id from m)::text), 1::bigint,
-  'PWA-05 at 7 in, one "3 more needed" batch');
-select is((select (payload ->> 'needed')::int from public.notification_outbox
-            where kind = 'more_needed' and payload ->> 'match_id' = (select id from m)::text limit 1), 3,
-  'PWA-05 it says how many are needed');
-select ok(not exists (select 1 from public.notification_outbox o
-                       join public.match_participants mp on mp.match_id = (select id from m) and mp.player_id = o.player_id
-                      where o.kind = 'more_needed'),
-  'PWA-05 only players who haven''t answered are asked');
-set local role authenticated;
-do $$
-declare n text;
-begin
-  foreach n in array array['Meera', 'Vikram'] loop
-    perform pg_temp.act_as(n);
-    perform public.join_match((select id from m));
-  end loop;
-end $$;
-reset role;
-select is((select count(*) from public.notification_outbox
-            where kind = 'more_needed' and payload ->> 'match_id' = (select id from m)::text
-              and player_id = pg_temp.pid('Kabir')), 1::bigint,
-  'PWA-05 players 8 and 9 within the hour send nothing more');
+select is(pg_temp.sent('more_needed', (select id from m)) + pg_temp.sent('vote_open', (select id from m)), 0::bigint,
+  'T30 joining sends no "N more needed" or captain vote pushes any more');
 
+update public.matches set starts_at = now() where id = (select id from m);
 set local role authenticated;
-select pg_temp.act_as('Arjun');
-select public.join_match((select id from m));
+select pg_temp.act_as('Rohan');
+select public.make_teams((select id from m));
 reset role;
-select is(pg_temp.sent('vote_open', (select id from m)), 10::bigint,
-  'PWA-04 the 10th join tells all 10 participants the captain vote is open');
-select private.close_matchup_vote((select id from m), true);
-select is((select array_agg(player_id order by player_id) from public.notification_outbox
-            where kind = 'captain' and payload ->> 'match_id' = (select id from m)::text),
-  (select array_agg(c order by c) from public.matches, unnest(array[captain_a, captain_b]) c
-    where id = (select id from m)),
-  'Task 20 both captains are told when the vote closes');
+select is(pg_temp.sent('teams_made', (select id from m)), 10::bigint,
+  'TEAM-10 making teams tells all 10 participants the teams are out');
+select is(pg_temp.sent('captain', null), 0::bigint, 'T30 no captain push any more');
 select is((select count(*) from public.notification_outbox where sent_at is not null), 0::bigint,
   'Task 20 with no Vault secret the trigger leaves rows unsent');
 

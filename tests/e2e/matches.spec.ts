@@ -4,7 +4,8 @@ import { expectHome, signIn, sql } from './helpers.ts'
 // Match requests (Task 13): propose from the form, join, reach the quorum through the real
 // join_match from a second player's browser, then drop back below it.
 
-test('MR-01/03/05/08/10 CAP-01/07/08 propose, join, quorum, captain vote, dropping below 10', async ({
+// The quorum and captain vote are gone (Task 30); Task 31 rewrites this for the Match screen.
+test.fixme('MR-01/03/05/08/10 propose, join, quorum, captain vote, dropping below 10', async ({
   browser,
 }) => {
   const sachin = await browser.newPage()
