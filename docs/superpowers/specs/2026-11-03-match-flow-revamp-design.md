@@ -1,6 +1,6 @@
 # Simpler match flow, cleanup and visual refresh — design
 
-Status: proposed (2026-11-03). Once Jerry approves, it becomes edits to `docs/PLAN.md` (Phase 6b: new tasks, game rules, data model and API lines, screens) and `docs/TEST_CASES.md`. `PLAN.md` stays the source of truth.
+Status: approved by Jerry (2026-11-03). Next, it becomes edits to `docs/PLAN.md` (Phase 6b: new tasks, game rules, data model and API lines, screens) and `docs/TEST_CASES.md`. `PLAN.md` stays the source of truth.
 
 ## Why
 
