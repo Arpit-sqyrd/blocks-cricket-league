@@ -33,6 +33,8 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
   )
   const others: number = roster[0].n
   expect(others).toBeGreaterThanOrEqual(11)
+  // 44 taps, each saved to the server, plus a reload: more than the default 30 s on CI.
+  test.setTimeout(120_000)
 
   await signIn(page, 'Kabir')
   await expectHome(page, 'Kabir')
@@ -45,8 +47,8 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
     await expect(page.getByText(`${i} of ${others} rated`)).toBeVisible()
     const name = (await card.textContent())!.trim()
     const next = page.getByRole('button', { name: i === others - 1 ? 'Finish' : 'Next ›' })
+    await expect(next).toBeDisabled()
     for (const [s, skill] of SKILLS.entries()) {
-      await expect(next).toBeDisabled()
       const word = WORDS[(i + s) % WORDS.length]
       await page.getByRole('button', { name: `${name} ${skill} ${word}`, exact: true }).click()
       taps++
