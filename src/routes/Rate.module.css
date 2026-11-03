@@ -35,7 +35,7 @@
 }
 
 .progress {
-  height: 4px;
+  height: 6px;
   border-radius: 2px;
   background: var(--color-border);
   overflow: hidden;
@@ -43,7 +43,7 @@
 
 .progress span {
   display: block;
-  height: 4px;
+  height: 6px;
   background: var(--color-gold);
 }
 
@@ -277,4 +277,29 @@
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.pop {
+  margin: 8px 0 0;
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--color-gold);
+  animation: pop 0.45s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop {
+    animation: none;
+  }
 }

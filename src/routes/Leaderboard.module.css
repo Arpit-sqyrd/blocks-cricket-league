@@ -57,23 +57,27 @@
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: 6px;
 }
 
+/* Each row is a mini player card. */
 .row {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 52px;
-  padding: 0 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  border: var(--card-border);
+  background: linear-gradient(100deg, var(--color-panel-raised), var(--color-panel));
   color: var(--color-text);
   text-decoration: none;
 }
 
 .you {
-  background: var(--color-panel-raised);
-  border-color: rgba(201, 168, 76, 0.45);
+  background: linear-gradient(100deg, var(--color-panel-elevated), var(--color-panel-raised));
+  border: 1px solid var(--color-gold);
+  box-shadow: var(--card-shadow);
 }
 
 .rank {
@@ -87,21 +91,6 @@
 
 .top {
   color: var(--color-gold);
-}
-
-.avatar {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  border-radius: 50%;
-  background: var(--color-panel-raised);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--color-gold-light);
 }
 
 .who {
@@ -137,11 +126,6 @@
   color: var(--color-ground);
 }
 
-.provisional {
-  font-size: 12px;
-  color: var(--color-secondary);
-}
-
 .matches {
   font-size: 12px;
   color: var(--color-text-muted);
@@ -168,8 +152,20 @@
   flex: none;
   text-align: right;
   font-family: var(--font-heading);
-  font-size: 17px;
+  font-size: 19px;
   font-weight: 800;
+}
+
+.gold {
+  color: var(--tier-gold);
+}
+
+.silver {
+  color: var(--tier-silver);
+}
+
+.bronze {
+  color: var(--tier-bronze);
 }
 
 .countdown {

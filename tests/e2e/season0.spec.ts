@@ -39,7 +39,7 @@ test('S0-08 one tap per player per skill plus 3 Next, and reload keeps the answe
 
   await signIn(page, 'Kabir')
   await expectHome(page, 'Kabir')
-  await page.getByRole('link', { name: /Rate 3 skills/ }).click()
+  await page.goto('/season0')
 
   let taps = 0
   for (const [s, skill] of SKILLS.entries()) {
@@ -129,7 +129,7 @@ async function signInAsSachin(page: Page) {
 test.describe('after the reveal', () => {
   test.beforeAll(loadRatingsFixture)
 
-  test('LB-01 every tab is sorted like the fixture; LB-02 Isha is provisional', async ({
+  test('LB-01 every tab is sorted like the fixture; LB-02 player cards, no jargon', async ({
     page,
   }) => {
     const { rows } = await sql(`
@@ -145,7 +145,8 @@ test.describe('after the reveal', () => {
     await signInAsSachin(page)
     await page.getByRole('link', { name: 'Rankings' }).click()
     expect(await rankedNames(page, 'Overall')).toEqual(want.Overall)
-    await expect(page.getByText('Provisional · 2 matches')).toBeVisible()
+    await expect(page.getByText(/Provisional/)).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'How ratings work' })).toBeVisible()
 
     for (const tab of ['Bat', 'Bowl', 'Field']) {
       await page.getByRole('button', { name: tab, exact: true }).click()
@@ -187,7 +188,7 @@ test.describe('after the reveal', () => {
     await expect(chart).toHaveAttribute('data-points', '5')
     await page.getByRole('button', { name: 'Bowl', exact: true }).click()
     await expect(page.getByRole('img', { name: /^Bowling over the last 5 matches/ })).toBeVisible()
-    await expect(page.getByRole('listitem').filter({ hasText: 'Rated by' })).toHaveCount(5)
+    await expect(page.getByText(/Rated by/)).toHaveCount(0)
   })
 
   test('LB-05 a player with no matches gets an empty history, not an error', async ({ page }) => {

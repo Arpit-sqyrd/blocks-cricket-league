@@ -1,44 +1,72 @@
-import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
-import { Link } from 'react-router'
-import { adminRequestsQuery, useMe } from '../auth/session.ts'
-import { AccountSheet } from '../components/AccountSheet.tsx'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link, useNavigate } from 'react-router'
+import { adminRequestsQuery, playersQuery, useMe } from '../auth/session.ts'
+import { Avatar } from '../components/Avatar.tsx'
+import { PlayerCard } from '../components/PlayerCard.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
-import { api, type Match, type Participant } from '../lib/api.ts'
-import { formatDateTime, formatScore } from '../lib/format.ts'
+import { api, type Participant } from '../lib/api.ts'
+import { errorMessage } from '../lib/errors.ts'
+import { formatDateTime } from '../lib/format.ts'
+import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
 import { playersIn, statusLine } from '../lib/match.ts'
 import styles from './Home.module.css'
 
-// Header from design-reference/Main.dc.html. Before the reveal, Season 0 is the primary action
-// (docs/PLAN.md → First 5 seconds). A pending rating comes first once the day's games are done.
-// Then your standing (with the stale banner while you're pending) and every upcoming match.
+// Home (docs/PLAN.md → Screens → Home): greeting, the admins' waiting card, one "What's next"
+// card, your player card, then upcoming matches as compact cards.
+
+function Faces({
+  participants,
+  names,
+}: {
+  participants: Participant[]
+  names: Map<string, string>
+}) {
+  const inList = playersIn(participants)
+  const shown = inList.slice(0, 5)
+  return (
+    <span className={styles.faces} aria-hidden="true">
+      {shown.map((p) => (
+        <Avatar key={p.player_id} id={p.player_id} name={names.get(p.player_id) ?? '?'} size={26} />
+      ))}
+      {inList.length > shown.length && (
+        <span className={styles.more}>+{inList.length - shown.length}</span>
+      )}
+    </span>
+  )
+}
 
 function MatchCard(props: {
-  match: Match
-  participants: Participant[]
+  item: UpcomingMatch
   meId: string
   minPlayers: number
-  next: boolean
+  names: Map<string, string>
 }) {
-  const { match, participants, meId, minPlayers, next } = props
+  const { item, meId, minPlayers, names } = props
+  const { match, participants } = item
   const inCount = playersIn(participants).length
   const mine = participants.find((p) => p.player_id === meId)
   const answer = !mine ? null : mine.left_at ? 'You can’t make it' : 'You’re in'
   return (
     <Link to={`/matches/${match.id}`} className={styles.match}>
-      {next && <span className={styles.matchLabel}>Next match</span>}
       <span className={styles.matchWhen}>{formatDateTime(match.starts_at)}</span>
       <span className={styles.matchSub}>
         {match.venue} · {inCount} in{answer ? ` · ${answer}` : ''}
       </span>
-      <span className={styles.matchStatus}>{statusLine(match.status, inCount, minPlayers)} ›</span>
+      <span className={styles.matchFoot}>
+        <Faces participants={participants} names={names} />
+        <span className={styles.matchStatus}>
+          {statusLine(match.status, inCount, minPlayers)} ›
+        </span>
+      </span>
     </Link>
   )
 }
 
 export default function Home() {
   const { data: me } = useMe()
-  const [sheetOpen, setSheetOpen] = useState(false)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const players = useQuery(playersQuery)
   const matches = useQuery({ queryKey: ['matches'], queryFn: api.listUpcomingMatches })
   const pending = useQuery({ queryKey: ['pending', null], queryFn: () => api.getPendingRating() })
   const revealAt = me?.config.season0_reveal_at ?? null
@@ -49,15 +77,113 @@ export default function Home() {
     enabled: !!me && !season0Open,
   })
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
+  // I'm in from the hero card, with the same soft rating gate as the Match screen.
+  const join = useMutation({
+    mutationFn: async (matchId: string) => {
+      if (await api.getPendingRating(matchId)) {
+        navigate(`/rate?join=${matchId}`)
+        return
+      }
+      await api.joinMatch(matchId)
+      navigate(`/matches/${matchId}`)
+    },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
+  })
   if (!me) return null
+
+  const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
-  // While you're still in a game that hasn't finished, rating can wait until after it.
-  const playingNow = (matches.data ?? []).some(
-    (m) =>
-      (m.match.status === 'teams_set' || m.match.status === 'live') &&
-      m.participants.some((p) => p.player_id === me.id && !p.left_at),
-  )
   const r = standing.data?.ratings
+  const ready = matches.isSuccess && !pending.isPending
+  const next = ready
+    ? whatsNext({ meId: me.id, pending: pending.data, matches: matches.data, season0Open })
+    : null
+  const heroId = next?.kind === 'mine' || next?.kind === 'next' ? next.item.match.id : null
+
+  let hero = null
+  if (next?.kind === 'rate') {
+    hero = (
+      <Link to="/rate" className={styles.hero}>
+        <span className={styles.heroEyebrow}>WHAT’S NEXT · RATE YOUR MATCH</span>
+        <span className={styles.heroTitle}>
+          {next.pending.games > 1
+            ? `Rate today’s ${next.pending.games} games ›`
+            : 'Rate your teammates ›'}
+        </span>
+        <span className={styles.heroSub}>
+          {next.pending.remaining} {next.pending.remaining === 1 ? 'player' : 'players'} left ·
+          unlocks the latest rankings
+        </span>
+      </Link>
+    )
+  } else if (next?.kind === 'mine') {
+    const { match, participants } = next.item
+    hero = (
+      <Link to={`/matches/${match.id}`} className={styles.hero}>
+        <span className={styles.heroEyebrow}>WHAT’S NEXT · {formatDateTime(match.starts_at)}</span>
+        <span className={styles.heroTitle}>
+          {match.status === 'live' ? 'Match on ›' : 'Teams are out ›'}
+        </span>
+        <span className={styles.heroFoot}>
+          <Faces participants={participants} names={names} />
+          <span className={styles.heroSub}>{match.venue}</span>
+        </span>
+      </Link>
+    )
+  } else if (next?.kind === 'next') {
+    const { match, participants } = next.item
+    const inCount = playersIn(participants).length
+    const amIn = participants.some((p) => p.player_id === me.id && !p.left_at)
+    hero = (
+      <div className={styles.hero}>
+        <span className={styles.heroEyebrow}>WHAT’S NEXT · NEXT MATCH</span>
+        <Link to={`/matches/${match.id}`} className={styles.heroTitleLink}>
+          {formatDateTime(match.starts_at)} ›
+        </Link>
+        <span className={styles.heroSub}>
+          {match.venue} · {inCount} in
+        </span>
+        <span className={styles.heroFoot}>
+          <Faces participants={participants} names={names} />
+          {amIn ? (
+            <span className={styles.inTag}>You’re in</span>
+          ) : (
+            <button
+              type="button"
+              className={styles.imIn}
+              disabled={join.isPending}
+              onClick={() => join.mutate(match.id)}
+            >
+              I’m in
+            </button>
+          )}
+        </span>
+        {join.error && (
+          <p className={styles.error} role="alert">
+            {errorMessage(join.error)}
+          </p>
+        )}
+      </div>
+    )
+  } else if (next?.kind === 'season0') {
+    hero = (
+      <Link to="/season0" className={styles.hero}>
+        <span className={styles.heroEyebrow}>WHAT’S NEXT · SEASON 0</span>
+        <span className={styles.heroTitle}>Rate your teammates ›</span>
+        <span className={styles.heroSub}>Rankings reveal {formatDateTime(revealAt!)}</span>
+      </Link>
+    )
+  } else if (next?.kind === 'propose') {
+    hero = (
+      <Link to="/matches/new" className={styles.hero}>
+        <span className={styles.heroEyebrow}>WHAT’S NEXT</span>
+        <span className={styles.heroTitle}>Propose a match ›</span>
+        <span className={styles.heroSub}>No match planned yet. Pick a time and venue.</span>
+      </Link>
+    )
+  }
+
+  const others = (matches.data ?? []).filter((m) => m.match.id !== heroId)
 
   return (
     <section className={styles.screen}>
@@ -66,105 +192,69 @@ export default function Home() {
           <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
           <h1 className={styles.title}>Hi, {me.name}</h1>
         </div>
-        <button
-          type="button"
-          className={styles.avatar}
-          aria-label="Account"
-          aria-haspopup="dialog"
-          onClick={() => setSheetOpen(true)}
-        >
-          {me.name.charAt(0).toUpperCase()}
-        </button>
+        <Link to="/me" className={styles.avatarLink} aria-label="Me">
+          <Avatar id={me.id} name={me.name} size={44} />
+        </Link>
       </header>
       {me.isAdmin && waiting > 0 && (
         <Link to="/admin" className={styles.stale}>
           {waiting} waiting for an admin ›
         </Link>
       )}
-      {pending.data && !playingNow && (
-        <Link to="/rate" className={styles.primary}>
-          <span className={styles.primaryEyebrow}>RATE YOUR MATCH</span>
-          <span className={styles.primaryTitle}>
-            {pending.data.games > 1
-              ? `Rate today’s ${pending.data.games} games ›`
-              : 'Rate your teammates ›'}
-          </span>
-          <span className={styles.primarySub}>
-            {pending.data.remaining} {pending.data.remaining === 1 ? 'player' : 'players'} left ·
-            unlocks the latest rankings
-          </span>
-        </Link>
+
+      {hero ?? (!matches.isError && <Skeleton height={120} />)}
+      {matches.isError && (
+        <div className={styles.retryCard}>
+          <p className={styles.note}>Couldn't load the matches.</p>
+          <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
+            Try again
+          </button>
+        </div>
       )}
-      {season0Open && (
-        <Link to="/season0" className={styles.primary}>
-          <span className={styles.primaryEyebrow}>SEASON 0</span>
-          <span className={styles.primaryTitle}>Rate 3 skills ›</span>
-          <span className={styles.primarySub}>Rankings reveal {formatDateTime(revealAt)}</span>
-        </Link>
+
+      {season0Open ? (
+        <div className={styles.reveal}>
+          <span className={styles.matchLabel}>Your player card</span>
+          <span className={styles.heroSub}>Rankings reveal on {formatDateTime(revealAt!)}</span>
+        </div>
+      ) : (
+        <>
+          {standing.data?.stale && (
+            <Link to="/rate" className={styles.stale}>
+              Rate your last match to see the latest rankings ›
+            </Link>
+          )}
+          {standing.isPending && <Skeleton height={180} />}
+          {standing.data && (
+            <Link to="/me" className={styles.cardLink} aria-label={`Your player card: ${me.name}`}>
+              <PlayerCard id={me.id} name={me.name} ratings={r ?? null} />
+            </Link>
+          )}
+        </>
       )}
-      {!season0Open && standing.data?.stale && (
-        <Link to="/rate" className={styles.stale}>
-          Rate your last match to see the latest rankings ›
-        </Link>
-      )}
-      {!season0Open && standing.isPending && <Skeleton height={88} />}
-      {!season0Open && r && (
-        <Link to="/me" className={styles.standing}>
-          <span className={styles.matchLabel}>Your standing</span>
-          <span className={styles.standingRow}>
-            <span className={styles.standingRank}>{r.rank != null ? `#${r.rank}` : '—'}</span>
-            {r.movement ? (
-              <span className={r.movement > 0 ? styles.up : styles.down}>
-                {r.movement > 0 ? '▲' : '▼'}
-                {Math.abs(r.movement)}
-              </span>
-            ) : null}
-            <span className={styles.standingSkills}>
-              Bat {formatScore(r.bat)} · Bowl {formatScore(r.bowl)} · Field {formatScore(r.field)}
-            </span>
-          </span>
-        </Link>
-      )}
+
       <section className={styles.matches} aria-label="Upcoming matches">
         {matches.isPending && (
-          <>
-            <span className={styles.srOnly} role="status">
-              Loading matches…
-            </span>
-            <Skeleton height={112} />
-            <Skeleton height={112} />
-          </>
+          <span className={styles.srOnly} role="status">
+            Loading matches…
+          </span>
         )}
-        {matches.isError && (
-          <div className={styles.retryCard}>
-            <p className={styles.note}>Couldn't load the matches.</p>
-            <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
-              Try again
-            </button>
-          </div>
-        )}
-        {matches.isSuccess && matches.data.length === 0 && (
-          <Link to="/matches/new" className={styles.empty}>
-            No match planned. Propose one ›
-          </Link>
-        )}
-        {matches.data?.map(({ match, participants }, i) => (
+        {others.length > 0 && <h2 className={styles.h2}>Upcoming</h2>}
+        {others.map((item) => (
           <MatchCard
-            key={match.id}
-            match={match}
-            participants={participants}
+            key={item.match.id}
+            item={item}
             meId={me.id}
             minPlayers={me.config.min_players}
-            next={i === 0}
+            names={names}
           />
         ))}
-        {matches.isSuccess && matches.data.length > 0 && (
+        {next && next.kind !== 'propose' && (
           <Link to="/matches/new" className={styles.propose}>
-            Propose another match ›
+            Propose a match ›
           </Link>
         )}
       </section>
-      <AccountSheet me={me} open={sheetOpen} onClose={() => setSheetOpen(false)} />
     </section>
   )
 }

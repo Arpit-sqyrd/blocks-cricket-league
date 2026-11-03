@@ -58,7 +58,7 @@ const ME: Me = {
   id: id('Sachin'),
   name: 'Sachin',
   isAdmin: false,
-  config: { season0_reveal_at: null, min_players: 6, test_mode: false },
+  config: { season0_reveal_at: null, min_players: 6 },
 }
 
 const MATCH: Match = {

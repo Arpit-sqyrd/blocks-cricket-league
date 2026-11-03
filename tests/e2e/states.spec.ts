@@ -16,7 +16,7 @@ async function fakeEmpty(page: Page, revealAt: string) {
     body: JSON.stringify(body),
   })
   await page.route('**/rest/v1/rpc/get_public_config', (r) =>
-    r.fulfill(json({ season0_reveal_at: revealAt, min_players: 10, test_mode: true })),
+    r.fulfill(json({ season0_reveal_at: revealAt, min_players: 10 })),
   )
   await page.route('**/rest/v1/rpc/get_leaderboard', (r) =>
     r.fulfill(json({ stale: false, rows: [] })),
@@ -51,9 +51,8 @@ async function shot(page: Page, name: string) {
 test('Task 21 empty data: each screen says so instead of breaking', async ({ page }) => {
   await fakeEmpty(page, PAST)
   const cases: [string, string | RegExp][] = [
-    ['/', 'No match planned. Propose one ›'],
+    ['/', 'No match planned yet. Pick a time and venue.'],
     ['/rankings', 'No one is ranked here yet.'],
-    ['/teams', 'No teams yet. They’re split when a captain vote closes.'],
     ['/rate', 'You’re all caught up. Nobody is waiting on your ratings.'],
     ['/me', 'No matches yet.'],
   ]

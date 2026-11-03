@@ -4,6 +4,7 @@ import Admin from './routes/Admin.tsx'
 import Home from './routes/Home.tsx'
 import Leaderboard from './routes/Leaderboard.tsx'
 import Match from './routes/Match.tsx'
+import Me from './routes/Me.tsx'
 import { TeamsLink, ToMatch } from './routes/OldMatchLinks.tsx'
 import Profile from './routes/Profile.tsx'
 import Propose from './routes/Propose.tsx'
@@ -27,7 +28,7 @@ export const routes: RouteObject[] = [
       { path: 'teams', element: <TeamsLink /> },
       { path: 'rate', element: <Rate />, handle: focused },
       { path: 'rankings', element: <Leaderboard /> },
-      { path: 'me', element: <Profile /> },
+      { path: 'me', element: <Me /> },
       { path: 'players/:playerId', element: <Profile /> },
       { path: 'admin', element: <Admin /> },
       { path: '*', element: <Navigate to="/" replace /> },

@@ -73,7 +73,6 @@ export type ClaimResult = {
 export type PublicConfig = {
   season0_reveal_at: string | null
   min_players: number
-  test_mode: boolean
 }
 
 export type Skill = 'bat' | 'bowl' | 'field'
@@ -195,9 +194,6 @@ const MATCH_COLUMNS =
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
 /** Statuses shown as upcoming on Home: being organised, being played, or just over. */
 const UPCOMING: MatchStatus[] = ['proposed', 'teams_set', 'live', 'over']
-
-/** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
-export const TEST_MODE_PIN = '0000'
 
 export const api = {
   /** Start an anonymous session if this browser has none. */

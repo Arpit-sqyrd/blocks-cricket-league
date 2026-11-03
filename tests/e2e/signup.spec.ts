@@ -43,7 +43,7 @@ test('AUTH-23 I’m new end to end: request, approval, Home', async ({ page, bro
 
 test('AUTH-24 only admins reach the Admin screen', async ({ page, browser }) => {
   const admin = await adminPage(browser)
-  await admin.getByRole('button', { name: 'Account' }).click()
+  await admin.goto('/me')
   await admin.getByRole('link', { name: /Admin/ }).click()
   await expect(admin.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible()
   await expect(admin.getByRole('heading', { name: 'Waiting to join' })).toBeVisible()
@@ -51,9 +51,9 @@ test('AUTH-24 only admins reach the Admin screen', async ({ page, browser }) => 
 
   await signIn(page, 'Rohan')
   await expectHome(page, 'Rohan')
-  await page.getByRole('button', { name: 'Account' }).click()
+  await page.goto('/me')
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Admin/ })).toHaveCount(0)
-  await page.keyboard.press('Escape')
   await page.goto('/admin')
   await expectHome(page, 'Rohan')
 })

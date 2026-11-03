@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { IOS_SHEET_SEEN_KEY, shouldShowIosInstallSheet } from '../lib/install.ts'
-import styles from './AccountSheet.module.css'
+import styles from './Sheet.module.css'
 import own from './IosInstallSheet.module.css'
 
 function seenBefore() {

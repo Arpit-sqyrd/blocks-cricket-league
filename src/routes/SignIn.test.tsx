@@ -13,7 +13,6 @@ vi.mock('../lib/api.ts', async (importOriginal) => {
   const real = await importOriginal<typeof import('../lib/api.ts')>()
   return {
     RpcError: real.RpcError,
-    TEST_MODE_PIN: '0000',
     api: {
       ensureSession: vi.fn(),
       listPlayers: vi.fn(),

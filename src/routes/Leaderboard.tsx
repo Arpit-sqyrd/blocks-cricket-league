@@ -1,11 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { useMe } from '../auth/session.ts'
+import { Avatar } from '../components/Avatar.tsx'
+import { HowRatingsWork } from '../components/HowRatingsWork.tsx'
 import { api, type LeaderboardRow, type LeaderboardTab } from '../lib/api.ts'
 import { formatDateTime, formatScore, untilText } from '../lib/format.ts'
+import { tierOf } from '../lib/tier.ts'
 import styles from './Leaderboard.module.css'
 
-// Rankings (docs/PLAN.md → Screens, design-reference/Leaderboard.dc.html). Movement shows on the
+// Rankings (docs/PLAN.md → Screens → Rankings): rows as mini player cards. Movement shows on the
 // Overall tab only. Before the Season 0 reveal the list is empty and a countdown shows instead.
 
 const TABS: { tab: LeaderboardTab; label: string }[] = [
@@ -35,7 +38,7 @@ function Row({ row, you }: { row: LeaderboardRow; you: boolean }) {
   const label = [
     `${row.rank}. ${row.display_name}${you ? ' (you)' : ''}`,
     formatScore(row.score),
-    row.provisional ? `provisional, ${matches}` : matches,
+    matches,
     row.movement ? `${row.movement > 0 ? 'up' : 'down'} ${Math.abs(row.movement)}` : null,
   ]
     .filter(Boolean)
@@ -48,22 +51,18 @@ function Row({ row, you }: { row: LeaderboardRow; you: boolean }) {
         aria-label={label}
       >
         <span className={`${styles.rank} ${row.rank <= 3 ? styles.top : ''}`}>{row.rank}</span>
-        <span className={styles.avatar} aria-hidden="true">
-          {row.display_name.charAt(0).toUpperCase()}
-        </span>
+        <Avatar id={row.player_id} name={row.display_name} size={36} />
         <span className={styles.who}>
           <span className={styles.nameLine}>
             <span className={styles.name}>{row.display_name}</span>
             {you && <span className={styles.youTag}>YOU</span>}
           </span>
-          {row.provisional ? (
-            <span className={styles.provisional}>Provisional · {matches}</span>
-          ) : (
-            <span className={styles.matches}>{matches}</span>
-          )}
+          <span className={styles.matches}>{matches}</span>
         </span>
         <Movement value={row.movement} />
-        <span className={styles.score}>{formatScore(row.score)}</span>
+        <span className={`${styles.score} ${styles[tierOf(row.score) ?? 'silver']}`}>
+          {formatScore(row.score)}
+        </span>
       </Link>
     </li>
   )
@@ -86,7 +85,7 @@ export default function Leaderboard() {
     <section className={styles.screen}>
       <header className={styles.header}>
         <h1 className={styles.title}>Rankings</h1>
-        <p className={styles.sub}>Calibrated average of match ratings</p>
+        <HowRatingsWork />
       </header>
       {board.data?.stale && (
         <Link to="/rate" className={styles.stale}>

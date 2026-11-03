@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Avatar } from '../components/Avatar.tsx'
 import { api, RpcError, type MatchScores, type QueuePlayer } from '../lib/api.ts'
 import { errorMessage, isNetworkError } from '../lib/errors.ts'
 import { formatDate } from '../lib/format.ts'
@@ -136,6 +137,9 @@ export default function Rate() {
     return (
       <section className={styles.screen}>
         {top}
+        <p className={styles.pop} aria-hidden="true">
+          All rated
+        </p>
         <h1 className={styles.title}>{moreGames ? 'Game done' : 'Latest rankings unlocked'}</h1>
         <p className={styles.muted}>Thanks, that’s everyone from this game.</p>
         {fixedMatch ? (
@@ -189,9 +193,7 @@ export default function Rate() {
         current && (
           <>
             <header className={styles.player}>
-              <span className={styles.avatar} aria-hidden="true">
-                {current.display_name.charAt(0).toUpperCase()}
-              </span>
+              <Avatar id={current.player_id} name={current.display_name} size={52} />
               <span className={styles.who}>
                 <h1 className={styles.title}>{current.display_name}</h1>
                 {current.team && (

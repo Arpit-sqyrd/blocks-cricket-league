@@ -9,7 +9,7 @@ const SACHIN: Me = {
   id: 'p1',
   name: 'Sachin',
   isAdmin: false,
-  config: { season0_reveal_at: null, min_players: 10, test_mode: false },
+  config: { season0_reveal_at: null, min_players: 10 },
 }
 
 // The session is seeded into the cache, so rendering never touches Supabase.

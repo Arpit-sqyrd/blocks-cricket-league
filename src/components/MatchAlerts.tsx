@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { currentSubscription, disablePush, enablePush, pushSupported } from '../lib/push.ts'
-import styles from './AccountSheet.module.css'
+import styles from './Sheet.module.css'
 
 // Match alerts on this device (Task 20). Hidden where web push isn't available, e.g. iPhone
 // Safari before the app is added to the Home Screen (the install sheet explains that).
@@ -48,7 +48,7 @@ export function MatchAlerts() {
         Match alerts
       </h3>
       <p className={styles.hint}>
-        New matches, captain votes, trades and a reminder to rate after your last game.
+        New matches, teams out, and a reminder to rate after your last game.
       </p>
       <button
         type="button"

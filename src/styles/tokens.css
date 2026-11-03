@@ -12,6 +12,14 @@
   --color-secondary: #99e5ef;
   --color-negative: #f0997b;
 
+  /* Phase 6b visual system: an elevated card, and tier colours by overall rating */
+  --color-panel-elevated: #183a75;
+  --card-border: 1px solid rgba(226, 204, 150, 0.22);
+  --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  --tier-bronze: #d9a06b;
+  --tier-silver: #d5dde8;
+  --tier-gold: #f0cd63;
+
   /* Text and lines */
   --color-text: #ffffff;
   --color-text-muted: rgba(255, 255, 255, 0.68); /* minimum for 4.5:1 on ground */

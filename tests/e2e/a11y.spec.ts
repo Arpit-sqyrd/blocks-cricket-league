@@ -104,9 +104,9 @@ test.describe('UX-01 axe on every route', () => {
       })
     }
 
-    test('UX-01 account sheet open', async ({ page }) => {
-      await page.goto('/')
-      await page.getByRole('button', { name: 'Account' }).click()
+    test('UX-01 How ratings work sheet open', async ({ page }) => {
+      await page.goto('/rankings')
+      await page.getByRole('button', { name: 'How ratings work' }).click()
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.waitForLoadState('networkidle')
       expect(await axe(page)).toEqual([])

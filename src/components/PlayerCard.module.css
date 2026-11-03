@@ -1,0 +1,121 @@
+.card {
+  --tier: var(--color-gold-light);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 18px 16px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--tier);
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.1), transparent 60%),
+    linear-gradient(170deg, var(--color-panel-elevated), var(--color-panel));
+  box-shadow: var(--card-shadow);
+}
+
+.gold {
+  --tier: var(--tier-gold);
+}
+
+.silver {
+  --tier: var(--tier-silver);
+}
+
+.bronze {
+  --tier: var(--tier-bronze);
+}
+
+.unrated {
+  --tier: var(--color-border-strong);
+}
+
+.top {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.overall,
+.rank {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.overallValue {
+  font-size: 40px;
+  line-height: 1;
+  color: var(--tier);
+}
+
+.rank {
+  font-size: 22px;
+  color: var(--color-text);
+}
+
+.overallLabel {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  color: var(--color-text-muted);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.skills {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--color-border);
+  padding-top: 10px;
+}
+
+.skill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.skillValue {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.skillLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+}
+
+.up,
+.down {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.up {
+  color: var(--color-secondary);
+}
+
+.down {
+  color: var(--color-negative);
+}

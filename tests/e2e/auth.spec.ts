@@ -19,10 +19,13 @@ test('AUTH-04 a wrong PIN shows tries remaining', async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/)
 })
 
-test('AUTH-10 sign out returns to Sign in for good', async ({ page }) => {
+test('AUTH-10 UX-07 the Home avatar opens Me; sign out returns to Sign in for good', async ({
+  page,
+}) => {
   await signIn(page, 'Meera')
   await expectHome(page, 'Meera')
-  await page.getByRole('button', { name: 'Account' }).click()
+  await page.locator('header').getByRole('link', { name: 'Me' }).click()
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible()
 

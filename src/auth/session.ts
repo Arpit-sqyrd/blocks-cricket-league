@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, TEST_MODE_PIN, type ClaimResult, type PublicConfig } from '../lib/api.ts'
+import { api, type ClaimResult, type PublicConfig } from '../lib/api.ts'
 
 export type Me = { id: string; name: string; isAdmin: boolean; config: PublicConfig }
 
@@ -67,14 +67,6 @@ export function useIdentity() {
     async signOut() {
       await api.signOut()
       await reset()
-    },
-    /** Test mode only: a fresh session claimed with the fixture PIN. */
-    async switchTo(playerId: string): Promise<ClaimResult> {
-      await api.signOut()
-      await api.ensureSession()
-      const result = await api.claimPlayer(playerId, TEST_MODE_PIN)
-      await reset()
-      return result
     },
     /** After a join request, a reset, or an acknowledgement: re-read what this browser is. */
     refresh: reset,

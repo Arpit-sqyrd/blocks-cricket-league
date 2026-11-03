@@ -14,7 +14,7 @@ const ME: Me = {
   id: 'p-Sachin',
   name: 'Sachin',
   isAdmin: false,
-  config: { season0_reveal_at: '2026-09-01T00:00:00Z', min_players: 10, test_mode: true },
+  config: { season0_reveal_at: '2026-09-01T00:00:00Z', min_players: 10 },
 }
 
 const match = (
@@ -83,14 +83,14 @@ afterEach(() => {
 })
 
 describe('Profile screen', () => {
-  it('shows rank, overall and each skill with its change', async () => {
+  it('LB-02 the player card shows rank, overall and each skill with its change', async () => {
     renderProfile()
     expect(await screen.findByRole('heading', { level: 1, name: 'Aman' })).toBeTruthy()
     expect(screen.getByText('#4')).toBeTruthy()
-    expect(screen.getByText('overall 7.4')).toBeTruthy()
+    expect(screen.getByText('7.4')).toBeTruthy() // the card's big overall
     expect(screen.getByText('▲ 0.3')).toBeTruthy()
-    expect(screen.getByText('steady')).toBeTruthy()
     expect(screen.getByText('▼ 0.2')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'How ratings work' })).toBeTruthy()
     expect(api.getProfile).toHaveBeenCalledWith('p-Aman')
   })
 

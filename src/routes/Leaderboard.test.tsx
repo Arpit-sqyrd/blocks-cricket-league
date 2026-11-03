@@ -25,7 +25,7 @@ const me = (revealAt: string | null): Me => ({
   id: 'p-Sachin',
   name: 'Sachin',
   isAdmin: false,
-  config: { season0_reveal_at: revealAt, min_players: 10, test_mode: true },
+  config: { season0_reveal_at: revealAt, min_players: 10 },
 })
 const PAST = new Date(Date.now() - 864e5).toISOString()
 
@@ -77,9 +77,16 @@ describe('Rankings screen', () => {
     expect(items[0].querySelector('a')!.getAttribute('href')).toBe('/players/p-Aman')
   })
 
-  it('LB-02 a provisional player is labelled', async () => {
-    renderBoard()
-    expect(await screen.findByText('Provisional · 2 matches')).toBeTruthy()
+  it('LB-02 rows are player cards without jargon; How ratings work opens the sheet', async () => {
+    // jsdom has no modal dialogs.
+    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+      this.open = true
+    }
+    const user = renderBoard()
+    expect(await screen.findByText('2 matches')).toBeTruthy()
+    expect(screen.queryByText(/Provisional|Calibrated/)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'How ratings work' }))
+    expect(screen.getByText(/Nobody ever sees who rated whom/)).toBeTruthy()
   })
 
   it('LB-03 movement arrows on Overall only, none for no change', async () => {

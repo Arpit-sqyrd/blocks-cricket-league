@@ -41,7 +41,7 @@ function me(revealAt: string | null): Me {
     id: 'p-Sachin',
     name: 'Sachin',
     isAdmin: false,
-    config: { season0_reveal_at: revealAt, min_players: 10, test_mode: true },
+    config: { season0_reveal_at: revealAt, min_players: 10 },
   }
 }
 const NEXT_WEEK = new Date(Date.now() + 7 * 864e5).toISOString()
