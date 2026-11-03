@@ -42,10 +42,12 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
   await expect(page.getByRole('heading', { level: 1, name: 'Season 0' })).toBeVisible()
 
   let taps = 0
+  let previous = ''
   for (let i = 0; i < others; i++) {
-    // Next moves to ?n=<card>; read the name only once the new card is on screen.
-    if (i > 0) await expect(page).toHaveURL(new RegExp(`[?&]n=${i + 1}$`))
+    // Next renders the new card in a transition, after the URL changes: read the name only once
+    // the heading has moved on from the previous teammate.
     const card = page.getByRole('heading', { level: 2 })
+    if (previous) await expect(card).not.toHaveText(previous)
     await expect(page.getByText(`${i} of ${others} rated`)).toBeVisible()
     const name = (await card.textContent())!.trim()
     const next = page.getByRole('button', { name: i === others - 1 ? 'Finish' : 'Next ›' })
@@ -68,6 +70,7 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
     }
     await next.click()
     taps++
+    previous = name
   }
 
   expect(taps).toBe(4 * others)
