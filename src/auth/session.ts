@@ -1,19 +1,41 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api, TEST_MODE_PIN, type ClaimResult, type PublicConfig } from '../lib/api.ts'
 
-export type Me = { id: string; name: string; config: PublicConfig }
+export type Me = { id: string; name: string; isAdmin: boolean; config: PublicConfig }
 
-/** Who this browser is signed in as, or null when the session hasn't claimed a player. */
+/**
+ * What this browser is: a player, a newcomer waiting for approval, someone told "not approved",
+ * or nobody yet, plus any PIN reset it asked for (docs/PLAN.md → get_my_access). Refetched when
+ * the app regains focus so a waiting screen notices the admin's answer.
+ */
+export const accessQuery = queryOptions({
+  queryKey: ['access'],
+  queryFn: async () => {
+    await api.ensureSession()
+    return api.getMyAccess()
+  },
+  refetchOnWindowFocus: true,
+})
+
+/** Who this browser is signed in as, or null when the session isn't a player. */
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async (): Promise<Me | null> => {
     await api.ensureSession()
-    const id = await api.myPlayerId()
+    const access = await api.getMyAccess()
+    if (access.state !== 'player') return null
+    const [id, config] = await Promise.all([api.myPlayerId(), api.getPublicConfig()])
     if (!id) return null
-    const [players, config] = await Promise.all([api.listPlayers(), api.getPublicConfig()])
-    return { id, name: players.find((p) => p.id === id)?.display_name ?? '', config }
+    return { id, name: access.display_name ?? '', isAdmin: access.is_admin, config }
   },
   staleTime: Infinity,
+})
+
+/** Join and PIN reset requests waiting for an admin (Admin screen and the Home card). */
+export const adminRequestsQuery = queryOptions({
+  queryKey: ['admin', 'requests'],
+  queryFn: api.adminListRequests,
+  refetchOnWindowFocus: true,
 })
 
 export const playersQuery = queryOptions({
@@ -54,5 +76,7 @@ export function useIdentity() {
       await reset()
       return result
     },
+    /** After a join request, a reset, or an acknowledgement: re-read what this browser is. */
+    refresh: reset,
   }
 }

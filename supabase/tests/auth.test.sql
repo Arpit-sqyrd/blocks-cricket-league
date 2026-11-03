@@ -1,8 +1,9 @@
 -- Task 7: name + PIN sign-in. Sessions are simulated by switching request.jwt.claims.
+-- Since Task 28 every player has a PIN from sign-up; a name without one can't be claimed.
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(28);
+select plan(29);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (id, aud, role) values
@@ -10,15 +11,16 @@ insert into auth.users (id, aud, role) values
   ('00000000-0000-0000-0000-00000000aa72', 'authenticated', 'authenticated'),  -- laptop
   ('00000000-0000-0000-0000-00000000aa73', 'authenticated', 'authenticated'),  -- never claims
   ('00000000-0000-0000-0000-00000000aa74', 'authenticated', 'authenticated');  -- inactive player
-insert into public.players (id, display_name, active) values
-  ('00000000-0000-0000-0000-0000000007a1', 'T7 New', true),
-  ('00000000-0000-0000-0000-0000000007a2', 'T7 Gone', false);
+insert into public.players (id, display_name, active, pin_hash) values
+  ('00000000-0000-0000-0000-0000000007a1', 'T7 New', true, extensions.crypt('4821', extensions.gen_salt('bf', 8))),
+  ('00000000-0000-0000-0000-0000000007a2', 'T7 Gone', false, null),
+  ('00000000-0000-0000-0000-0000000007a3', 'T7 Blank', true, null);
 insert into public.player_sessions (auth_uid, player_id) values
   ('00000000-0000-0000-0000-00000000aa74', '00000000-0000-0000-0000-0000000007a2');
 
 select is(
   pg_get_function_result('public.list_players'::regproc),
-  'TABLE(id uuid, display_name text, claimed boolean)',
+  'TABLE(id uuid, display_name text)',
   'ANON-02 list_players returns no PIN hash'
 );
 
@@ -29,13 +31,14 @@ select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000
 select is(
   (select count(*) from public.list_players()
     where display_name in ('Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan',
-                           'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir') and claimed),
-  12::bigint, 'AUTH-01 list_players shows the fixture players as claimed'
+                           'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir')),
+  12::bigint, 'AUTH-01 list_players shows every fixture player'
 );
 select is(
-  (select claimed from public.list_players() where display_name = 'T7 New'), false,
-  'AUTH-01 an unclaimed player is listed as unclaimed'
+  public.claim_player('00000000-0000-0000-0000-0000000007a3', '4821') ->> 'error', 'BAD_PIN',
+  'AUTH-02 a name with no PIN cannot be claimed'
 );
+select is(public.my_player_id(), null, 'AUTH-02 claiming a name with no PIN maps nothing');
 select is_empty(
   $$ select 1 from public.list_players() where display_name = 'T7 Gone' $$,
   'AUTH-07 inactive players are not listed'
@@ -46,15 +49,15 @@ select throws_ok(
 );
 select is(public.my_player_id(), null, 'AUTH-06 unclaimed session has no player');
 
--- ---------------------------------------------------------------- AUTH-02 first claim sets the PIN
+-- ---------------------------------------------------------------- AUTH-03 the first device
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000aa71","role":"authenticated"}', true);
 select is(
   public.claim_player('00000000-0000-0000-0000-0000000007a1', '4821'), '{"ok": true, "error": null, "tries_left": null}'::jsonb,
-  'AUTH-02 claiming an unclaimed name succeeds'
+  'AUTH-03 the PIN chosen at sign-up signs in'
 );
 select is(
   public.my_player_id(), '00000000-0000-0000-0000-0000000007a1'::uuid,
-  'AUTH-02 the session now maps to that player'
+  'AUTH-03 the session now maps to that player'
 );
 select is(
   (public.get_public_config() ->> 'test_mode')::boolean, true,

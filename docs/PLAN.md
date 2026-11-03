@@ -281,7 +281,7 @@ claim_player(player_id, pin text) → { ok bool, error 'BAD_PIN' | 'PIN_LOCKED' 
 my_player_id() → uuid | null                                  # caller's own active player, else null; never raises; used by the push_subscriptions policy
 get_public_config() → { season0_reveal_at, min_players, test_mode }   # public values only
 sign_out() → void                                            # unmaps the caller's session before the client ends it (AUTH-10); never raises
-get_my_access() → { state: 'none'|'pending'|'rejected'|'player', display_name, reset: { player_id, display_name, state: 'pending'|'approved'|'rejected'|'expired' } | null }   # never raises; drives the app shell; a rejected join or a decided reset is reported until acknowledged
+get_my_access() → { state: 'none'|'pending'|'rejected'|'player', display_name, is_admin, reset: { player_id, display_name, state: 'pending'|'approved'|'rejected'|'expired' } | null }   # never raises; drives the app shell; a rejected join or a decided reset is reported until acknowledged
 acknowledge_access() → void                                   # marks the caller's decided join/reset as seen
 request_join(display_name text, pin text) → void              # caller's session maps to no player and has no pending request; NAME_INVALID, NAME_TAKEN, REQUEST_PENDING
 cancel_join_request() → void

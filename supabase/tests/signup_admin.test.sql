@@ -86,7 +86,7 @@ select throws_ok(
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002702","role":"authenticated"}', true);
 select is(
-  public.get_my_access() - 'reset', '{"state": "player", "display_name": "Rahul"}'::jsonb,
+  public.get_my_access() - 'reset', '{"state": "player", "display_name": "Rahul", "is_admin": false}'::jsonb,
   'AUTH-14 the asking session is now signed in as Rahul'
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002703","role":"authenticated"}', true);

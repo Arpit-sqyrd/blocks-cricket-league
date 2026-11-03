@@ -24,6 +24,7 @@ const row = (rank: number, name: string, extra: Partial<LeaderboardRow> = {}): L
 const me = (revealAt: string | null): Me => ({
   id: 'p-Sachin',
   name: 'Sachin',
+  isAdmin: false,
   config: { season0_reveal_at: revealAt, min_players: 10, test_mode: true },
 })
 const PAST = new Date(Date.now() - 864e5).toISOString()

@@ -25,6 +25,13 @@ test.describe('UX-01 axe on every route', () => {
     expect(await axe(page)).toEqual([])
   })
 
+  test('UX-01 /sign-in I’m new', async ({ page }) => {
+    await page.goto('/sign-in')
+    await page.getByRole('button', { name: 'I’m new' }).click()
+    await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
+    expect(await axe(page)).toEqual([])
+  })
+
   test.describe('signed in', () => {
     test.use({ storageState: SIGNED_IN_STATE })
     for (const route of ROUTES) {
@@ -35,6 +42,18 @@ test.describe('UX-01 axe on every route', () => {
         expect(await axe(page)).toEqual([])
       })
     }
+
+    test('UX-01 /admin', async ({ page }) => {
+      await sql(`update public.players set is_admin = true where display_name = 'Dev'`)
+      try {
+        await page.goto('/admin')
+        await expect(page.getByRole('heading', { level: 1, name: 'Admin' })).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(await axe(page)).toEqual([])
+      } finally {
+        await sql(`update public.players set is_admin = false where display_name = 'Dev'`)
+      }
+    })
 
     test('UX-01 account sheet open', async ({ page }) => {
       await page.goto('/')

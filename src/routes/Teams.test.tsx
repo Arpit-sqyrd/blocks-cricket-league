@@ -70,6 +70,7 @@ function renderTeams(meName: string) {
   const me: Me = {
     id: id(meName),
     name: meName,
+    isAdmin: false,
     config: { season0_reveal_at: null, min_players: 10, test_mode: true },
   }
   queryClient.setQueryData(meQuery.queryKey, me)

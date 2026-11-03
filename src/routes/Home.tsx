@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useMe } from '../auth/session.ts'
+import { adminRequestsQuery, useMe } from '../auth/session.ts'
 import { AccountSheet } from '../components/AccountSheet.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { api, type Match, type Participant } from '../lib/api.ts'
@@ -48,7 +48,9 @@ export default function Home() {
     queryFn: () => api.getProfile(me!.id),
     enabled: !!me && !season0Open,
   })
+  const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
   if (!me) return null
+  const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
   // While you're still in a game that hasn't finished, rating can wait until after it.
   const playingNow = (matches.data ?? []).some(
     (m) =>
@@ -74,6 +76,11 @@ export default function Home() {
           {me.name.charAt(0).toUpperCase()}
         </button>
       </header>
+      {me.isAdmin && waiting > 0 && (
+        <Link to="/admin" className={styles.stale}>
+          {waiting} waiting for an admin ›
+        </Link>
+      )}
       {pending.data && !playingNow && (
         <Link to="/rate" className={styles.primary}>
           <span className={styles.primaryEyebrow}>RATE YOUR MATCH</span>

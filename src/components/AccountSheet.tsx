@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { claimErrorMessage } from '../auth/messages.ts'
 import { playersQuery, useIdentity, type Me } from '../auth/session.ts'
 import styles from './AccountSheet.module.css'
@@ -55,6 +56,12 @@ export function AccountSheet({ me, open, onClose }: Props) {
       </h2>
 
       {open && <MatchAlerts />}
+
+      {me.isAdmin && (
+        <Link to="/admin" className={styles.admin} onClick={onClose}>
+          Admin · requests and players ›
+        </Link>
+      )}
 
       {testMode && (
         <section className={styles.section} aria-labelledby="switch-title">

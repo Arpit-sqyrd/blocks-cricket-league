@@ -44,6 +44,7 @@ const id = (n: string) => `p-${n}`
 const ME: Me = {
   id: id('Sachin'),
   name: 'Sachin',
+  isAdmin: false,
   config: { season0_reveal_at: null, min_players: 10, test_mode: true },
 }
 
@@ -85,7 +86,7 @@ function renderCaptains() {
   queryClient.setQueryData(meQuery.queryKey, ME)
   queryClient.setQueryData(
     playersQuery.queryKey,
-    NAMES.map((n) => ({ id: id(n), display_name: n, claimed: true })),
+    NAMES.map((n) => ({ id: id(n), display_name: n })),
   )
   render(
     <QueryClientProvider client={queryClient}>

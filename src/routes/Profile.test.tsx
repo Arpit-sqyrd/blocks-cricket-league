@@ -13,6 +13,7 @@ vi.mock('../lib/api.ts', () => ({ api: { getProfile: vi.fn() } }))
 const ME: Me = {
   id: 'p-Sachin',
   name: 'Sachin',
+  isAdmin: false,
   config: { season0_reveal_at: '2026-09-01T00:00:00Z', min_players: 10, test_mode: true },
 }
 

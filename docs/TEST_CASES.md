@@ -29,7 +29,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
 | AUTH-01 | First open creates a session | Open the app with no stored session | Anonymous session exists; Sign in screen lists all active players | E2E | P0 |
-| AUTH-02 | Claim an unclaimed name | Pick an unclaimed player, choose PIN 4821, confirm | `player_sessions` row maps the session to that player; Home loads | DB + E2E | P0 |
+| AUTH-02 | A name without a PIN can't be claimed | A legacy player row with no PIN; a session calls `claim_player` with any PIN | `BAD_PIN`; nothing maps (newcomers use I'm new, AUTH-11) | DB | P0 |
 | AUTH-03 | Sign in to a claimed name | New session, pick the same player, enter 4821 | Signed in as that player | E2E | P0 |
 | AUTH-04 | Wrong PIN | Enter 1111 for a claimed player | `BAD_PIN`; screen shows tries remaining | DB + E2E | P0 |
 | AUTH-05 | Lockout | 5 wrong PINs within an hour, then the correct one | 6th attempt returns `PIN_LOCKED` even with the right PIN; succeeds once the oldest failure is over an hour old | DB | P1 |

@@ -47,7 +47,24 @@ async function rows<T>(
   return data as T
 }
 
-export type Player = { id: string; display_name: string; claimed: boolean }
+export type Player = { id: string; display_name: string }
+
+/** What this browser is (docs/PLAN.md → get_my_access): drives the sign-in screens. */
+export type Access = {
+  state: 'none' | 'pending' | 'rejected' | 'player'
+  display_name: string | null
+  is_admin: boolean
+  reset: {
+    player_id: string
+    display_name: string
+    state: 'pending' | 'approved' | 'rejected' | 'expired'
+  } | null
+}
+export type NewPinResult = { ok: boolean; error: 'BAD_CODE' | null; tries_left: number | null }
+export type JoinRequest = { id: string; display_name: string; created_at: string }
+export type ResetRequest = JoinRequest & { player_id: string }
+export type AdminRequests = { joins: JoinRequest[]; resets: ResetRequest[] }
+export type AdminPlayer = { id: string; display_name: string; is_admin: boolean; active: boolean }
 export type ClaimResult = {
   ok: boolean
   error: 'BAD_PIN' | 'PIN_LOCKED' | null
@@ -225,6 +242,25 @@ export const api = {
   claimPlayer: (playerId: string, pin: string) =>
     rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
+  getMyAccess: () => rpc<Access>('get_my_access'),
+  acknowledgeAccess: () => rpc<void>('acknowledge_access'),
+  requestJoin: (name: string, pin: string) =>
+    rpc<void>('request_join', { p_display_name: name, p_pin: pin }),
+  cancelJoinRequest: () => rpc<void>('cancel_join_request'),
+  requestPinReset: (playerId: string) =>
+    rpc<{ code: string }>('request_pin_reset', { p_player_id: playerId }),
+  setNewPin: (playerId: string, pin: string, code: string | null = null) =>
+    rpc<NewPinResult>('set_new_pin', { p_player_id: playerId, p_pin: pin, p_code: code }),
+  adminListRequests: () => rpc<AdminRequests>('admin_list_requests'),
+  adminDecideJoin: (requestId: string, approve: boolean) =>
+    rpc<void>('admin_decide_join', { p_request_id: requestId, p_approve: approve }),
+  adminDecideReset: (requestId: string, approve: boolean) =>
+    rpc<void>('admin_decide_reset', { p_request_id: requestId, p_approve: approve }),
+  adminListPlayers: () => rpc<AdminPlayer[]>('admin_list_players'),
+  adminSetAdmin: (playerId: string, on: boolean) =>
+    rpc<void>('admin_set_admin', { p_player_id: playerId, p_on: on }),
+  adminSetActive: (playerId: string, on: boolean) =>
+    rpc<void>('admin_set_active', { p_player_id: playerId, p_on: on }),
   getSeason0Queue: (skill: Skill) => rpc<Season0Row[]>('get_season0_queue', { p_skill: skill }),
   getLeaderboard: (tab: LeaderboardTab) => rpc<Leaderboard>('get_leaderboard', { p_skill: tab }),
   getProfile: (playerId: string) => rpc<Profile | null>('get_profile', { p_player_id: playerId }),

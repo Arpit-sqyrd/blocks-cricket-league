@@ -202,14 +202,15 @@ as $$
 declare
   v_state text := 'none';
   v_name  text;
+  v_admin boolean := false;
   v_reset jsonb;
 begin
   if auth.uid() is null then
-    return jsonb_build_object('state', 'none', 'display_name', null, 'reset', null);
+    return jsonb_build_object('state', 'none', 'display_name', null, 'is_admin', false, 'reset', null);
   end if;
   perform private.expire_pin_resets();
 
-  select 'player', p.display_name into v_state, v_name
+  select 'player', p.display_name, p.is_admin into v_state, v_name, v_admin
     from public.player_sessions ps
     join public.players p on p.id = ps.player_id and p.active
    where ps.auth_uid = auth.uid();
@@ -235,7 +236,8 @@ begin
    order by r.created_at desc
    limit 1;
 
-  return jsonb_build_object('state', v_state, 'display_name', v_name, 'reset', v_reset);
+  return jsonb_build_object('state', v_state, 'display_name', v_name,
+                            'is_admin', coalesce(v_admin, false), 'reset', v_reset);
 end;
 $$;
 
@@ -526,6 +528,96 @@ begin
 end;
 $$;
 revoke all on function private.bootstrap_admin(text) from public, anon, authenticated;
+
+-- ---------------------------------------------------------------- sign-in (Task 28)
+
+-- Every player now has a PIN from sign-up, so the list no longer says which are claimed.
+drop function public.list_players();
+create function public.list_players()
+returns table (id uuid, display_name text)
+language plpgsql
+stable
+security definer
+set search_path = public, private
+as $$
+begin
+  if auth.uid() is null then
+    raise exception using errcode = 'P0001', message = 'NOT_SIGNED_IN';
+  end if;
+  return query
+    select p.id, p.display_name
+      from public.players p
+     where p.active
+     order by lower(p.display_name);
+end;
+$$;
+revoke all on function public.list_players() from public, anon;
+grant execute on function public.list_players() to authenticated;
+
+-- Verifies the PIN, then maps this session to the player. The first-claim branch is gone: a
+-- name with no PIN can't be taken over. BAD_PIN and PIN_LOCKED are returned rather than raised:
+-- raising rolls the transaction back, which would erase the failed attempt and the lockout
+-- could never trigger. Lockout: 5 failures within an hour (counting only failures after the
+-- last success).
+create or replace function public.claim_player(p_player_id uuid, p_pin text)
+returns jsonb
+language plpgsql
+volatile
+security definer
+set search_path = public, private
+as $$
+declare
+  v_hash     text;
+  v_active   boolean;
+  v_failures integer;
+  max_fails  constant integer := 5;
+begin
+  if auth.uid() is null then
+    raise exception using errcode = 'P0001', message = 'NOT_SIGNED_IN';
+  end if;
+
+  -- Row lock serialises concurrent attempts on the same player.
+  select pin_hash, active into v_hash, v_active
+    from public.players where id = p_player_id
+     for update;
+  if not found or not v_active then
+    raise exception using errcode = 'P0001', message = 'NOT_ON_ROSTER';
+  end if;
+
+  -- The client only sends 4 digits; anything else can never match, so it isn't logged.
+  if p_pin is null or p_pin !~ '^[0-9]{4}$' or v_hash is null then
+    return jsonb_build_object('ok', false, 'error', 'BAD_PIN', 'tries_left', null);
+  end if;
+
+  select count(*) into v_failures
+    from public.pin_attempts a
+   where a.player_id = p_player_id
+     and not a.ok
+     and a.attempted_at > clock_timestamp() - interval '1 hour'
+     and a.attempted_at > coalesce(
+           (select max(s.attempted_at) from public.pin_attempts s
+             where s.player_id = p_player_id and s.ok),
+           '-infinity');
+
+  if v_failures >= max_fails then
+    return jsonb_build_object('ok', false, 'error', 'PIN_LOCKED', 'tries_left', 0);
+  end if;
+
+  if extensions.crypt(p_pin, v_hash) <> v_hash then
+    insert into public.pin_attempts (player_id, attempted_at, ok)
+      values (p_player_id, clock_timestamp(), false);
+    return jsonb_build_object(
+      'ok', false, 'error', 'BAD_PIN', 'tries_left', max_fails - v_failures - 1);
+  end if;
+
+  insert into public.pin_attempts (player_id, attempted_at, ok)
+    values (p_player_id, clock_timestamp(), true);
+  insert into public.player_sessions (auth_uid, player_id)
+    values (auth.uid(), p_player_id)
+    on conflict (auth_uid) do update set player_id = excluded.player_id, created_at = now();
+  return jsonb_build_object('ok', true, 'error', null, 'tries_left', null);
+end;
+$$;
 
 -- ---------------------------------------------------------------- grants
 

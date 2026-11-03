@@ -9,7 +9,7 @@ export const FIXTURE_PLAYERS = [
   'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir',
 ] // prettier-ignore
 
-/** A player's button on the Sign in list (its name is followed by "PIN set" or "New"). */
+/** A player's button on the Sign in list. */
 export function playerButton(page: Page, name: string) {
   return page.getByRole('button', { name: new RegExp(`^${name}\\b`) })
 }

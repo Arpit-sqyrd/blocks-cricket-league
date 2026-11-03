@@ -40,6 +40,7 @@ function me(revealAt: string | null): Me {
   return {
     id: 'p-Sachin',
     name: 'Sachin',
+    isAdmin: false,
     config: { season0_reveal_at: revealAt, min_players: 10, test_mode: true },
   }
 }
