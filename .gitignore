@@ -37,3 +37,4 @@ coverage
 
 # Simulation report (sim.yml uploads it)
 sim-report
+supabase/demo_league.sql

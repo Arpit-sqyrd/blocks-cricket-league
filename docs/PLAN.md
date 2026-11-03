@@ -414,6 +414,8 @@ recompute_ratings() → void                                    # called by tick
 
 Order (decision 2026-11-02, Jerry): Task 25 (Vercel) runs right after Task 22 and before Task 23, so real-device QA uses the live https address; phones can't install the app or allow push from the PC's localhost over Wi-Fi. Then 23, 24, 26. The app stays on the anon key for now; switching to a publishable key is revisited before launch.
 
+Demo league (decision 2026-11-03, Jerry): to preview real profiles before launch, `supabase/demo_league.sql` (git-ignored, holds real names) replaces the roster with the league's real names, all with PIN 0000, and loads persona-based Season 0 ratings, then runs the reveal. Season 0 only, no matches. Jerry pastes it into the SQL Editor; it refuses unless `test_mode = 'true'` and calls `private.reset_test_data()` before deleting players. This is the one approved exception to "destructive SQL only through reset_test_data.sql". Task 26 must clear these demo players (or their PIN 0000) before `players.prod.sql` loads.
+
 21. **Empty, error, and loading states for every screen.** Implement each state listed under "Screens". Map every RPC error code in `errors.ts`. Acceptance: Playwright visual checks with an empty DB and with the network offline.
 22. **Accessibility pass.** Run `@axe-core/playwright` on every route; fix all violations of "moderate" or higher. Verify keyboard-only completion of the Rate and Teams flows. Acceptance: zero moderate+ violations; Lighthouse Accessibility ≥ 95.
 23. **Mobile QA.** // HUMAN: test on one real iPhone (installed PWA) and one Android phone at 320px and 430px widths: sign-in, Season 0, join, vote, trade, start, rate, push receipt. Report breakages back for fixing.
