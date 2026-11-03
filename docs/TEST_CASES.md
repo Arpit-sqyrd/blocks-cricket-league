@@ -5,7 +5,9 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 **Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · Sim = Vitest simulation (`pnpm test:sim`, run by `sim.yml` only when the rating logic changes) · E2E = Playwright · Manual = a person on a real device.
 **Priority:** P0 = blocks launch · P1 = must pass before real players use it · P2 = polish.
 
-**Shared fixtures** (from `supabase/fixtures.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 10`. "League mean" in the RANK cases is 6.5 unless stated. Time-based cases set timestamps in the past and call `tick()` rather than waiting. DB and E2E cases run in GitHub Actions (`ci.yml`), not on the dev PC.
+**Shared fixtures** (from `supabase/fixtures.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 6` (10 before Phase 6b).
+
+**Retired in Phase 6b** (simpler match flow, 2026-11-03): CAP-* (captain vote and nominations), TRD-* (captain trades), TM-01 and TM-02 (Switch player), PWA-05 ("N more needed" push). Their IDs are not reused. MR-*, LIFE-*, PWA-04 and E2E-01 were rewritten for the new flow; TEAM-* is new. "League mean" in the RANK cases is 6.5 unless stated. Time-based cases set timestamps in the past and call `tick()` rather than waiting. DB and E2E cases run in GitHub Actions (`ci.yml`), not on the dev PC.
 
 ---
 
@@ -51,15 +53,13 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-21 | New PIN signs out other devices | Sachin signed in on two sessions; a third finishes a reset | Only the third session maps to Sachin; the old PIN fails and the new one works | DB | P0 |
 | AUTH-22 | Remove and bring back | Admin removes Kabir (in no open match), then a player on a `teams_set` roster | Kabir unlisted, sessions unmapped, his given ratings still count, name still taken; the second raises `PLAYER_IN_MATCH`; Bring back relists Kabir | DB | P1 |
 | AUTH-23 | I'm new end to end | Fresh browser: I'm new → Rahul, PIN 4821 twice → waiting screen; an admin approves in another context; reload | Home greets Rahul | E2E | P0 |
-| AUTH-24 | Admin screen | Admin opens the account sheet → Admin | Sees the pending request and the players list; a non-admin has no Admin entry and `/admin` redirects home | E2E | P0 |
+| AUTH-24 | Admin screen | Admin opens Me → Admin | Sees the pending request and the players list; a non-admin has no Admin entry and `/admin` redirects home | E2E | P0 |
 | AUTH-25 | Forgot PIN end to end | Forgot PIN on Kabir → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
 
 ## TM — Test mode and reset
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| TM-01 | Switcher visibility | Toggle `test_mode` true / false and reload | Switch player sheet appears only when true | E2E | P0 |
-| TM-02 | Switching players | Open the sheet, pick Rohan | App now acts as Rohan (Home greets Rohan) | E2E | P1 |
 | TM-03 | Reset is guarded | Run `reset_test_data.sql` with `test_mode = 'false'` | Raises an exception; zero rows deleted | DB | P0 |
 | TM-04 | Reset clears play data only | Run with `test_mode = 'true'` after a full match | Matches, ratings, votes, trades, snapshots gone; players and PINs kept | DB | P0 |
 | TM-05 | Clear-all is guarded | Run `clear_all_data.sql` once with `test_mode = 'false'` and once with `'true'` | Refuses and deletes nothing when false; when true, no players, sessions, join or reset requests, PIN attempts or play data remain, and `app_config` is unchanged | DB | P0 |
@@ -75,44 +75,40 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | S0-05 | Hidden before reveal | `get_leaderboard()` before reveal | Empty list; Rankings screen shows the countdown | DB + E2E | P0 |
 | S0-06 | Reveal computes once | Reveal time passes; call `private.reveal_season0()` twice (`tick()` calls it from Task 17) | `recompute_ratings()` runs once; `season0_computed_at` set | DB | P0 |
 | S0-07 | Thin Season 0 gives no prior | A player with only 2 Season 0 raters in a skill | No prior: no rating until a rated match, then the match scores alone; never the league mean or their 2-rater average | DB | P1 |
-| S0-08 | Step flow | Answer all 11 on Batting | Next enabled only after the 11th answer; reload keeps answers | E2E | P1 |
+| S0-08 | Card flow | Open Season 0; answer bat, bowl and field for the first teammate (one "Not sure"); Next; reload | One teammate per card with all three skills; Next enabled only once all three are answered; the progress bar moves to 2 of 11; reload keeps the answers; 11 cards take 33 taps plus 11 Next | E2E | P1 |
 
 ## MR — Match requests and joining
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| MR-01 | Propose | Propose for tomorrow 7 AM, venue "Ground 2" | Match `proposed`; proposer not auto-joined | DB | P0 |
-| MR-02 | Past time rejected | Propose for yesterday | Rejected | DB | P1 |
-| MR-03 | Join and leave | Join, then leave | Participant row added, then `left_at` set | DB | P0 |
+| MR-01 | Propose joins the proposer | Propose for tomorrow 7 AM, venue " Ground 2 " | Match `proposed`, venue trimmed; the proposer is in; a blank venue is rejected | DB | P0 |
+| MR-02 | Start time grace | Propose for 29 minutes ago, then 31 minutes ago | First accepted ("Now" at the ground); second `START_IN_PAST` | DB | P1 |
+| MR-03 | Join and leave | Join, then leave; "Can't make it" without having joined | Participant row added, then `left_at` set; the no is recorded | DB | P0 |
 | MR-04 | Double join | Join the same match twice | One participant row | DB | P1 |
-| MR-05 | Quorum transition | 9 joined; 10th joins; call join again for a 10th player in a retry | Exactly one transition to `matchup_vote`; exactly one set of suggested options | DB | P0 |
-| MR-06 | Joining stays open | Join at `matchup_vote` and at `teams_set` | Both allowed; at `teams_set` the joiner is backfilled (see BAL-05) | DB | P0 |
-| MR-07 | Closed after live | Join after both captains pressed start | `MATCH_NOT_JOINABLE` | DB | P0 |
-| MR-08 | Drop below 10 after scheduling | 10 joined, 1 leaves | Status unchanged; `press_start` refuses with `NOT_ENOUGH_PLAYERS`; Home shows "1 more needed" | DB + E2E | P1 |
-| MR-09 | Cancel | Proposer cancels in `proposed`; another player tries to cancel | Proposer succeeds; other player rejected | DB | P1 |
-| MR-10 | Counter copy | View with 8 joined, then 9, then 10 | "2 more to lock it in" → "1 more…" → "Match scheduled · captain vote open" | E2E | P2 |
+| MR-05 | No quorum gate | 10 players join a proposed match | Still `proposed`; no matchup options or votes are created | DB | P0 |
+| MR-06 | Joining at teams_set | Join a `teams_set` match | Allowed; the joiner is backfilled onto a side (see BAL-05), nobody else moves | DB | P0 |
+| MR-07 | Closed after live | Join a `live` match | `MATCH_NOT_JOINABLE` | DB | P0 |
+| MR-08 | Drop below 6 after teams | 6 in at `teams_set`, 1 leaves | Status and teams kept; `start_match` refuses with `NOT_ENOUGH_PLAYERS`; the Match screen shows "1 more to start" | DB + Unit | P1 |
+| MR-09 | Cancel | Proposer cancels in `proposed` and in `teams_set`; another player tries; proposer tries on a `live` match | Proposer succeeds twice; `NOT_PROPOSER`; `INVALID_TRANSITION` | DB | P1 |
+| MR-10 | Counter copy | Match screen with 4 in, then 6 | "2 more to make teams" with Make teams disabled → Make teams enabled | Unit | P2 |
+| MR-11 | Venue default | Open Propose after a match at "Ground 2" | Venue field reads "Ground 2"; with no earlier match it is empty | Unit | P1 |
+| MR-12 | Propose now | Tap Now, then "Propose and join" | `propose_match` gets the current time; lands on the new Match screen | Unit | P2 |
 
-## CAP — Captain matchups
+## TEAM — Make teams, captains and moves
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| CAP-01 | Suggestions on quorum | 10th player joins | 3 suggested options; no player appears in two | DB | P0 |
-| CAP-02 | Freshness | Fixture where Aman vs Priya captained 2 matches ago | Aman vs Priya not suggested if a comparable fresh pair exists | DB | P1 |
-| CAP-03 | Rating closeness | Fixture with Karan 7.1 and Kabir 5.6 | Karan vs Kabir never suggested while closer pairs exist | DB | P1 |
-| CAP-04 | Nominate | Participant nominates Rohan vs Neha | Option added with `source = 'nominated'` | DB | P1 |
-| CAP-05 | Nomination limits | Nominate a 7th option; nominate a non-participant; nominate an existing pair reversed | All rejected | DB | P1 |
-| CAP-06 | Vote and change vote | Vote option A, then option B | One vote row, pointing at B | DB | P0 |
-| CAP-07b | Pending player can't vote | Player with a pending rating calls `vote_matchup` | `RATING_PENDING`; UI shows "Rate your last match to vote" | DB + E2E | P0 |
-| CAP-07c | Pending player not a captain candidate | Pending player is the closest-rated participant; quorum reached; then try nominating them | Never in a suggested pair; nomination rejected | DB | P1 |
-| CAP-07 | Own-pair vote blocked | Sachin votes for "Sachin vs Isha" | Rejected; UI shows the option disabled with "You're in this pair" | DB + E2E | P1 |
-| CAP-08 | Counts hidden until voting | `get_matchup_state` before and after voting | `counts` null before, populated after; never shows who voted for what | DB | P0 |
-| CAP-09 | Close at 60% of eligible voters | 11 participants, 1 pending (10 eligible); cast 5 votes, then a 6th | Still open after 5; closes on the 6th | DB | P0 |
-| CAP-09b | No eligible voters | Every participant pending | Vote stays open until the time rule; top suggestion wins | DB | P2 |
-| CAP-10 | Close by time | Votes below 60%; set `starts_at` 59 min ahead; `tick()` | Vote closes | DB | P0 |
-| CAP-11 | Tie-break | Two options tied on votes | Lower combined `captain_count` wins; if also tied, the hash rule decides and repeats identically on rerun | DB | P1 |
-| CAP-12 | No votes | Time close with zero votes | Top suggested option wins | DB | P1 |
-| CAP-13 | Effects of closing | Any close | Captains set; both `captain_count` +1; teams split; status `teams_set` | DB | P0 |
-| CAP-14 | Captain drops out | Captain A leaves at `teams_set` with a pending trade | Best remaining option without them wins; teams re-split; trade `void`; new captains notified | DB | P1 |
+| TEAM-01 | Make teams from 6 | 5 in: any participant calls `make_teams`; a 6th joins; a non-captain participant calls it with no captains | `NOT_ENOUGH_PLAYERS`, then `teams_set` with the top `suggest_captains` pair as captains (A and B) and every participant on a side | DB | P0 |
+| TEAM-02 | Only players in the match | A player not in the match calls `make_teams`, `move_player`, `start_match`, `undo_start`, `mark_over`, `play_again` | Each raises `NOT_A_PARTICIPANT`; nothing changes | DB | P0 |
+| TEAM-03 | Suggestions | Fixture ratings; Aman vs Priya captained 2 days ago; Karan 7.1 and Kabir 5.6 | ≤ 3 pairs, no player in two; Aman vs Priya and Karan vs Kabir not suggested; same answer twice; nothing stored | DB | P1 |
+| TEAM-04 | Pending players aren't suggested | Isha owes ratings from an earlier day; Kabir only from a game earlier the same day | Isha in no suggested pair; Kabir can be; "Pick any two" with Isha works | DB | P0 |
+| TEAM-05 | Pick any two | `make_teams(m, Rohan, Neha)`; then with a non-participant; then the same player twice; then only one captain | Rohan A, Neha B, fresh split; `NOT_A_PARTICIPANT`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
+| TEAM-06 | Re-making resets moves | After a move, call `make_teams` again | Fresh balanced split; the moved player is wherever the balancer puts them | DB | P1 |
+| TEAM-07 | Move a player | Move a non-captain; move a captain; move someone not in the match | Player on the other side and the new balance returned (sides may be uneven); `INVALID_TRANSITION`; `NOT_A_PARTICIPANT` | DB | P0 |
+| TEAM-08 | Match day only | `make_teams` and `start_match` on a match whose start is tomorrow in league time | `NOT_MATCH_DAY` both times | DB | P1 |
+| TEAM-09 | Captain leaves | Captain A taps Can't make it at `teams_set` | The next suggestion without them becomes captains; fresh split; status stays `teams_set` | DB | P1 |
+| TEAM-10 | Teams-out push | First `make_teams`; then `make_teams` again | Every participant gets one `teams_made`; the second call sends nothing | DB | P1 |
+| TEAM-11 | Teams UI | Match screen at `teams_set` | Suggestion chips and "Pick any two"; tapping a non-captain calls `move_player` and the meter updates; captains marked (C) and not tappable; overalls only, never individual ratings | Unit | P1 |
 
 ## BAL — Team balancing and backfill
 
@@ -125,46 +121,32 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | BAL-05 | Backfill | Join a 13th player at `teams_set` | Placed on the side that minimises the gap; no existing player changes team | DB | P0 |
 | BAL-06 | Unrated joiner | Player with no ratings joins | Treated at league mean per skill | DB | P1 |
 | BAL-07 | Leaver | Non-captain leaves at `teams_set` | Removed; no one else moves | DB | P1 |
+| BAL-09 | Balance meter | Unit test the meter with team averages | % even from `get_team_balance`; per-skill bars lean to the stronger side; uneven counts shown as "6 v 5" | Unit | P1 |
 | BAL-08 | Evenness formula | Unit test the display helper | gap 0.38 → 94%; gap 0 → 100%; gap 7 → 0% (never negative) | Unit | P1 |
 
-## TRD — Captain trades
+## LIFE — Start, undo, over, and the tick job
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| TRD-01 | Propose | Captain A offers Rohan (A) for Karan (B) | Trade `pending` | DB | P0 |
-| TRD-02 | Non-captain | Rohan proposes a trade | `NOT_CAPTAIN` | DB | P0 |
-| TRD-03 | Captains untradable | Offer Priya (captain B) | Rejected | DB | P0 |
-| TRD-04 | Wrong sides | Captain A offers a Team B player as `give` | Rejected | DB | P1 |
-| TRD-05 | One pending at a time | Second proposal while one is pending | Rejected | DB | P1 |
-| TRD-06 | Accept | Captain B accepts | Players swap teams; `get_team_balance` reflects it | DB | P0 |
-| TRD-07 | Reject / withdraw | B rejects one trade; A withdraws another | Teams unchanged; statuses `rejected` / `withdrawn` | DB | P1 |
-| TRD-08 | Wrong responder | Captain A tries to accept their own offer | Rejected | DB | P1 |
-| TRD-09 | Preview has no side effects | `preview_trade` | Returns before and after evenness; teams and trades unchanged | DB | P1 |
-| TRD-10 | Void on start | Pending trade when the match goes `live` | Trade `void` | DB | P1 |
-| TRD-11 | Trade UI | Pick a bad trade on the Teams screen | Captains disabled; after-value shown in the negative colour; "Send to [captain]" sends | E2E | P2 |
-
-## LIFE — Start, over, and the tick job
-
-| ID | Case | Setup / steps | Expected | Type | P |
-|---|---|---|---|---|---|
-| LIFE-01 | One captain presses | Captain A presses start | Still `teams_set`; UI shows "Waiting for [B]" | DB + E2E | P0 |
-| LIFE-02 | Both press | Captain B also presses | `live`; roster locked | DB | P0 |
-| LIFE-03 | 15-minute fallback | A pressed 16 min ago, B never; `tick()` | `live` | DB | P1 |
-| LIFE-04 | Fallback not early | A pressed 14 min ago; `tick()` | Still `teams_set` | DB | P1 |
-| LIFE-05 | Captain ends match | Either captain calls `mark_over` | `over`; rating opens; no push yet (RATE-23) | DB | P0 |
+| LIFE-01 | Anyone in the match starts | A non-captain participant calls `start_match` at `teams_set` | `live`; `started_at` set | DB | P0 |
+| LIFE-02 | Roster locks; start needs 6 | Join a `live` match; `start_match` with 5 in | `MATCH_NOT_JOINABLE`; `NOT_ENOUGH_PLAYERS` | DB | P0 |
+| LIFE-03 | Undo within 5 minutes | `undo_start` 4 minutes after the start | Back to `teams_set` with the same captains and teams; `started_at` cleared | DB | P0 |
+| LIFE-04 | Undo window closes | `undo_start` 5 min 1 s after the start | `UNDO_EXPIRED`; still `live` | DB | P0 |
+| LIFE-05 | Anyone in the match ends it | A non-captain participant calls `mark_over` | `over`; rating opens; no push yet (RATE-23) | DB | P0 |
 | LIFE-06 | 3-hour auto over | `started_at` 3h 1m ago; `tick()` | `over` | DB | P0 |
 | LIFE-07 | Not before 3 hours | `started_at` 2h 59m ago; `tick()` | Still `live` | DB | P0 |
 | LIFE-08 | Close at 48 hours | `over_at` 48h 1m ago; `tick()` | `closed`; `recompute_ratings()` ran; new leaderboard snapshot | DB | P0 |
-| LIFE-09 | Unfilled request expires | `proposed` with 7 players, `starts_at` passed; `tick()` | `cancelled` | DB | P1 |
+| LIFE-09 | Unstarted matches expire | `proposed` 2h 1m and 1h 59m after `starts_at`; `teams_set` 3h 1m and 2h 59m after; `tick()` | The first of each pair `cancelled`; the others unchanged | DB | P1 |
 | LIFE-10 | Tick is idempotent | Call `tick()` twice in a row in each scenario above | Second call changes nothing | DB | P0 |
-| LIFE-11 | Invalid transition | `mark_over` on a `teams_set` match | `INVALID_TRANSITION` | DB | P1 |
-| LIFE-12 | Non-captain controls | Non-captain calls `press_start` / `mark_over` | `NOT_CAPTAIN` | DB | P0 |
-| LIFE-13 | Play again, same sides | Captain calls `play_again(m, false)` after `over` | New match `teams_set`, same match day and venue, same captains and teams; `captain_count` unchanged | DB | P0 |
-| LIFE-14 | Play again, new sides | Captain calls `play_again(m, true)` | New match `matchup_vote` with 3 suggestions and `vote_closes_at` = now + 5 min; `tick()` 6 min later closes it and splits teams | DB | P0 |
-| LIFE-15 | Play again limits | Non-captain calls it; captain calls it 2h 1m after `over_at`; captain calls it on a `live` match | `NOT_CAPTAIN`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
-| LIFE-16 | Leaving and arriving between games | After play again, two players tap Can't make it and one new player joins | Leavers removed without a rebalance; joiner backfilled; `press_start` refused with `NOT_ENOUGH_PLAYERS` below 10 | DB | P1 |
+| LIFE-11 | Invalid transition | `mark_over` on `teams_set`; `start_match` on `proposed`; `undo_start` on `teams_set`; `move_player` on `live` | `INVALID_TRANSITION` each time | DB | P1 |
+| LIFE-12 | Captain counts | Start a match; undo; start again; play again same sides and start; play again new sides and start | +1 each for the captains; undo takes it back; restart +1; same sides adds none; new sides +1 for its captains | DB | P1 |
+| LIFE-13 | Play again, same sides | A non-captain participant calls `play_again(m, false)` after `over` | New match `teams_set`, same match day and venue, same captains and teams | DB | P0 |
+| LIFE-14 | Play again, new sides | A participant calls `play_again(m, true)` | New match `teams_set` with the top suggested captains (fresh pair) and a balanced split; no vote | DB | P0 |
+| LIFE-15 | Play again limits | Non-participant calls it; a participant 2h 1m after `over_at`; a participant on a `live` match | `NOT_A_PARTICIPANT`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
+| LIFE-16 | Leaving and arriving between games | After play again, two players tap Can't make it and one new player joins | Leavers removed without a rebalance; joiner backfilled; `start_match` refused with `NOT_ENOUGH_PLAYERS` below 6 | DB | P1 |
 | LIFE-17 | Match day uses league time | Games at 05:00 and 07:00 IST on the same date (the first is the previous UTC day) | Same match day | DB | P1 |
-| LIFE-18 | Play again UI | Captain opens Teams after Match over | Same sides / New sides shown; others see "Game over · rate after your last game today"; the new match shows "Game 2 today" | E2E | P1 |
+| LIFE-18 | Play again UI | A player opens the Match screen after Match over | Same sides / New sides shown to players in the match; the new match shows "Game 2 today" | E2E | P1 |
+| LIFE-19 | Start and undo UI | Tap Start match; confirm; within 5 minutes tap Undo start | Confirm reads "Start with 8 players? Teams can't change after this."; Live shows Match over and Undo start with the time left; Undo returns to Teams | Unit | P1 |
 
 ## RATE — Post-match rating and the rating gate
 
@@ -185,7 +167,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RATE-13 | Window ends at the next match day | Caller's next match on a later day is `live`; try rating the earlier one | `RATING_WINDOW_CLOSED` | DB | P1 |
 | RATE-14 | Invalid targets | Rate self; rate a non-participant; rate during `live` | `SELF_RATING`; rejected; rejected | DB | P0 |
 | RATE-15 | Score bounds | Submit 0 and 11 | Rejected by the CHECK constraint | DB | P1 |
-| RATE-16 | Soft gate UI | Pending player taps I'm in | Rate screen opens with "Join now, rate later" at the bottom; finishing returns to the request and joins automatically; tapping the link joins immediately | E2E | P0 |
+| RATE-16 | Soft gate UI | Pending player taps I'm in | Rate screen opens with "Join now, rate later" at the bottom; finishing returns to the Match screen and joins automatically; tapping the link joins immediately | E2E | P0 |
 | RATE-16b | Hard gate UI | Same with `rating_gate = 'hard'` | "Join now, rate later" is not shown | E2E | P1 |
 | RATE-17 | Rate screen UI | Open the Rate screen | No score preselected; Next disabled until all three skills are scored or skipped | E2E | P1 |
 | RATE-18 | Late banner | Open Rate after 48h | Banner explains late ratings still count and unlock the latest rankings | E2E | P2 |
@@ -193,9 +175,9 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RATE-20 | Unlock on last answer | Same player answers their final teammate | Next `get_leaderboard` call returns current data, `stale = false` | DB | P0 |
 | RATE-21 | Stale is consistent | Pending player opens Home, Rankings and Profile | All three show the locked banner; none shows fresh numbers | E2E | P0 |
 | RATE-22 | Completion counter | 8 of 11 participants finish | `get_rating_completion` returns 8 / 11 with no names; Rate header shows "8 of 11 have rated" | DB + E2E | P1 |
-| RATE-23 | One push per day | 3-game day: captain marks each game over and plays again twice; `tick()` after each | No rating push while a later game that day is before `over`; each player gets one push 10 min after their last game, covering all their games; a player who left after game 1 gets theirs then | DB + Manual | P1 |
+| RATE-23 | One push per day | 3-game day: a player marks each game over and plays again twice; `tick()` after each | No rating push while a later game that day is before `over`; each player gets one push 10 min after their last game, covering all their games; a player who left after game 1 gets theirs then | DB + Manual | P1 |
 | RATE-24 | Health query | Run `rating_health.sql` on fixture matches | Per match: share finished within 48h and share of unseen skips, matching hand counts | DB | P1 |
-| RATE-25 | Same-day game never gates | Game 1 `over` with answers missing; on game 2 the same day: `join_match` with `rating_gate = 'hard'`, `vote_matchup`, be suggested and nominated | All succeed; the player counts in the 60% denominator | DB | P0 |
+| RATE-25 | Same-day game never gates | Game 1 `over` with answers missing; on game 2 the same day: `join_match` with `rating_gate = 'hard'`, be a suggested captain | Both succeed | DB | P0 |
 | RATE-26 | Rate after the last game | Game 2 the same day is `live`; submit ratings for game 1 | Accepted | DB | P0 |
 | RATE-27 | The whole day gates the next day | Day 1 has 3 games; player finished game 3 only; next day, `rating_gate = 'hard'` and `join_match` | `RATING_PENDING`; `get_pending_rating` returns game 1 with `games = 2` | DB | P0 |
 | RATE-28 | Day queue order | Open Rate after a 3-game day | Game 1's queue first with "Game 1 of 3 · player 1 of 11"; finishing it moves to game 2 | E2E | P1 |
@@ -262,7 +244,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
 | LB-01 | Sorting | Fixture after reveal; each tab | Order matches the fixture's expected ranking in every tab | DB + E2E | P0 |
-| LB-02 | Provisional label | Player with 2 rated matches and 4 S0 raters | "Provisional" shown | E2E | P1 |
+| LB-02 | Player cards, no jargon | Rankings after the reveal | Rows are mini player cards with rank, avatar, name and score in the tier colour; your row highlighted; no "Provisional" label; "How ratings work" opens the sheet | E2E | P1 |
 | LB-03 | Movement | Two snapshots with a rank change | Arrow and amount on the Overall tab only | DB + E2E | P1 |
 | LB-04 | Profile trend | Player with 5 rated matches | Chart plots 5 points; skill toggle switches series | E2E | P2 |
 | LB-05 | Empty states | No matches played after reveal | Profile history shows an empty state, not an error | E2E | P2 |
@@ -288,8 +270,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | PWA-01 | Installable | Lighthouse on production | PWA installable check passes | Manual | P1 |
 | PWA-02 | Update prompt | Deploy a change with the app open | "Update available · Reload" toast; reload shows the new version | Manual | P1 |
 | PWA-03 | iOS install sheet | Open in iPhone Safari (not installed) | One-time Add to Home Screen sheet | Manual | P1 |
-| PWA-04 | Quorum push | 10th player joins | Other participants get "Captain vote is open" | E2E / Manual | P1 |
-| PWA-05 | Nudge throttle | Players 7, 8, 9 join within 20 minutes | One "N more needed" push in that hour | DB | P2 |
+| PWA-04 | Teams-out push | A player makes teams for a match with an installed participant | That participant gets "Teams are out" and the tap opens the Match screen | Manual | P1 |
 | PWA-06 | Dead subscription | Push endpoint returns 410 | Subscription row deleted | Unit | P2 |
 | PWA-07 | Deep link | Tap a "Rate your match" push | Opens the Rate screen for that match | Manual | P2 |
 
@@ -298,15 +279,20 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
 | UX-01 | Automated a11y | axe-core on every route | Zero moderate or worse violations | E2E | P1 |
-| UX-02 | Keyboard only | Complete Rate and Teams with keyboard | Possible, with visible focus rings | Manual | P2 |
+| UX-02 | Keyboard only | Complete Rate and make, move and start teams on the Match screen with the keyboard | Possible, with visible focus rings | Manual | P2 |
 | UX-03 | Widths | 320px and 430px on every route | No horizontal scroll; all tap targets ≥ 44px | E2E | P1 |
 | UX-04 | Offline | Cut the network on Home and Rate | Error states with retry; unsaved rating shows "Not saved · retry" | E2E | P1 |
-| UX-05 | Sunlight check | Leaderboard and Teams outdoors at the ground | Readable at arm's length | Manual | P2 |
+| UX-05 | Sunlight check | Rankings and the Match teams board outdoors at the ground | Readable at arm's length | Manual | P2 |
+| UX-06 | First-join alerts prompt | Join a match for the first time on a device; join another | One sheet "Get a nudge when teams are out?" with Turn on / Not now after the first; never again; Match alerts lives under Me | Unit | P1 |
+| UX-07 | Three-tab bar | Open each route | Bottom bar shows Home, Rankings, Me; no Teams tab; `/matches/:id/teams` and `/matches/:id/captains` land on the Match screen; the Home avatar opens Me | Unit + E2E | P1 |
+| UX-08 | No jargon | Search `src/` and open Rankings, Profile, Rate | No "Provisional", "Rated by", "Calibrated" or "Recent matches count more"; the How ratings work sheet carries the plain explanation | Unit | P2 |
+| UX-09 | What's next priority | Home with a pending rating, a `teams_set` match, an upcoming match and Season 0 open, removing one at a time | Hero card shows, in order: rate, "Teams are out ›", the next match with I'm in, Season 0, "Propose a match" | Unit | P1 |
+| UX-10 | Reduced motion | `prefers-reduced-motion: reduce` | Stage slides and pops don't animate | Manual | P2 |
 
 ## E2E — Full journeys
 
 | ID | Case | Steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| E2E-01 | Full match | 12 fixture players: propose → 10 join → 2 late joins → matchup vote → split → one trade → both press start → over → a captain taps Play again (same sides) → both press start → over → all rate both games (one unseen skip) → a player with an unfinished queue joins the next match via "Join now, rate later", is refused a matchup vote, and sees stale rankings → close via `tick()` | Leaderboard reflects the new ratings; the pending player sees them only after finishing | E2E | P0 |
+| E2E-01 | Full match | 12 fixture players: propose (proposer in) → 7 more join → make teams → move one player → start (confirm) → undo → start → a non-captain marks over → Play again (same sides) → start → over → all rate both games (one unseen skip) → a player with an unfinished queue joins the next match via "Join now, rate later", is not a suggested captain, and sees stale rankings → close via `tick()` | Leaderboard reflects the new ratings; the pending player sees them only after finishing | E2E | P0 |
 | E2E-02 | Season 0 | All players rate 3 skills → reveal time passes → `tick()` | Leaderboard appears with Provisional labels where expected | E2E | P0 |
 | E2E-03 | Field rehearsal | 10+ colleagues run one real match on their own phones | No blockers; note confusing moments for a fix list | Manual | P0 |
