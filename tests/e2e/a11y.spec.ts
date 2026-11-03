@@ -3,9 +3,36 @@ import { expect, test, type Page } from '@playwright/test'
 import { SIGNED_IN_STATE, sql } from './helpers.ts'
 
 // Task 22: accessibility. UX-01 runs axe-core on every route and fails on anything moderate or
-// worse; UX-02 completes Rate and a captain's trade with the keyboard alone.
+// worse; UX-02 completes Rate and moves a player between teams with the keyboard alone.
 
 const ROUTES = ['/', '/season0', '/matches/new', '/rankings', '/teams', '/rate', '/me']
+
+/** A teams_set match today with Dev (the signed-in player) and 7 others, split by the balancer. */
+async function teamsMatch() {
+  const { rows } = await sql(`
+    insert into public.matches (proposed_by, starts_at, venue, status, captain_a, captain_b)
+    select d.id, now(), 'E2E a11y box', 'teams_set', a.id, k.id
+      from public.players d, public.players a, public.players k
+     where d.display_name = 'Dev' and a.display_name = 'Aman' and k.display_name = 'Kabir'
+    returning id`)
+  const matchId: string = rows[0].id
+  await sql(
+    `insert into public.match_participants (match_id, player_id)
+     select $1, id from public.players
+      where display_name in ('Dev', 'Kabir', 'Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan')`,
+    [matchId],
+  )
+  await sql('select private.balance_teams($1)', [matchId])
+  return matchId
+}
+
+async function sides(matchId: string) {
+  const { rows } = await sql(
+    'select player_id, team from public.match_participants where match_id = $1 order by player_id',
+    [matchId],
+  )
+  return JSON.stringify(rows)
+}
 
 async function axe(page: Page) {
   const { violations } = await new AxeBuilder({ page }).analyze()
@@ -54,6 +81,28 @@ test.describe('UX-01 axe on every route', () => {
         await sql(`update public.players set is_admin = false where display_name = 'Dev'`)
       }
     })
+
+    for (const status of ['teams_set', 'live', 'over'] as const) {
+      test(`UX-01 Match screen, ${status}`, async ({ page }) => {
+        const matchId = await teamsMatch()
+        try {
+          await sql(
+            `update public.matches
+                set status = $2::public.match_status,
+                    started_at = case when $2 <> 'teams_set' then now() end,
+                    over_at = case when $2 = 'over' then now() end
+              where id = $1`,
+            [matchId, status],
+          )
+          await page.goto(`/matches/${matchId}`)
+          await expect(page.getByRole('heading', { level: 2, name: /TEAM A/ })).toBeVisible()
+          await page.waitForLoadState('networkidle')
+          expect(await axe(page)).toEqual([])
+        } finally {
+          await sql('delete from public.matches where id = $1', [matchId])
+        }
+      })
+    }
 
     test('UX-01 account sheet open', async ({ page }) => {
       await page.goto('/')
@@ -120,40 +169,16 @@ test.describe('UX-02 keyboard only', () => {
     }
   })
 
-  // Trades are gone (Task 30); Task 31 replaces this with making teams by keyboard.
-  test.fixme('UX-02 a captain proposes a trade with the keyboard', async ({ page }) => {
-    const { rows } = await sql(`
-      insert into public.matches (proposed_by, starts_at, venue, status, captain_a, captain_b)
-      select d.id, now() + interval '3 hours', 'E2E box arena', 'teams_set', d.id, k.id
-        from public.players d, public.players k where d.display_name = 'Dev' and k.display_name = 'Kabir'
-      returning id`)
-    const matchId: string = rows[0].id
+  test('UX-02 moving a player between teams with the keyboard', async ({ page }) => {
+    const matchId = await teamsMatch()
     try {
-      await sql(
-        `insert into public.match_participants (match_id, player_id)
-         select $1, id from public.players
-          where display_name in ('Dev', 'Kabir', 'Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan', 'Rohan', 'Meera')`,
-        [matchId],
-      )
-      await sql('select private.balance_teams($1)', [matchId])
-      const { rows: sides } = await sql(
-        `select p.display_name, mp.team from public.match_participants mp join public.players p on p.id = mp.player_id
-          where mp.match_id = $1 and p.display_name not in ('Dev', 'Kabir') order by p.display_name`,
-        [matchId],
-      )
-      const mine = sides.find((s) => s.team === 'A')!.display_name
-      const theirs = sides.find((s) => s.team === 'B')!.display_name
-
-      await page.goto(`/teams?match=${matchId}`)
-      await expect(page.getByRole('heading', { level: 1, name: /Teams/ })).toBeVisible()
-      await tabTo(page, new RegExp(`^${mine}`))
+      const before = await sides(matchId)
+      await page.goto(`/matches/${matchId}`)
+      await expect(page.getByRole('button', { name: 'Start match' })).toBeVisible()
+      await tabTo(page, /move to Team/)
       await expectFocusRing(page)
-      await page.keyboard.press('Space')
-      await tabTo(page, new RegExp(`^${theirs}`))
       await page.keyboard.press('Enter')
-      await tabTo(page, 'Send to Kabir')
-      await page.keyboard.press('Enter')
-      await expect(page.getByText(`Waiting for Kabir to accept ${mine} ↔ ${theirs}`)).toBeVisible()
+      await expect.poll(async () => (await sides(matchId)) !== before).toBe(true)
     } finally {
       await sql('delete from public.matches where id = $1', [matchId])
     }

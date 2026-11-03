@@ -143,8 +143,7 @@ export type Match = {
   status: MatchStatus
   captain_a: string | null
   captain_b: string | null
-  a_start_at: string | null
-  b_start_at: string | null
+  started_at: string | null
   over_at: string | null
 }
 /** One player's answer to a request: in (left_at null) or "can't make it" (left_at set). */
@@ -155,50 +154,21 @@ export type Participant = {
   joined_at: string
   left_at: string | null
 }
-export type MatchupOption = {
-  id: string
-  player_1: string
-  player_2: string
-  source: 'suggested' | 'nominated'
-  overall_1: number | null
-  overall_2: number | null
-  /** When this pair last captained against each other; null if never. */
-  last_faced_at: string | null
-  /** Captaincies between the two in their own last 3 matches. */
-  recent_captaincies: number
-  /** Null until the caller has voted (or the vote is over). */
-  votes: number | null
-}
-export type MatchupState = {
-  status: MatchStatus
-  vote_closes_at: string | null
-  captain_a: string | null
-  captain_b: string | null
-  my_vote: string | null
-  /** The caller has an unfinished rating that blocks voting in this match. */
-  pending: boolean
-  participants: number
-  voted: number
-  options: MatchupOption[]
-}
-export type SkillTriple = { bat: number | null; bowl: number | null; field: number | null }
-export type TeamBalance = {
+/** A suggested captain pair (ids only; overalls come from get_team_balance). */
+export type CaptainPair = { captain_a: string; captain_b: string }
+/** Team averages and % even (move_player returns this; get_team_balance adds the rest). */
+export type Balance = {
   a: SkillTriple
   b: SkillTriple
   gap: number | null
   evenness: number | null
+}
+export type SkillTriple = { bat: number | null; bowl: number | null; field: number | null }
+export type TeamBalance = Balance & {
   /** 1 for the first game of its match day, 2 for the next, ... */
   game_of_day: number
   /** Overall from the latest snapshot; null when unrated. */
   players: { player_id: string; overall: number | null }[]
-}
-export type Trade = {
-  id: string
-  match_id: string
-  proposed_by: string
-  give_player: string
-  get_player: string
-  status: 'pending' | 'accepted' | 'rejected' | 'withdrawn' | 'void'
 }
 export type PendingRating = {
   match_id: string
@@ -221,10 +191,10 @@ export type QueuePlayer = {
 export type MatchScores =
   { bat: number | null; bowl: number | null; field: number } | { unseen: true }
 const MATCH_COLUMNS =
-  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, a_start_at, b_start_at, over_at'
+  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
 /** Statuses shown as upcoming on Home: being organised, being played, or just over. */
-const UPCOMING: MatchStatus[] = ['proposed', 'matchup_vote', 'teams_set', 'live', 'over']
+const UPCOMING: MatchStatus[] = ['proposed', 'teams_set', 'live', 'over']
 
 /** PIN every fixture player has in test mode (docs/PLAN.md, Task 8). */
 export const TEST_MODE_PIN = '0000'
@@ -307,43 +277,36 @@ export const api = {
       participants: participants.filter((p) => p.match_id === match.id),
     }))
   },
-  getMatchupState: (matchId: string) =>
-    rpc<MatchupState | null>('get_matchup_state', { p_match_id: matchId }),
-  voteMatchup: (matchId: string, optionId: string) =>
-    rpc<void>('vote_matchup', { p_match_id: matchId, p_option_id: optionId }),
-  nominateMatchup: (matchId: string, player1: string, player2: string) =>
-    rpc<string>('nominate_matchup', {
-      p_match_id: matchId,
-      p_player_1: player1,
-      p_player_2: player2,
-    }),
   getTeamBalance: (matchId: string) =>
     rpc<TeamBalance>('get_team_balance', { p_match_id: matchId }),
-  previewTrade: (matchId: string, give: string, get: string) =>
-    rpc<{ before: number; after: number }>('preview_trade', {
+  suggestCaptains: (matchId: string) =>
+    rpc<CaptainPair[]>('suggest_captains', { p_match_id: matchId }),
+  /** No captains: the top suggestion. Always a fresh split. */
+  makeTeams: (matchId: string, captains?: CaptainPair) =>
+    rpc<void>('make_teams', {
       p_match_id: matchId,
-      p_give: give,
-      p_get: get,
+      p_captain_a: captains?.captain_a ?? null,
+      p_captain_b: captains?.captain_b ?? null,
     }),
-  proposeTrade: (matchId: string, give: string, get: string) =>
-    rpc<string>('propose_trade', { p_match_id: matchId, p_give: give, p_get: get }),
-  respondTrade: (tradeId: string, accept: boolean) =>
-    rpc<void>('respond_trade', { p_trade_id: tradeId, p_accept: accept }),
-  withdrawTrade: (tradeId: string) => rpc<void>('withdraw_trade', { p_trade_id: tradeId }),
-  pressStart: (matchId: string) => rpc<void>('press_start', { p_match_id: matchId }),
+  movePlayer: (matchId: string, playerId: string) =>
+    rpc<Balance>('move_player', { p_match_id: matchId, p_player_id: playerId }),
+  startMatch: (matchId: string) => rpc<void>('start_match', { p_match_id: matchId }),
+  undoStart: (matchId: string) => rpc<void>('undo_start', { p_match_id: matchId }),
   markOver: (matchId: string) => rpc<void>('mark_over', { p_match_id: matchId }),
   playAgain: (matchId: string, newSides: boolean) =>
     rpc<string>('play_again', { p_match_id: matchId, p_new_sides: newSides }),
-  /** The match's pending trade, if any (at most one). */
-  pendingTrade: (matchId: string) =>
-    rows<Trade | null>(
+  /** The venue of the most recently proposed match, to pre-fill the propose form. */
+  async lastVenue() {
+    const row = await rows<{ venue: string } | null>(
       supabase()
-        .from('trades')
-        .select('id, match_id, proposed_by, give_player, get_player, status')
-        .eq('match_id', matchId)
-        .eq('status', 'pending')
+        .from('matches')
+        .select('venue')
+        .order('created_at', { ascending: false })
+        .limit(1)
         .maybeSingle(),
-    ),
+    )
+    return row?.venue ?? null
+  },
   getPendingRating: (forMatch?: string) =>
     rpc<PendingRating | null>('get_pending_rating', forMatch ? { p_for_match: forMatch } : {}),
   getRatingQueue: (matchId: string) =>

@@ -5,7 +5,6 @@ import { RpcError } from './api.ts'
 
 const MESSAGES: Record<string, string> = {
   MATCH_NOT_JOINABLE: 'This match is no longer open for joining.',
-  NOT_CAPTAIN: 'Only a captain can do that.',
   NOT_PROPOSER: 'Only the player who proposed this match can cancel it.',
   INVALID_TRANSITION: "That can't be done at this stage of the match.",
   RATING_WINDOW_CLOSED: 'Rating is closed for this match.',
@@ -18,11 +17,6 @@ const MESSAGES: Record<string, string> = {
   NOT_A_PARTICIPANT: 'Only players in this match can do that.',
   NOT_MATCH_DAY: 'That can only be done on the day of the match.',
   UNDO_EXPIRED: 'It’s been more than 5 minutes, so the start can’t be undone.',
-  OWN_PAIR: 'You can’t vote for a pair you’re in.',
-  MATCHUP_FULL: 'There are already 6 matchups to choose from.',
-  MATCHUP_EXISTS: 'That matchup is already on the list.',
-  BAD_TRADE: 'Pick one of your players and one of theirs. Captains stay put.',
-  TRADE_PENDING: 'There’s already a trade waiting for an answer.',
   FIELDING_REQUIRED: 'Score their fielding, or tap “Didn’t see enough”.',
   NOT_ADMIN: 'Only an admin can do that.',
   NAME_INVALID: 'Use 2–20 letters. Spaces, dots, apostrophes and hyphens are fine.',

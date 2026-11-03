@@ -6,7 +6,7 @@ import { AccountSheet } from '../components/AccountSheet.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { api, type Match, type Participant } from '../lib/api.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
-import { playersIn, quorumText } from '../lib/match.ts'
+import { playersIn, statusLine } from '../lib/match.ts'
 import styles from './Home.module.css'
 
 // Header from design-reference/Main.dc.html. Before the reveal, Season 0 is the primary action
@@ -31,7 +31,7 @@ function MatchCard(props: {
       <span className={styles.matchSub}>
         {match.venue} · {inCount} in{answer ? ` · ${answer}` : ''}
       </span>
-      <span className={styles.matchStatus}>{quorumText(match.status, inCount, minPlayers)} ›</span>
+      <span className={styles.matchStatus}>{statusLine(match.status, inCount, minPlayers)} ›</span>
     </Link>
   )
 }

@@ -1,0 +1,12 @@
+.avatar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid rgba(226, 204, 150, 0.35);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  color: var(--color-gold-light);
+  letter-spacing: 0.02em;
+}

@@ -1,0 +1,118 @@
+/* The propose form (docs/PLAN.md → Screens → Propose). */
+.screen {
+  padding: 14px var(--gutter) var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.top {
+  margin: 0 -8px -8px;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 8px;
+  color: var(--color-gold);
+  font-weight: 600;
+  font-size: 15px;
+  text-decoration: none;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.muted {
+  margin: 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.when {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.now,
+.nowOn {
+  min-height: var(--tap-target);
+  padding: 0 22px;
+  border-radius: 22px;
+  border: 1px solid var(--color-gold);
+  background: transparent;
+  color: var(--color-gold-light);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.nowOn {
+  background: var(--color-gold);
+  color: var(--color-ground);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.field input {
+  min-height: var(--tap-target);
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-panel);
+  color: var(--color-text);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+}
+
+.error {
+  margin: 0;
+  font-size: 14px;
+  color: var(--color-negative);
+}
+
+.error:empty {
+  display: none;
+}
+
+.submit {
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  border: none;
+  background: var(--color-gold);
+  color: var(--color-ground);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}

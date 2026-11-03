@@ -29,7 +29,6 @@ describe('app shell', () => {
   it.each([
     ['/', 'OFFICE CRICKET LEAGUE'],
     ['/matches/new', 'Propose a match'],
-    ['/teams', 'Teams'],
     ['/rankings', 'Rankings'],
     ['/me', 'Sachin'],
   ])('shows the bottom nav on %s', (path, title) => {
@@ -41,7 +40,6 @@ describe('app shell', () => {
   it.each([
     ['/season0', 'Season 0'],
     ['/rate', 'Rate a player'],
-    ['/matches/abc/captains', 'Captain matchup vote'],
   ])('hides the bottom nav on %s', (path, title) => {
     const html = render(path)
     expect(html).toContain(title)

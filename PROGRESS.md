@@ -51,7 +51,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6b — Simpler match flow, cleanup and visual refresh
 
-- [ ] 30. Database rules for the new match flow
+- [x] 30. Database rules for the new match flow — migration `20261114100000_match_flow.sql`: min_players 6, `keeps_captains`/`captaincy_counted`, `suggest_captains`, `make_teams`, `move_player`, `start_match`, `undo_start` (5 min, UNDO_EXPIRED), any participant marks over and plays again (new sides straight to teams_set), propose joins the proposer (30-min grace), captain leaving → next suggestion, tick cancels proposed +2h and unstarted teams +3h, `teams_made` push replaces vote/captain/more-needed/trade pushes, NOT_MATCH_DAY; vote/trade/press_start RPCs dropped, tables kept. pgTAP match_flow (32: TEAM-*), lifecycle (38), match_requests (25), push_events (10); matchups/trades tests removed; test-mode.spec removed (TM-01/02 retired). ci #84 green.
 - [ ] 31. Match screen and Propose
 - [ ] 32. Home, Rankings, Profile, Me and the visual system
 - [ ] 33. Season 0 card flow and the remaining cleanup

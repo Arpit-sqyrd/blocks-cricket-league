@@ -1,0 +1,584 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { playersQuery, useMe } from '../auth/session.ts'
+import { Avatar } from '../components/Avatar.tsx'
+import { BalanceMeter } from '../components/BalanceMeter.tsx'
+import { api, type CaptainPair, type Match, type Participant } from '../lib/api.ts'
+import { errorMessage } from '../lib/errors.ts'
+import { formatDateTime, formatScore } from '../lib/format.ts'
+import { clock, isOpen, playersIn, playersOut, statusLine, undoLeft } from '../lib/match.ts'
+import styles from './Match.module.css'
+
+// The Match screen (docs/PLAN.md → Screens → Match): one screen whose body follows the status.
+// Who's in → Teams (captains, tap to move, balance, Start with a confirm) → Live (Match over,
+// Undo start for 5 minutes) → Over (rate, Play again). Everything here is done by anyone in the
+// match; the database enforces it. I'm in sends a player with a pending rating to Rate first.
+
+const NEW_FOR_MS = 10 * 60 * 1000
+const PLAY_AGAIN_MS = 2 * 36e5
+const STAGE: Record<Match['status'], string> = {
+  proposed: 'Who’s in',
+  matchup_vote: 'Who’s in',
+  teams_set: 'Teams are out',
+  live: 'Match on',
+  over: 'Match over',
+  closed: 'Match over',
+  cancelled: 'Cancelled',
+}
+
+export default function MatchScreen() {
+  const { matchId } = useParams()
+  // A new key per match, so Play again lands on a fresh screen.
+  return <MatchView key={matchId} matchId={matchId!} />
+}
+
+function BackHome() {
+  return (
+    <div className={styles.top}>
+      <Link to="/" className={styles.back}>
+        ‹ Home
+      </Link>
+    </div>
+  )
+}
+
+const samePair = (p: CaptainPair, a: string | null, b: string | null) =>
+  (p.captain_a === a && p.captain_b === b) || (p.captain_a === b && p.captain_b === a)
+
+function MatchView({ matchId }: { matchId: string }) {
+  const { data: me } = useMe()
+  const players = useQuery(playersQuery)
+  const queryClient = useQueryClient()
+  const navigate = useNavigate()
+  const request = useQuery({
+    queryKey: ['match', matchId],
+    queryFn: () => api.getMatch(matchId),
+    // Everyone at the ground sees the same sides while the group adjusts them.
+    refetchInterval: (q) => {
+      const status = q.state.data?.match.status
+      return status === 'teams_set' || status === 'live' ? 10_000 : false
+    },
+  })
+  const status = request.data?.match.status
+  const hasTeams =
+    status === 'teams_set' || status === 'live' || status === 'over' || status === 'closed'
+  const balance = useQuery({
+    queryKey: ['balance', matchId],
+    queryFn: () => api.getTeamBalance(matchId),
+    enabled: hasTeams,
+  })
+  const amIn = !!request.data?.participants.some((p) => p.player_id === me?.id && !p.left_at)
+  const suggestions = useQuery({
+    queryKey: ['captains', matchId],
+    queryFn: () => api.suggestCaptains(matchId),
+    enabled: status === 'teams_set' && amIn,
+  })
+
+  // The clock, for "New" tags, the undo countdown and Play again. Ticks only while live.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (status !== 'live') return
+    const timer = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(timer)
+  }, [status])
+
+  const [confirm, setConfirm] = useState<'start' | 'over' | 'cancel' | null>(null)
+  const [picking, setPicking] = useState<string[] | null>(null)
+
+  const refresh = () =>
+    Promise.all(
+      [['match', matchId], ['balance', matchId], ['captains', matchId], ['matches']].map(
+        (queryKey) => queryClient.invalidateQueries({ queryKey }),
+      ),
+    )
+  const answer = useMutation({
+    // Soft rating gate: a pending player goes to Rate first, with "Join now, rate later" there.
+    mutationFn: async (going: boolean) => {
+      if (!going) return api.leaveMatch(matchId)
+      if (await api.getPendingRating(matchId)) {
+        navigate(`/rate?join=${matchId}`)
+        return
+      }
+      return api.joinMatch(matchId)
+    },
+    onSettled: refresh,
+  })
+  const make = useMutation({
+    mutationFn: (captains?: CaptainPair) => api.makeTeams(matchId, captains),
+    onSuccess: () => setPicking(null),
+    onSettled: refresh,
+  })
+  const move = useMutation({
+    mutationFn: (playerId: string) => api.movePlayer(matchId, playerId),
+    onSettled: refresh,
+  })
+  const start = useMutation({
+    mutationFn: () => api.startMatch(matchId),
+    onSuccess: () => setNow(Date.now()),
+    onSettled: () => {
+      setConfirm(null)
+      return refresh()
+    },
+  })
+  const undo = useMutation({ mutationFn: () => api.undoStart(matchId), onSettled: refresh })
+  const over = useMutation({
+    mutationFn: () => api.markOver(matchId),
+    onSettled: () => {
+      setConfirm(null)
+      return refresh()
+    },
+  })
+  const cancel = useMutation({
+    mutationFn: () => api.cancelMatch(matchId),
+    onSettled: () => {
+      setConfirm(null)
+      return refresh()
+    },
+  })
+  const again = useMutation({
+    mutationFn: (newSides: boolean) => api.playAgain(matchId, newSides),
+    onSuccess: async (id) => {
+      await queryClient.invalidateQueries({ queryKey: ['matches'] })
+      navigate(`/matches/${id}`)
+    },
+  })
+
+  const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
+  const nameOf = (id: string | null | undefined) => (id ? (names.get(id) ?? 'Someone') : '')
+
+  if (request.isPending || !request.data) {
+    return (
+      <section className={styles.screen}>
+        <BackHome />
+        <h1 className={styles.title}>Match</h1>
+        {request.isPending ? (
+          <p className={styles.muted} role="status">
+            Loading…
+          </p>
+        ) : request.isError ? (
+          <div className={styles.status}>
+            <p className={styles.muted}>Couldn't load this match.</p>
+            <button type="button" className={styles.ghost} onClick={() => request.refetch()}>
+              Try again
+            </button>
+          </div>
+        ) : (
+          <p className={styles.muted}>Match not found.</p>
+        )}
+      </section>
+    )
+  }
+
+  const { match, participants } = request.data
+  const minPlayers = me?.config.min_players ?? 6
+  const inList = playersIn(participants)
+  const outList = playersOut(participants)
+  const mine = participants.find((p) => p.player_id === me?.id)
+  const amOut = !!mine?.left_at
+  const open = isOpen(match.status)
+  const need = Math.max(0, minPlayers - inList.length)
+  const isCaptain = (id: string) => id === match.captain_a || id === match.captain_b
+  const overall = new Map((balance.data?.players ?? []).map((p) => [p.player_id, p.overall]))
+  const game = balance.data?.game_of_day ?? 1
+  const left = match.status === 'live' ? undoLeft(match.started_at, now) : 0
+  const canPlayAgain =
+    match.status === 'over' &&
+    !!match.over_at &&
+    now - new Date(match.over_at).getTime() < PLAY_AGAIN_MS
+  const busy =
+    answer.isPending ||
+    make.isPending ||
+    move.isPending ||
+    start.isPending ||
+    undo.isPending ||
+    over.isPending ||
+    cancel.isPending ||
+    again.isPending
+  const failure =
+    answer.error ??
+    make.error ??
+    move.error ??
+    start.error ??
+    undo.error ??
+    over.error ??
+    cancel.error ??
+    again.error
+  const side = (team: 'A' | 'B') => inList.filter((p) => p.team === team)
+  const canMove = match.status === 'teams_set' && amIn
+
+  const answers = open && (
+    <div className={styles.answers}>
+      <button
+        type="button"
+        aria-pressed={amIn}
+        className={amIn ? styles.inOn : styles.in}
+        disabled={busy}
+        onClick={() => !amIn && answer.mutate(true)}
+      >
+        I’m in
+      </button>
+      <button
+        type="button"
+        aria-pressed={amOut}
+        className={amOut ? styles.outOn : styles.out}
+        disabled={busy}
+        onClick={() => !amOut && answer.mutate(false)}
+      >
+        Can’t make it
+      </button>
+    </div>
+  )
+
+  const playerRow = (p: Participant, team: 'A' | 'B') => {
+    const captain = isCaptain(p.player_id)
+    const isNew =
+      match.status === 'teams_set' && !captain && now - new Date(p.joined_at).getTime() < NEW_FOR_MS
+    const body = (
+      <>
+        <Avatar id={p.player_id} name={nameOf(p.player_id)} size={30} />
+        <span className={styles.playerName}>
+          {nameOf(p.player_id)}
+          {captain ? ' (C)' : ''}
+          {p.player_id === me?.id ? <span className={styles.you}> you</span> : null}
+          {isNew ? <span className={styles.new}> New</span> : null}
+        </span>
+        <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>
+      </>
+    )
+    return (
+      <li key={p.player_id}>
+        {canMove && !captain ? (
+          <button
+            type="button"
+            className={styles.player}
+            disabled={busy}
+            onClick={() => move.mutate(p.player_id)}
+          >
+            {body}
+            <span className={styles.srOnly}> move to Team {team === 'A' ? 'B' : 'A'}</span>
+          </button>
+        ) : (
+          <div className={styles.playerStatic}>{body}</div>
+        )}
+      </li>
+    )
+  }
+
+  const board = (
+    <div className={styles.board}>
+      {(['A', 'B'] as const).map((team) => (
+        <div key={team} className={team === 'A' ? styles.sideA : styles.sideB}>
+          <h2 className={styles.sideTitle}>
+            TEAM {team}
+            <span className={styles.sideCaptain}>
+              {nameOf(team === 'A' ? match.captain_a : match.captain_b)}
+            </span>
+          </h2>
+          <ul className={styles.players}>{side(team).map((p) => playerRow(p, team))}</ul>
+        </div>
+      ))}
+    </div>
+  )
+
+  const captainsPanel = amIn && (
+    <div className={styles.captains}>
+      <p className={styles.label}>
+        Captains · {nameOf(match.captain_a)} v {nameOf(match.captain_b)}
+      </p>
+      {picking === null ? (
+        <div className={styles.chips}>
+          {(suggestions.data ?? []).map((pair) => {
+            const current = samePair(pair, match.captain_a, match.captain_b)
+            return (
+              <button
+                key={pair.captain_a + pair.captain_b}
+                type="button"
+                className={current ? styles.chipOn : styles.chip}
+                aria-pressed={current}
+                disabled={busy || current}
+                onClick={() => make.mutate(pair)}
+              >
+                {nameOf(pair.captain_a)} v {nameOf(pair.captain_b)}
+              </button>
+            )
+          })}
+          <button
+            type="button"
+            className={styles.chip}
+            disabled={busy}
+            onClick={() => setPicking([])}
+          >
+            Pick any two
+          </button>
+        </div>
+      ) : (
+        <div className={styles.picker}>
+          <p className={styles.muted}>Pick two captains ({picking.length} of 2)</p>
+          <div className={styles.chips}>
+            {inList.map((p) => {
+              const on = picking.includes(p.player_id)
+              return (
+                <button
+                  key={p.player_id}
+                  type="button"
+                  className={on ? styles.chipOn : styles.chip}
+                  aria-pressed={on}
+                  disabled={!on && picking.length >= 2}
+                  onClick={() =>
+                    setPicking(
+                      on ? picking.filter((x) => x !== p.player_id) : [...picking, p.player_id],
+                    )
+                  }
+                >
+                  {nameOf(p.player_id)}
+                </button>
+              )
+            })}
+          </div>
+          <div className={styles.row}>
+            <button
+              type="button"
+              className={styles.primarySmall}
+              disabled={picking.length !== 2 || busy}
+              onClick={() => make.mutate({ captain_a: picking[0], captain_b: picking[1] })}
+            >
+              Make them captains
+            </button>
+            <button type="button" className={styles.ghost} onClick={() => setPicking(null)}>
+              Never mind
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+
+  let stage
+  if (match.status === 'proposed' || match.status === 'matchup_vote') {
+    stage = (
+      <>
+        <div className={styles.card}>
+          <p className={styles.count}>
+            {inList.length}
+            <span className={styles.countOf}> in</span>
+          </p>
+          <p className={styles.line} aria-live="polite">
+            {statusLine(match.status, inList.length, minPlayers)}
+          </p>
+          {answers}
+          {amIn ? (
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={need > 0 || busy}
+              onClick={() => make.mutate(undefined)}
+            >
+              Make teams
+            </button>
+          ) : (
+            <p className={styles.muted}>Anyone who’s in can make teams once {minPlayers} are in.</p>
+          )}
+        </div>
+        <div className={styles.who}>
+          <h2 className={styles.h2}>Who’s in</h2>
+          {inList.length === 0 ? (
+            <p className={styles.muted}>Nobody yet. Be the first.</p>
+          ) : (
+            <ul className={styles.faces}>
+              {inList.map((p) => (
+                <li key={p.player_id} className={styles.face}>
+                  <Avatar id={p.player_id} name={nameOf(p.player_id)} size={40} />
+                  <span className={styles.faceName}>
+                    {nameOf(p.player_id)}
+                    {p.player_id === me?.id ? ' (you)' : ''}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={styles.muted}>{outList.length} can’t make it</p>
+        </div>
+      </>
+    )
+  } else if (match.status === 'teams_set') {
+    stage = (
+      <>
+        {captainsPanel}
+        {board}
+        <BalanceMeter balance={balance.data} sizeA={side('A').length} sizeB={side('B').length} />
+        {amIn &&
+          (confirm === 'start' ? (
+            <div className={styles.confirm} role="group" aria-label="Start the match">
+              <p className={styles.confirmText}>
+                Start with {inList.length} players? Teams can’t change after this.
+              </p>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.primarySmall}
+                  disabled={busy}
+                  onClick={() => start.mutate()}
+                >
+                  Start
+                </button>
+                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+                  Not yet
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={need > 0 || busy}
+                onClick={() => setConfirm('start')}
+              >
+                Start match
+              </button>
+              {need > 0 && (
+                <p className={styles.line}>{statusLine(match.status, inList.length, minPlayers)}</p>
+              )}
+            </>
+          ))}
+        {answers}
+      </>
+    )
+  } else if (match.status === 'live') {
+    stage = (
+      <>
+        <p className={styles.pop}>Match on</p>
+        {board}
+        {amIn &&
+          (confirm === 'over' ? (
+            <div className={styles.confirm} role="group" aria-label="End the match">
+              <p className={styles.confirmText}>Is the match over? Rating opens for everyone.</p>
+              <div className={styles.row}>
+                <button
+                  type="button"
+                  className={styles.primarySmall}
+                  disabled={busy}
+                  onClick={() => over.mutate()}
+                >
+                  Yes, it’s over
+                </button>
+                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+                  Not yet
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className={styles.primary}
+              disabled={busy}
+              onClick={() => setConfirm('over')}
+            >
+              Match over
+            </button>
+          ))}
+        {amIn && left > 0 && (
+          <button
+            type="button"
+            className={styles.ghost}
+            disabled={busy}
+            onClick={() => undo.mutate()}
+          >
+            Undo start · {clock(left)}
+          </button>
+        )}
+      </>
+    )
+  } else {
+    stage = (
+      <>
+        {hasTeams && board}
+        {match.status === 'over' && amIn && (
+          <Link to="/rate" className={styles.rateCard}>
+            <span className={styles.rateTitle}>Rate your teammates ›</span>
+            <span className={styles.muted}>
+              Rate after your last game today. It unlocks the latest rankings.
+            </span>
+          </Link>
+        )}
+        {canPlayAgain && amIn && (
+          <div className={styles.again}>
+            <h2 className={styles.h2}>Play again</h2>
+            <div className={styles.row}>
+              <button
+                type="button"
+                className={styles.primarySmall}
+                disabled={busy}
+                onClick={() => again.mutate(false)}
+              >
+                Same sides
+              </button>
+              <button
+                type="button"
+                className={styles.ghost}
+                disabled={busy}
+                onClick={() => again.mutate(true)}
+              >
+                New sides
+              </button>
+            </div>
+          </div>
+        )}
+      </>
+    )
+  }
+
+  const canCancel =
+    match.proposed_by === me?.id && (match.status === 'proposed' || match.status === 'teams_set')
+
+  return (
+    <section className={styles.screen}>
+      <BackHome />
+      <header className={styles.header}>
+        <span className={styles.eyebrow}>
+          {game > 1
+            ? `GAME ${game} TODAY`
+            : `PROPOSED BY ${nameOf(match.proposed_by).toUpperCase()}`}
+        </span>
+        <h1 className={styles.title}>{formatDateTime(match.starts_at)}</h1>
+        <p className={styles.muted}>
+          {match.venue} · <span className={styles.stageChip}>{STAGE[match.status]}</span>
+        </p>
+      </header>
+
+      <div key={match.status} className={styles.stage}>
+        {stage}
+      </div>
+
+      <p className={styles.error} role="alert">
+        {failure ? errorMessage(failure) : null}
+      </p>
+
+      {canCancel && (
+        <div className={styles.row}>
+          {confirm === 'cancel' ? (
+            <>
+              <span className={styles.muted}>Cancel this match for everyone?</span>
+              <button
+                type="button"
+                className={styles.danger}
+                disabled={busy}
+                onClick={() => cancel.mutate()}
+              >
+                Yes, cancel it
+              </button>
+              <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+                Keep it
+              </button>
+            </>
+          ) : (
+            <button type="button" className={styles.ghost} onClick={() => setConfirm('cancel')}>
+              Cancel match
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  )
+}
