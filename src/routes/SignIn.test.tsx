@@ -189,14 +189,22 @@ describe('Sign in screen', () => {
     expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
   })
 
-  it('AUTH-19 Forgot PIN shows the code to keep', async () => {
-    vi.mocked(api.requestPinReset).mockResolvedValue({ code: '482913' })
+  it('AUTH-19 Forgot PIN shows the code to keep, then the pending request', async () => {
+    vi.mocked(api.requestPinReset).mockImplementation(async () => {
+      vi.mocked(api.getMyAccess).mockResolvedValue({
+        ...NOBODY,
+        reset: { player_id: 'p-rohan', display_name: 'Rohan', state: 'pending' },
+      })
+      return { code: '482913' }
+    })
     const user = renderSignIn()
     await user.click(await screen.findByRole('button', { name: 'Rohan' }))
     await user.click(screen.getByRole('button', { name: 'Forgot PIN?' }))
     expect(await screen.findByRole('heading', { name: 'Request sent' })).toBeTruthy()
     expect(screen.getByText('482 913')).toBeTruthy()
     expect(api.requestPinReset).toHaveBeenCalledWith('p-rohan')
+    await user.click(screen.getByRole('button', { name: 'Back to sign in' }))
+    expect(await screen.findByRole('heading', { name: 'PIN reset requested' })).toBeTruthy()
   })
 
   it('AUTH-19 an approved reset on this browser chooses a new PIN without a code', async () => {

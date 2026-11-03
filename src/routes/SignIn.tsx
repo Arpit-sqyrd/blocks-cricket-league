@@ -104,6 +104,9 @@ export default function SignIn() {
       try {
         const { code } = await api.requestPinReset(player.id)
         go({ kind: 'reset-sent', player, code })
+        setResetDismissed(false)
+        // So "Back to sign in" shows the pending request instead of the stale answer.
+        await queryClient.invalidateQueries({ queryKey: accessQuery.queryKey })
       } catch (error) {
         // Already approved: finish here with the code shown when they asked.
         if (error instanceof RpcError && error.code === 'REQUEST_PENDING') {
