@@ -22,6 +22,15 @@ const MESSAGES: Record<string, string> = {
   BAD_TRADE: 'Pick one of your players and one of theirs. Captains stay put.',
   TRADE_PENDING: 'There’s already a trade waiting for an answer.',
   FIELDING_REQUIRED: 'Score their fielding, or tap “Didn’t see enough”.',
+  NOT_ADMIN: 'Only an admin can do that.',
+  NAME_INVALID: 'Use 2–20 letters. Spaces, dots, apostrophes and hyphens are fine.',
+  NAME_TAKEN: 'That name is taken. Add an initial to tell you apart.',
+  REQUEST_PENDING: 'There’s already a request waiting for an admin.',
+  REQUEST_NOT_FOUND: 'Another admin has already answered that request.',
+  LAST_ADMIN: 'The league needs at least one admin.',
+  PLAYER_IN_MATCH: 'They’re in a match that isn’t over yet.',
+  RESET_NOT_APPROVED: 'This PIN reset isn’t approved, or it has expired.',
+  BAD_CODE: 'That code doesn’t match. Check the code from when you asked.',
 }
 
 export const GENERIC_ERROR = 'Something went wrong. Try again.'
