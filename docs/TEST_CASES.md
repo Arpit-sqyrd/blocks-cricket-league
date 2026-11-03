@@ -38,6 +38,21 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-08 | Two devices, one player | Claim the same player from two sessions | Both sessions act as the same player | DB | P2 |
 | AUTH-09 | PIN is hashed | Inspect `players.pin_hash` after a claim | Starts with `$2` (bcrypt); never equals the PIN | DB | P0 |
 | AUTH-10 | Sign out | Tap Sign out | Returns to Sign in; old session no longer maps to the player | E2E | P1 |
+| AUTH-11 | Join request is not a player | New session calls `request_join('Rahul','4821')`, then `join_match`, `get_leaderboard`, `list_players` | Request is pending; the RPCs raise `NOT_SIGNED_IN`; Rahul is not listed; `get_my_access().state = 'pending'` | DB | P0 |
+| AUTH-12 | Names are unique ignoring case | Player Sachin exists; request 'sachin'. A pending request for 'Tej' exists; request ' tej ' | `NAME_TAKEN` both times; 'A', a 21-character name and 'R2D2' raise `NAME_INVALID` | DB | P0 |
+| AUTH-13 | One pending request per session | Same session calls `request_join` twice | Second raises `REQUEST_PENDING`; after `cancel_join_request` the name is free | DB | P1 |
+| AUTH-14 | Approval makes a player and signs them in | Admin approves Rahul's request | `players` row with the request's PIN hash and `approved_by` set; the asking session maps to it; Rahul can also sign in elsewhere with 4821 | DB | P0 |
+| AUTH-15 | Rejection frees the name, shown once | Admin rejects Rahul | `get_my_access().state = 'rejected'` until `acknowledge_access`, then `'none'`; another session can request 'Rahul' | DB | P1 |
+| AUTH-16 | Admin RPCs refuse non-admins | A non-admin player calls every `admin_*` RPC; a newcomer session calls them too | Each raises `NOT_ADMIN` (`NOT_SIGNED_IN` for the newcomer); nothing changes | DB | P0 |
+| AUTH-17 | Admins make admins; the last one stays | Admin A makes B admin; B removes A's role; B tries to remove their own role and to remove themselves | Roles change; the last two raise `LAST_ADMIN` | DB | P0 |
+| AUTH-18 | Bootstrap only once | `private.bootstrap_admin('Arpit')` with a pending request, then again for another name | First approves and sets `is_admin`; second refuses because an admin exists; `authenticated` cannot call it | DB | P0 |
+| AUTH-19 | PIN reset bound to asker or code | Session X requests a reset for Sachin and gets a code; admin approves; session Y calls `set_new_pin` without the code, with a wrong code, then with the code | `BAD_CODE` twice, then success; X could finish without a code; 5 wrong codes cancel the request | DB | P0 |
+| AUTH-20 | Reset needs approval and expires | `set_new_pin` before approval; after rejection; 25 h after approval | `RESET_NOT_APPROVED` each time; `get_my_access().reset.state` reports rejected / expired | DB | P0 |
+| AUTH-21 | New PIN signs out other devices | Sachin signed in on two sessions; a third finishes a reset | Only the third session maps to Sachin; the old PIN fails and the new one works | DB | P0 |
+| AUTH-22 | Remove and bring back | Admin removes Kabir (in no open match), then a player on a `teams_set` roster | Kabir unlisted, sessions unmapped, his given ratings still count, name still taken; the second raises `PLAYER_IN_MATCH`; Bring back relists Kabir | DB | P1 |
+| AUTH-23 | I'm new end to end | Fresh browser: I'm new → Rahul, PIN 4821 twice → waiting screen; an admin approves in another context; reload | Home greets Rahul | E2E | P0 |
+| AUTH-24 | Admin screen | Admin opens the account sheet → Admin | Sees the pending request and the players list; a non-admin has no Admin entry and `/admin` redirects home | E2E | P0 |
+| AUTH-25 | Forgot PIN end to end | Forgot PIN on Kabir → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
 
 ## TM — Test mode and reset
 
@@ -47,7 +62,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | TM-02 | Switching players | Open the sheet, pick Rohan | App now acts as Rohan (Home greets Rohan) | E2E | P1 |
 | TM-03 | Reset is guarded | Run `reset_test_data.sql` with `test_mode = 'false'` | Raises an exception; zero rows deleted | DB | P0 |
 | TM-04 | Reset clears play data only | Run with `test_mode = 'true'` after a full match | Matches, ratings, votes, trades, snapshots gone; players and PINs kept | DB | P0 |
-| TM-05 | Fixtures removed before launch | Run `remove_fixtures.sql` after a reset, once with `test_mode = 'false'` and once with `'true'` | Refuses when false; when true, the 12 fixture players and their sessions are gone and every other player is kept | DB | P0 |
+| TM-05 | Clear-all is guarded | Run `clear_all_data.sql` once with `test_mode = 'false'` and once with `'true'` | Refuses and deletes nothing when false; when true, no players, sessions, join or reset requests, PIN attempts or play data remain, and `app_config` is unchanged | DB | P0 |
 
 ## S0 — Season 0
 
@@ -264,6 +279,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | ANON-06 | Small-n hiding | Match where only 3 people rated Neha | No match score is stored for it, so it never reaches her rating; `get_profile(Neha)` shows "—" for that match | DB | P0 |
 | ANON-07 | No rater identities in outputs | Inspect the return type of every `public` RPC | No column contains another player's rater id or individual score | DB | P0 |
 | ANON-08 | Network check | Open Rate, Profile and Rankings with devtools open | No response contains another player's individual ratings | Manual | P0 |
+| ANON-09 | Admin outputs carry no ratings | Inspect the return types of every `admin_*` RPC and `get_my_access`; as `authenticated`, select from `join_requests` and `pin_reset_requests` | No rating, vote, score, PIN or code hash field; both tables return no rows | DB | P0 |
 
 ## PWA — Install and notifications
 
