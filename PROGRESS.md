@@ -46,7 +46,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 ## Phase 7 — Ship
 
 - [ ] 24. End-to-end test
-- [ ] 25. Deploy to Vercel (browser)
+- [x] 25. Deploy to Vercel (browser) — project `office-cricket-league` (Hobby) at https://office-cricket-league-ten.vercel.app, built from `main` with `vercel.json` (SPA rewrites, no-cache on sw.js, push-sw.js and the manifest). The three `VITE_` vars are Production only (SET-03); the live URL loads Sign in and lists the 12 players (SET-06 on desktop, phone check in Task 23). Supabase Site URL and Redirect URLs now point at it. Lighthouse on production (mobile): Accessibility 100, Best practices 100, Performance 82; PWA installable and all PWA audits pass (Lighthouse 11.7, since 12 dropped them) (PWA-01). The open tab took the new build through the "Update available · Reload" toast (PWA-02 seen live).
 - [ ] 26. Launch Season 0
 
 ## Notes
@@ -65,5 +65,5 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - Phase 3 done 2026-11-02 (ci #34 green); `main` fast-forwarded for deploy. Next: Phase 4, Task 13. Real names and reveal time are due before Task 26. Publishable key: stay on the anon key for now, revisit before launch (Jerry, 2026-11-02).
 - Phase 4 done 2026-11-02 (ci #47, sim #5 green). `main` fast-forwarded at phase end; this deploy also carries the 4-rater minimum. Next: Phase 5, Task 19.
 - Phase 5 done 2026-11-02 (ci #53 green); `main` fast-forwarded — first deploy of send-push. Next: Phase 6, Task 21.
-- Next: Task 25 (Vercel), then Task 23 (mobile QA on the live URL), per the order change Jerry approved 2026-11-02. main must move to dev first (vercel.json); the push to main was blocked by the permission check and waits for Jerry.
+- Task 25 done 2026-11-03. Next: Task 23 (HUMAN, mobile QA on https://office-cricket-league-ten.vercel.app), then Task 24, then 26. Every push to `main` now redeploys Vercel as well as Supabase.
 - After Phase 3 (Jerry, 2026-11-02): a match score needs 4 raters, not 3 (migration `20261104100000_rating_min_raters.sql`, oracle MIN_MATCH_RATERS; Season 0 priors still need 3). Closes the gap where a newcomer's one-match rating was the mean of 3 scores. Simulations unchanged (accuracy 0.99); 0.14% of match scores dropped in a normal season, 18% in the low-turnout one (SIM-11 still passes). ci #38 and sim #4 green on dev. Not deployed yet: production still uses 3 until `main` moves (end of Phase 4, or sooner if Jerry approves).
