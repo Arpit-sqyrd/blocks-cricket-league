@@ -300,18 +300,6 @@ export const api = {
   markOver: (matchId: string) => rpc<void>('mark_over', { p_match_id: matchId }),
   playAgain: (matchId: string, newSides: boolean) =>
     rpc<string>('play_again', { p_match_id: matchId, p_new_sides: newSides }),
-  /** The venue of the most recently proposed match, to pre-fill the propose form. */
-  async lastVenue() {
-    const row = await rows<{ venue: string } | null>(
-      supabase()
-        .from('matches')
-        .select('venue')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle(),
-    )
-    return row?.venue ?? null
-  },
   getPendingRating: (forMatch?: string) =>
     rpc<PendingRating | null>('get_pending_rating', forMatch ? { p_for_match: forMatch } : {}),
   getRatingQueue: (matchId: string) =>

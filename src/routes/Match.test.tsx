@@ -25,7 +25,6 @@ vi.mock('../lib/api.ts', () => ({
     leaveMatch: vi.fn(),
     cancelMatch: vi.fn(),
     proposeMatch: vi.fn(),
-    lastVenue: vi.fn(),
     getPendingRating: vi.fn(),
     getTeamBalance: vi.fn(),
     suggestCaptains: vi.fn(),
@@ -162,7 +161,6 @@ beforeEach(() => {
     vi.mocked(fn).mockResolvedValue(undefined)
   }
   vi.mocked(api.getPendingRating).mockResolvedValue(null)
-  vi.mocked(api.lastVenue).mockResolvedValue('Ground 2')
 })
 afterEach(() => {
   cleanup()
@@ -395,9 +393,24 @@ describe('Match screen: live and over', () => {
 })
 
 describe('Propose form', () => {
-  it('MR-11 the venue starts as the latest match’s; MR-02 an old time is refused', async () => {
+  it('MR-11 the venue starts as Box cricket, M3M Urbana and can be changed', async () => {
     const user = renderAt('/matches/new')
-    expect(((await screen.findByLabelText('Venue')) as HTMLInputElement).value).toBe('Ground 2')
+    const venue = (await screen.findByLabelText('Venue')) as HTMLInputElement
+    expect(venue.value).toBe('Box cricket, M3M Urbana')
+    await user.clear(venue)
+    await user.type(venue, 'Ground 2')
+    vi.mocked(api.proposeMatch).mockResolvedValue('m9')
+    await user.click(screen.getByRole('button', { name: 'Propose and join' }))
+    expect(api.proposeMatch).toHaveBeenCalledWith(expect.any(String), 'Ground 2')
+  })
+
+  it('MR-13 Now and Pick a time are two choices, Pick a time first; MR-02 an old time is refused', async () => {
+    const user = renderAt('/matches/new')
+    const later = await screen.findByRole('button', { name: /^Pick a time/ })
+    const now = screen.getByRole('button', { name: /^Now/ })
+    expect(later.getAttribute('aria-pressed')).toBe('true')
+    expect(now.getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByLabelText('Date')).toBeTruthy()
     await user.clear(screen.getByLabelText('Date'))
     await user.type(screen.getByLabelText('Date'), '2020-01-01')
     await user.click(screen.getByRole('button', { name: 'Propose and join' }))
@@ -405,24 +418,19 @@ describe('Propose form', () => {
     expect(api.proposeMatch).not.toHaveBeenCalled()
   })
 
-  it('MR-11 with no earlier match the venue is empty', async () => {
-    vi.mocked(api.lastVenue).mockResolvedValue(null)
-    renderAt('/matches/new')
-    expect(((await screen.findByLabelText('Venue')) as HTMLInputElement).value).toBe('')
-  })
-
-  it('MR-12 Now proposes for the current time and opens the new match', async () => {
+  it('MR-12 Now hides the date and time, proposes for now and opens the new match', async () => {
     vi.mocked(api.proposeMatch).mockResolvedValue('m9')
     vi.mocked(api.getMatch).mockResolvedValue({
       match: { ...MATCH, id: 'm9' },
       participants: [player('Sachin')],
     })
     const user = renderAt('/matches/new')
-    await user.click(await screen.findByRole('button', { name: 'Now' }))
+    await user.click(await screen.findByRole('button', { name: /^Now/ }))
     expect(screen.queryByLabelText('Date')).toBeNull()
+    expect(screen.queryByLabelText('Time')).toBeNull()
     const before = Date.now()
     await user.click(screen.getByRole('button', { name: 'Propose and join' }))
-    expect(api.proposeMatch).toHaveBeenCalledWith(expect.any(String), 'Ground 2')
+    expect(api.proposeMatch).toHaveBeenCalledWith(expect.any(String), 'Box cricket, M3M Urbana')
     const sent = new Date(vi.mocked(api.proposeMatch).mock.calls[0][0]).getTime()
     expect(Math.abs(sent - before)).toBeLessThan(5000)
     expect(await screen.findByText('Sachin (you)')).toBeTruthy()
