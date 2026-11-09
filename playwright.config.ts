@@ -13,7 +13,10 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5173' },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/, use: phone },
-    { name: 'mobile', use: phone, dependencies: ['setup'] },
+    { name: 'mobile', use: phone, dependencies: ['setup'], testIgnore: /full-match\.spec\.ts/ },
+    // The full match day (Task 24) leaves most fixture players owing ratings, so it runs alone,
+    // after every other spec has finished.
+    { name: 'journey', use: phone, testMatch: /full-match\.spec\.ts/, dependencies: ['mobile'] },
   ],
   webServer: {
     command: isCI ? 'pnpm preview --port 5173 --strictPort' : 'pnpm dev',
