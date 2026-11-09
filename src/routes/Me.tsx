@@ -6,8 +6,8 @@ import sheet from '../components/Sheet.module.css'
 import Profile from './Profile.tsx'
 import styles from './Me.module.css'
 
-// Me (docs/PLAN.md → Screens → Me): your profile, then Settings: Match alerts, Admin (admins
-// only) and Sign out. Replaces the avatar's account sheet.
+// Me (docs/PLAN.md → Screens → Me): your profile, then Settings (Match alerts), a separate
+// Admin section (admins only) and Sign out. Replaces the avatar's account sheet.
 
 export default function Me() {
   const { data: me } = useMe()
@@ -34,11 +34,18 @@ export default function Me() {
           Settings
         </h2>
         <MatchAlerts />
-        {me?.isAdmin && (
+      </section>
+      {me?.isAdmin && (
+        <section className={styles.settings} aria-labelledby="admin-title">
+          <h2 id="admin-title" className={styles.h2}>
+            Admin
+          </h2>
           <Link to="/admin" className={sheet.admin}>
-            Admin · requests and players ›
+            Join requests and players ›
           </Link>
-        )}
+        </section>
+      )}
+      <section className={styles.settings} aria-label="Account">
         <p className={sheet.message} role="alert">
           {message}
         </p>

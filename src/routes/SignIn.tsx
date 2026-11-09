@@ -356,7 +356,7 @@ export default function SignIn() {
       <header className={styles.header}>
         <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
         <h1 className={styles.title}>{login ? 'Log in' : 'Sign up'}</h1>
-        <p className={styles.sub}>
+        <p className={`${styles.sub} ${styles.subFixed}`}>
           {login
             ? 'Your name, then your 4-digit PIN.'
             : 'Choose the name your teammates know you by. An admin will let you in.'}

@@ -30,6 +30,13 @@
   font-size: 15px;
 }
 
+/* Log in / Sign up: the two lines differ in length, so reserve two lines and the tabs, field and
+   button stay put when you switch. */
+.subFixed {
+  line-height: 1.4;
+  min-height: 2.8em;
+}
+
 .search {
   min-height: var(--tap-target);
   padding: 0 14px;
