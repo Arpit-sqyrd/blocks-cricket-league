@@ -205,6 +205,9 @@ export const api = {
   },
   myPlayerId: () => rpc<string | null>('my_player_id'),
   listPlayers: () => rpc<Player[]>('list_players'),
+  /** Log in by name: an unknown name and a wrong PIN both come back as BAD_PIN. */
+  signIn: (name: string, pin: string) =>
+    rpc<ClaimResult>('sign_in', { p_display_name: name, p_pin: pin }),
   claimPlayer: (playerId: string, pin: string) =>
     rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
@@ -213,6 +216,12 @@ export const api = {
   requestJoin: (name: string, pin: string) =>
     rpc<void>('request_join', { p_display_name: name, p_pin: pin }),
   cancelJoinRequest: () => rpc<void>('cancel_join_request'),
+  /** code is null when a reset for that name is already approved. */
+  requestPinResetByName: (name: string) =>
+    rpc<{ code: string | null; player_id: string; display_name: string }>(
+      'request_pin_reset_by_name',
+      { p_display_name: name },
+    ),
   requestPinReset: (playerId: string) =>
     rpc<{ code: string }>('request_pin_reset', { p_player_id: playerId }),
   setNewPin: (playerId: string, pin: string, code: string | null = null) =>

@@ -46,9 +46,9 @@ describe('app shell', () => {
     expect(html).not.toContain(NAV)
   })
 
-  it('shows Sign in without the nav when no player is claimed', () => {
+  it('AUTH-01 shows Log in without the nav when no player is claimed', () => {
     const html = render('/sign-in', null)
-    expect(html).toContain('Sign in')
+    expect(html).toContain('Log in')
     expect(html).not.toContain(NAV)
   })
 

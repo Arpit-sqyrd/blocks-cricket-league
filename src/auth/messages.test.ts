@@ -15,6 +15,12 @@ describe('claimErrorMessage', () => {
     )
   })
 
+  it('AUTH-26 Log in gives no tries count, so a wrong name and a wrong PIN read the same', () => {
+    expect(claimErrorMessage({ ok: false, error: 'BAD_PIN', tries_left: null })).toBe(
+      "That name and PIN don't match.",
+    )
+  })
+
   it('AUTH-05 lockout, and the last wrong PIN, show the locked message', () => {
     expect(claimErrorMessage({ ok: false, error: 'PIN_LOCKED', tries_left: 0 })).toBe(
       LOCKED_MESSAGE,

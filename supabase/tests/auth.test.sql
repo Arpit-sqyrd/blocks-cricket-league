@@ -3,7 +3,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(29);
+select plan(31);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (id, aud, role) values
@@ -28,20 +28,18 @@ set local role authenticated;
 
 -- ---------------------------------------------------------------- an unclaimed session
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-00000000aa73","role":"authenticated"}', true);
-select is(
-  (select count(*) from public.list_players()
-    where display_name in ('Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan',
-                           'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir')),
-  12::bigint, 'AUTH-01 list_players shows every fixture player'
+select throws_ok(
+  'select * from public.list_players()', 'P0001', 'NOT_SIGNED_IN',
+  'AUTH-01 a session that has not signed in cannot list players'
 );
 select is(
   public.claim_player('00000000-0000-0000-0000-0000000007a3', '4821') ->> 'error', 'BAD_PIN',
   'AUTH-02 a name with no PIN cannot be claimed'
 );
 select is(public.my_player_id(), null, 'AUTH-02 claiming a name with no PIN maps nothing');
-select is_empty(
-  $$ select 1 from public.list_players() where display_name = 'T7 Gone' $$,
-  'AUTH-07 inactive players are not listed'
+select is(
+  public.sign_in('T7 Gone', '4821') ->> 'error', 'BAD_PIN',
+  'AUTH-07 an inactive player cannot log in by name'
 );
 select throws_ok(
   'select public.get_public_config()', 'P0001', 'NOT_SIGNED_IN',
@@ -58,6 +56,16 @@ select is(
 select is(
   public.my_player_id(), '00000000-0000-0000-0000-0000000007a1'::uuid,
   'AUTH-03 the session now maps to that player'
+);
+select is(
+  (select count(*) from public.list_players()
+    where display_name in ('Aman', 'Priya', 'Isha', 'Sachin', 'Neha', 'Karan',
+                           'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir')),
+  12::bigint, 'AUTH-01 a signed-in player sees every fixture player'
+);
+select is_empty(
+  $$ select 1 from public.list_players() where display_name = 'T7 Gone' $$,
+  'AUTH-07 inactive players are not listed'
 );
 select ok(
   not (public.get_public_config() ? 'test_mode'),

@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { enterPin, expectHome, playerButton, signIn, sql } from './helpers.ts'
+import { enterPin, expectHome, signIn, sql, typeName } from './helpers.ts'
 
 // Task 28: I'm new → admin approval, the Admin screen, and Forgot PIN. Aman is the CI admin;
 // each run uses fresh names so retries never collide with an earlier request.
@@ -24,9 +24,9 @@ async function adminPage(browser: Browser): Promise<Page> {
 test('AUTH-23 I’m new end to end: request, approval, Home', async ({ page, browser }) => {
   const name = `Rahul ${tag()}`
   await page.goto('/sign-in')
-  await page.getByRole('button', { name: 'I’m new' }).click()
+  await page.getByRole('button', { name: 'Sign up' }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
-  await page.getByRole('button', { name: 'Next' }).click()
+  await page.getByRole('button', { name: 'Choose a PIN' }).click()
   await enterPin(page, '4821')
   await expect(page.getByText('Confirm your PIN')).toBeVisible()
   await enterPin(page, '4821')
@@ -66,7 +66,7 @@ test('AUTH-25 Forgot PIN end to end', async ({ page, browser }) => {
     [name],
   )
   await page.goto('/sign-in')
-  await playerButton(page, name).click()
+  await typeName(page, name)
   await page.getByRole('button', { name: 'Forgot PIN?' }).click()
   await expect(page.getByRole('heading', { level: 1, name: 'Request sent' })).toBeVisible()
   await expect(page.getByText(/Your code: \d{3} \d{3}/)).toBeVisible()
@@ -86,5 +86,5 @@ test('AUTH-25 Forgot PIN end to end', async ({ page, browser }) => {
 
   const other = await (await browser.newContext()).newPage()
   await signIn(other, name, '0000')
-  await expect(other.getByRole('alert')).toHaveText(/That PIN doesn't match/)
+  await expect(other.getByRole('alert')).toHaveText("That name and PIN don't match.")
 })

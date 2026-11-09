@@ -1,21 +1,22 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { claimErrorMessage } from '../auth/messages.ts'
-import { accessQuery, playersQuery, useIdentity } from '../auth/session.ts'
+import { accessQuery, useIdentity } from '../auth/session.ts'
 import { PIN_LENGTH, PinPad } from '../components/PinPad.tsx'
 import { api, RpcError, type Player } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { cleanName } from '../lib/names.ts'
 import styles from './SignIn.module.css'
 
-// Sign in (docs/PLAN.md → Screens): pick your name and enter your PIN; or "I'm new" to send a
-// join request an admin approves; or "Forgot PIN?" to ask an admin for a reset. What this
-// browser already asked for (get_my_access) decides which of those views comes first.
+// Sign in (docs/PLAN.md → Screens): Log in (type your name, then your PIN) or Sign up (a join
+// request an admin approves); "Forgot PIN?" asks an admin for a reset. Nobody's name is listed
+// before sign-in. What this browser already asked for (get_my_access) decides which view comes
+// first.
 
+type Tab = 'login' | 'signup'
 type Step =
-  | { kind: 'pick' }
-  | { kind: 'enter'; player: Player }
-  | { kind: 'new-name' }
+  | { kind: 'start'; tab: Tab }
+  | { kind: 'enter'; name: string }
   | { kind: 'new-pin'; name: string }
   | { kind: 'new-confirm'; name: string; first: string }
   | { kind: 'reset-sent'; player: Player; code: string }
@@ -26,12 +27,10 @@ type Step =
 const OFFLINE = "Couldn't reach the server. Try again."
 
 export default function SignIn() {
-  const players = useQuery(playersQuery)
   const access = useQuery(accessQuery)
   const identity = useIdentity()
   const queryClient = useQueryClient()
-  const [stored, setStep] = useState<Step>({ kind: 'pick' })
-  const [search, setSearch] = useState('')
+  const [stored, setStep] = useState<Step>({ kind: 'start', tab: 'login' })
   const [pin, setPin] = useState('')
   const [text, setText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -48,7 +47,7 @@ export default function SignIn() {
   const a = access.data
   const reset = a?.reset
   const step: Step =
-    stored.kind === 'pick' && reset?.state === 'approved' && !resetDismissed
+    stored.kind === 'start' && reset?.state === 'approved' && !resetDismissed
       ? {
           kind: 'reset-pin',
           player: { id: reset.player_id, display_name: reset.display_name },
@@ -75,9 +74,9 @@ export default function SignIn() {
     }
   }
 
-  const signIn = (player: Player, value: string) =>
+  const signIn = (name: string, value: string) =>
     run(async () => {
-      const error = claimErrorMessage(await identity.claim(player.id, value))
+      const error = claimErrorMessage(await identity.signIn(name, value))
       if (error) {
         setMessage(error)
         setPin('')
@@ -90,31 +89,34 @@ export default function SignIn() {
         await api.requestJoin(name, value)
       } catch (error) {
         if (error instanceof RpcError && ['NAME_TAKEN', 'NAME_INVALID'].includes(error.code)) {
-          go({ kind: 'new-name' }, errorMessage(error))
+          go({ kind: 'start', tab: 'signup' }, errorMessage(error))
           return
         }
         throw error
       }
       await identity.refresh()
-      go({ kind: 'pick' })
+      go({ kind: 'start', tab: 'login' })
     })
 
-  const askReset = (player: Player) =>
+  const askReset = (name: string) =>
     run(async () => {
+      let answer
       try {
-        const { code } = await api.requestPinReset(player.id)
-        go({ kind: 'reset-sent', player, code })
-        setResetDismissed(false)
-        // So "Back to sign in" shows the pending request instead of the stale answer.
-        await queryClient.invalidateQueries({ queryKey: accessQuery.queryKey })
+        answer = await api.requestPinResetByName(name)
       } catch (error) {
-        // Already approved: finish here with the code shown when they asked.
-        if (error instanceof RpcError && error.code === 'REQUEST_PENDING') {
-          go({ kind: 'reset-code', player })
+        if (error instanceof RpcError && error.code === 'NOT_ON_ROSTER') {
+          setMessage("We couldn't find that name. Check the spelling.")
           return
         }
         throw error
       }
+      const player: Player = { id: answer.player_id, display_name: answer.display_name }
+      // Already approved: finish here with the code shown when they asked.
+      if (answer.code === null) return go({ kind: 'reset-code', player })
+      go({ kind: 'reset-sent', player, code: answer.code })
+      setResetDismissed(false)
+      // So "Back to sign in" shows the pending request instead of the stale answer.
+      await queryClient.invalidateQueries({ queryKey: accessQuery.queryKey })
     })
 
   const finishReset = (player: Player, code: string | null, value: string) =>
@@ -132,7 +134,7 @@ export default function SignIn() {
     run(async () => {
       await api.acknowledgeAccess()
       await identity.refresh()
-      go({ kind: 'pick' })
+      go({ kind: 'start', tab: 'login' })
     })
 
   function onPin(next: string) {
@@ -140,7 +142,7 @@ export default function SignIn() {
     if (next.length < PIN_LENGTH) return
     switch (step.kind) {
       case 'enter':
-        return void signIn(step.player, next)
+        return void signIn(step.name, next)
       case 'new-pin':
         return go({ kind: 'new-confirm', name: step.name, first: next })
       case 'new-confirm':
@@ -198,7 +200,7 @@ export default function SignIn() {
       </Panel>
     )
   }
-  if (reset && step.kind === 'pick') {
+  if (reset && step.kind === 'start') {
     if (reset.state === 'pending' && !resetDismissed) {
       return (
         <Panel
@@ -235,34 +237,25 @@ export default function SignIn() {
     <Back
       onClick={() => {
         if (step.kind === 'reset-pin' && step.code === null) setResetDismissed(true)
-        go({ kind: 'pick' })
+        go({ kind: 'start', tab: step.kind === 'enter' ? 'login' : 'signup' })
       }}
-      label={step.kind === 'enter' ? 'Not you?' : 'Back'}
+      label="Back"
     />
   )
 
-  if (step.kind === 'new-name' || step.kind === 'reset-code') {
-    const isName = step.kind === 'new-name'
+  if (step.kind === 'reset-code') {
     const submit = () => {
-      if (isName) {
-        const name = cleanName(text)
-        if (!name) return setMessage(errorMessage(new RpcError('NAME_INVALID')))
-        go({ kind: 'new-pin', name })
-      } else {
-        const code = text.replace(/\s/g, '')
-        if (!/^\d{6}$/.test(code)) return setMessage('Enter the 6-digit code.')
-        go({ kind: 'reset-pin', player: step.player, code })
-      }
+      const code = text.replace(/\s/g, '')
+      if (!/^\d{6}$/.test(code)) return setMessage('Enter the 6-digit code.')
+      go({ kind: 'reset-pin', player: step.player, code })
     }
     return (
       <section className={styles.screen}>
         {back}
         <header className={styles.header}>
-          <h1 className={styles.title}>{isName ? 'I’m new' : step.player.display_name}</h1>
+          <h1 className={styles.title}>{step.player.display_name}</h1>
           <p className={styles.sub}>
-            {isName
-              ? 'Choose the name your teammates know you by. An admin will let you in.'
-              : 'Your reset is approved. Enter the code you saw when you asked.'}
+            Your reset is approved. Enter the code you saw when you asked.
           </p>
         </header>
         <form
@@ -273,14 +266,14 @@ export default function SignIn() {
           }}
         >
           <label className={styles.label}>
-            {isName ? 'Your name' : '6-digit code'}
+            6-digit code
             <input
               className={styles.search}
               value={text}
               onChange={(e) => setText(e.target.value)}
-              autoComplete={isName ? 'nickname' : 'one-time-code'}
-              inputMode={isName ? 'text' : 'numeric'}
-              maxLength={isName ? 30 : 7}
+              autoComplete="one-time-code"
+              inputMode="numeric"
+              maxLength={7}
               autoFocus
             />
           </label>
@@ -303,14 +296,18 @@ export default function SignIn() {
           Your code: <strong>{step.code.replace(/(\d{3})(\d{3})/, '$1 $2')}</strong>
         </p>
         <p className={styles.sub}>You'll only need it if you finish in another app or browser.</p>
-        <button type="button" className={styles.primary} onClick={() => go({ kind: 'pick' })}>
+        <button
+          type="button"
+          className={styles.primary}
+          onClick={() => go({ kind: 'start', tab: 'login' })}
+        >
           Back to sign in
         </button>
       </Panel>
     )
   }
 
-  if (step.kind !== 'pick') {
+  if (step.kind !== 'start') {
     const PROMPTS: Record<string, string> = {
       enter: 'Enter your PIN',
       'new-pin': 'Choose a 4-digit PIN',
@@ -333,7 +330,7 @@ export default function SignIn() {
             type="button"
             className={styles.link}
             disabled={busy}
-            onClick={() => askReset(step.player)}
+            onClick={() => askReset(step.name)}
           >
             Forgot PIN?
           </button>
@@ -342,59 +339,66 @@ export default function SignIn() {
     )
   }
 
-  const query = search.trim().toLowerCase()
-  const shown = (players.data ?? []).filter((p) => p.display_name.toLowerCase().includes(query))
+  const login = step.tab === 'login'
+  const submitName = () => {
+    if (login) {
+      const name = text.trim()
+      if (!name) return setMessage('Enter your name.')
+      return go({ kind: 'enter', name })
+    }
+    const name = cleanName(text)
+    if (!name) return setMessage(errorMessage(new RpcError('NAME_INVALID')))
+    go({ kind: 'new-pin', name })
+  }
 
   return (
     <section className={styles.screen}>
       <header className={styles.header}>
         <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
-        <h1 className={styles.title}>Sign in</h1>
-        <p className={styles.sub}>Pick your name to start.</p>
-      </header>
-      <input
-        className={styles.search}
-        type="search"
-        aria-label="Find your name"
-        placeholder="Find your name"
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-      />
-      {players.isPending && <p className={styles.sub}>Loading players…</p>}
-      {players.isError && (
-        <div className={styles.status}>
-          <p className={styles.sub}>Couldn't load the players.</p>
-          <button type="button" className={styles.retry} onClick={() => players.refetch()}>
-            Try again
-          </button>
-        </div>
-      )}
-      {players.isSuccess && shown.length === 0 && (
+        <h1 className={styles.title}>{login ? 'Log in' : 'Sign up'}</h1>
         <p className={styles.sub}>
-          {query
-            ? `No one called “${search.trim()}”.`
-            : 'No players yet. Be the first: tap I’m new.'}
+          {login
+            ? 'Your name, then your 4-digit PIN.'
+            : 'Choose the name your teammates know you by. An admin will let you in.'}
         </p>
-      )}
-      <ul className={styles.list}>
-        {shown.map((p) => (
-          <li key={p.id}>
-            <button
-              type="button"
-              className={styles.player}
-              onClick={() => go({ kind: 'enter', player: p })}
-            >
-              <span>{p.display_name}</span>
-            </button>
-          </li>
+      </header>
+      <div className={styles.choice} role="group" aria-label="Log in or sign up">
+        {(['login', 'signup'] as const).map((tab) => (
+          <button
+            key={tab}
+            type="button"
+            aria-pressed={step.tab === tab}
+            className={step.tab === tab ? styles.choiceOn : styles.choiceOff}
+            onClick={() => go({ kind: 'start', tab })}
+          >
+            {tab === 'login' ? 'Log in' : 'Sign up'}
+          </button>
         ))}
-      </ul>
-      <div className={styles.newHere}>
-        <p className={styles.sub}>Not on the list?</p>
-        <button type="button" className={styles.retry} onClick={() => go({ kind: 'new-name' })}>
-          I’m new
-        </button>
       </div>
+      <form
+        className={styles.form}
+        onSubmit={(e) => {
+          e.preventDefault()
+          submitName()
+        }}
+      >
+        <label className={styles.label}>
+          Your name
+          <input
+            key={step.tab}
+            className={styles.search}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            autoComplete={login ? 'username' : 'nickname'}
+            autoCapitalize="words"
+            maxLength={30}
+          />
+        </label>
+        <button type="submit" className={styles.primary}>
+          {login ? 'Next' : 'Choose a PIN'}
+        </button>
+      </form>
+      <Message text={message} />
     </section>
   )
 }

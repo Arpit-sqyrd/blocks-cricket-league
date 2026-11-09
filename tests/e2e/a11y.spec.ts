@@ -52,9 +52,9 @@ test.describe('UX-01 axe on every route', () => {
     expect(await axe(page)).toEqual([])
   })
 
-  test('UX-01 /sign-in I’m new', async ({ page }) => {
+  test('UX-01 /sign-in Sign up', async ({ page }) => {
     await page.goto('/sign-in')
-    await page.getByRole('button', { name: 'I’m new' }).click()
+    await page.getByRole('button', { name: 'Sign up' }).click()
     await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
     expect(await axe(page)).toEqual([])
   })

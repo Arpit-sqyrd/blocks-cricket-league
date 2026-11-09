@@ -41,7 +41,7 @@ select throws_ok(
   $$ select public.join_match('00000000-0000-4000-8000-000000000001') $$, 'P0001', 'NOT_SIGNED_IN',
   'AUTH-11 a pending newcomer cannot join a match'
 );
-select is_empty($$ select 1 from public.list_players() where display_name = 'Rahul' $$, 'AUTH-11 a pending newcomer is not listed');
+select throws_ok('select * from public.list_players()', 'P0001', 'NOT_SIGNED_IN', 'AUTH-11 a pending newcomer cannot list players');
 select is((select count(*) from public.join_requests), 0::bigint, 'ANON-09 join_requests are unreadable to clients');
 
 reset role;
@@ -91,7 +91,7 @@ select is(
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002703","role":"authenticated"}', true);
 select is(
-  public.claim_player((select id from public.list_players() where display_name = 'Rahul'), '4821') ->> 'ok', 'true',
+  public.sign_in('rahul', '4821') ->> 'ok', 'true',
   'AUTH-14 Rahul can sign in elsewhere with the PIN chosen at sign-up'
 );
 reset role;

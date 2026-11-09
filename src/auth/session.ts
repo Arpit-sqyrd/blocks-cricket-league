@@ -59,8 +59,8 @@ export function useIdentity() {
   const reset = () => queryClient.resetQueries()
 
   return {
-    async claim(playerId: string, pin: string): Promise<ClaimResult> {
-      const result = await api.claimPlayer(playerId, pin)
+    async signIn(name: string, pin: string): Promise<ClaimResult> {
+      const result = await api.signIn(name, pin)
       if (result.ok) await reset()
       return result
     },

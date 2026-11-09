@@ -286,7 +286,7 @@ acknowledge_access() → void                                   # marks the call
 request_join(display_name text, pin text) → void              # caller's session maps to no player and has no pending request; NAME_INVALID, NAME_TAKEN, REQUEST_PENDING
 cancel_join_request() → void
 request_pin_reset(player_id) → { code text }                  # any session; cancels the player's unapproved request; REQUEST_PENDING while one is approved and unexpired
-request_pin_reset_by_name(display_name text) → { code, player_id, display_name }   # Forgot PIN from Log in; NOT_ON_ROSTER for an unknown name; otherwise as request_pin_reset
+request_pin_reset_by_name(display_name text) → { code | null, player_id, display_name }   # Forgot PIN from Log in; NOT_ON_ROSTER for an unknown name; code is null when a reset is already approved (the app then asks for the earlier code); otherwise as request_pin_reset
 set_new_pin(player_id, pin text, code text default null) → { ok bool, error 'BAD_CODE' | null, tries_left int | null }   # asking session, or any session with the code; approved and unexpired only (else raises RESET_NOT_APPROVED); maps the caller, unmaps the player's other sessions; BAD_CODE is returned, not raised, like BAD_PIN, so the count sticks; 5 wrong codes cancel the request
 admin_list_requests() → { joins: [{ id, display_name, created_at }], resets: [{ id, player_id, display_name, created_at }] }   # admins only (NOT_ADMIN)
 admin_decide_join(request_id, approve bool) / admin_decide_reset(request_id, approve bool) → void   # admins; REQUEST_NOT_FOUND once decided

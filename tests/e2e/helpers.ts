@@ -9,9 +9,11 @@ export const FIXTURE_PLAYERS = [
   'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir',
 ] // prettier-ignore
 
-/** A player's button on the Sign in list. */
-export function playerButton(page: Page, name: string) {
-  return page.getByRole('button', { name: new RegExp(`^${name}\\b`) })
+/** Log in: type the name and go on to the PIN pad (Task 34: no list of names). */
+export async function typeName(page: Page, name: string) {
+  await page.getByRole('textbox', { name: 'Your name' }).fill(name)
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.getByText('Enter your PIN')).toBeVisible()
 }
 
 export async function enterPin(page: Page, pin: string) {
@@ -21,7 +23,7 @@ export async function enterPin(page: Page, pin: string) {
 /** Sign in through the UI. Fixture players all have PIN 0000. */
 export async function signIn(page: Page, name: string, pin = '0000') {
   await page.goto('/sign-in')
-  await playerButton(page, name).click()
+  await typeName(page, name)
   await enterPin(page, pin)
 }
 
