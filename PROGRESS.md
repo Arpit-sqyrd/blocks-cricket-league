@@ -64,7 +64,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 7 — Ship
 
-- [ ] 24. End-to-end test
+- [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).
 - [x] 25. Deploy to Vercel (browser) — project `office-cricket-league` (Hobby) at https://office-cricket-league-ten.vercel.app, built from `main` with `vercel.json` (SPA rewrites, no-cache on sw.js, push-sw.js and the manifest). The three `VITE_` vars are Production only (SET-03); the live URL loads Sign in and lists the 12 players (SET-06 on desktop, phone check in Task 23). Supabase Site URL and Redirect URLs now point at it. Lighthouse on production (mobile): Accessibility 100, Best practices 100, Performance 82; PWA installable and all PWA audits pass (Lighthouse 11.7, since 12 dropped them) (PWA-01). The open tab took the new build through the "Update available · Reload" toast (PWA-02 seen live).
 - [ ] 26. Launch Season 0
 
