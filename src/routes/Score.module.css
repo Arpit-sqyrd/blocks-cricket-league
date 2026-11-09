@@ -420,6 +420,7 @@ a.linkButton {
   align-items: flex-end;
   justify-content: center;
   background: rgba(6, 14, 31, 0.6);
+  animation: fade-in 0.2s ease-out;
 }
 
 .sheet {
@@ -434,6 +435,20 @@ a.linkButton {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  animation: sheet-up 0.22s ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .sheetTitle {
@@ -487,13 +502,41 @@ a.linkButton {
   font-size: 12px;
 }
 
+/* A disclosure, not a flex column: closed, it is just its one-line summary. */
+.details {
+  display: block;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
 .details summary {
   min-height: var(--tap-target);
   display: flex;
   align-items: center;
+  justify-content: space-between;
   color: var(--color-secondary);
   font-weight: 700;
   cursor: pointer;
+  list-style: none;
+}
+
+.details summary::-webkit-details-marker {
+  display: none;
+}
+
+.details summary::after {
+  content: '›';
+  font-size: 20px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.details[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.details[open] {
+  padding-bottom: 12px;
 }
 
 .srOnly {

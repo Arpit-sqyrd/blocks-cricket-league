@@ -1,0 +1,103 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { meQuery, type Me } from '../auth/session.ts'
+import { api } from '../lib/api.ts'
+import Admin from './Admin.tsx'
+
+vi.mock('../lib/api.ts', () => ({
+  api: {
+    adminListRequests: vi.fn(),
+    adminListPlayers: vi.fn(),
+    adminDecideJoin: vi.fn(),
+    adminDecideReset: vi.fn(),
+    adminSetAdmin: vi.fn(),
+    adminSetActive: vi.fn(),
+  },
+}))
+
+const me: Me = {
+  id: 'p-Aman',
+  name: 'Aman',
+  isAdmin: true,
+  config: { season0_reveal_at: null, min_players: 6 },
+}
+
+function renderAdmin() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  queryClient.setQueryData(meQuery.queryKey, me)
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/admin']}>
+        <Admin />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return userEvent.setup()
+}
+
+beforeEach(() => {
+  vi.mocked(api.adminListRequests).mockResolvedValue({
+    joins: [{ id: 'j1', display_name: 'Rahul', created_at: '2026-11-10T10:00:00Z' }],
+    resets: [
+      { id: 'r1', player_id: 'p-Dev', display_name: 'Dev', created_at: '2026-11-10T10:05:00Z' },
+    ],
+  })
+  vi.mocked(api.adminListPlayers).mockResolvedValue([
+    { id: 'p-Aman', display_name: 'Aman', is_admin: true, active: true },
+    { id: 'p-Priya', display_name: 'Priya', is_admin: false, active: true },
+  ])
+  for (const fn of [
+    api.adminDecideJoin,
+    api.adminDecideReset,
+    api.adminSetAdmin,
+    api.adminSetActive,
+  ]) {
+    vi.mocked(fn).mockResolvedValue(undefined)
+  }
+})
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
+  it('AUTH-24 Reject asks first with action-labelled buttons; Keep waiting changes nothing', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm')
+    const user = renderAdmin()
+    await user.click(await screen.findByRole('button', { name: 'Reject Rahul' }))
+    const box = screen.getByRole('group', { name: 'Reject request' })
+    expect(within(box).getByText(/Reject Rahul’s request\?/)).toBeTruthy()
+    await user.click(within(box).getByRole('button', { name: 'Keep waiting' }))
+    expect(screen.queryByRole('group', { name: 'Reject request' })).toBeNull()
+    expect(api.adminDecideJoin).not.toHaveBeenCalled()
+    expect(confirmSpy).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Reject Rahul' }))
+    await user.click(screen.getByRole('button', { name: 'Reject request' }))
+    expect(api.adminDecideJoin).toHaveBeenCalledWith('j1', false)
+  })
+
+  it('AUTH-24 rejecting a PIN reset and making an admin both confirm first', async () => {
+    const user = renderAdmin()
+    await user.click(await screen.findByRole('button', { name: 'Reject PIN reset for Dev' }))
+    await user.click(screen.getByRole('button', { name: 'Reject reset' }))
+    expect(api.adminDecideReset).toHaveBeenCalledWith('r1', false)
+
+    await user.click(await screen.findByRole('button', { name: 'Make admin: Priya' }))
+    expect(api.adminSetAdmin).not.toHaveBeenCalled()
+    const box = screen.getByRole('group', { name: 'Make admin' })
+    await user.click(within(box).getByRole('button', { name: 'Make admin' }))
+    expect(api.adminSetAdmin).toHaveBeenCalledWith('p-Priya', true)
+  })
+
+  it('AUTH-24 Approve acts at once, with no confirm', async () => {
+    const user = renderAdmin()
+    await user.click(await screen.findByRole('button', { name: 'Approve Rahul' }))
+    expect(api.adminDecideJoin).toHaveBeenCalledWith('j1', true)
+    expect(screen.queryByRole('group')).toBeNull()
+  })
+})

@@ -8,6 +8,14 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* No grey flash on tap (iOS/Android); every button has its own pressed state below. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* The page behind an open sheet stays put. */
+html:has(dialog[open]),
+html:has([aria-modal='true']) {
+  overflow: hidden;
 }
 
 body {
@@ -27,19 +35,45 @@ h3 {
   font-family: var(--font-heading);
   font-weight: 800;
   margin: 0;
+  text-wrap: balance;
+}
+
+/* No single word (or a lone "AM") left on the last line of a sentence. */
+p,
+li {
+  text-wrap: pretty;
 }
 
 a {
   color: var(--color-gold);
 }
 
-a:hover {
-  color: var(--color-gold-light);
+@media (hover: hover) {
+  a:hover {
+    color: var(--color-gold-light);
+  }
 }
 
 button {
   font: inherit;
   color: inherit;
+  touch-action: manipulation;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.1s ease;
+}
+
+/* A button that is only disabled while a quick request runs shouldn't flash: the dim waits a
+   moment, so taps that answer fast never dim the screen, and slow ones still show it's busy. */
+button:disabled {
+  transition-delay: 0.25s;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 :focus-visible {

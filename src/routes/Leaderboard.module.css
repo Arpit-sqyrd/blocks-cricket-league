@@ -216,3 +216,9 @@
   font-size: 14px;
   text-decoration: none;
 }
+
+/* The previous tab's list while the next one loads. */
+.switching {
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+}

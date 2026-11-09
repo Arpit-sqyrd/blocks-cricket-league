@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { playersQuery, useMe } from '../auth/session.ts'
 import {
@@ -517,9 +517,30 @@ function Pad({
   )
 }
 
-function Sheet({ title, children }: { title: string; children: ReactNode }) {
+// A bottom sheet over the pad. With onClose, a tap on the dimmed area or Escape closes it; the
+// over-end sheet has none, because the next bowler must be picked.
+function Sheet({
+  title,
+  children,
+  onClose,
+}: {
+  title: string
+  children: ReactNode
+  onClose?: () => void
+}) {
+  useEffect(() => {
+    if (!onClose) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
   return (
-    <div className={styles.scrim}>
+    <div
+      className={styles.scrim}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.()
+      }}
+    >
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
         <h2 className={styles.sheetTitle}>{title}</h2>
         {children}
@@ -549,7 +570,7 @@ function ExtraSheet({
   const wide = extra === 'wide'
   const options = wide ? [0, 1, 2, 3, 4] : RUNS
   return (
-    <Sheet title={wide ? 'Wide · runs run?' : 'No ball · runs off the bat?'}>
+    <Sheet title={wide ? 'Wide · runs run?' : 'No ball · runs off the bat?'} onClose={onClose}>
       <div className={styles.pad} role="group" aria-label={wide ? 'Runs run' : 'Runs off the bat'}>
         {options.map((r) => (
           <button
@@ -656,7 +677,7 @@ function WicketSheet({
   }
 
   return (
-    <Sheet title={kind && who ? `How was ${ctx.nameOf(who)} out?` : 'Wicket'}>
+    <Sheet title={kind && who ? `How was ${ctx.nameOf(who)} out?` : 'Wicket'} onClose={onClose}>
       {extra && (
         <p className={styles.dim}>
           On a {extra === 'wide' ? 'wide' : 'no ball'}

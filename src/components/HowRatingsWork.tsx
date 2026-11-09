@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import styles from './Sheet.module.css'
+import { closeOnBackdrop } from './sheet.ts'
 
 // One plain explanation instead of rating jargon on every screen (docs/PLAN.md → "How ratings
 // work"). A link-styled button that opens a bottom sheet.
@@ -25,6 +26,7 @@ export function HowRatingsWork() {
         className={styles.sheet}
         aria-labelledby="how-title"
         onClose={() => setOpen(false)}
+        onClick={closeOnBackdrop}
       >
         <h2 id="how-title" className={styles.title}>
           How ratings work

@@ -20,8 +20,26 @@
   display: none;
 }
 
+.sheet[open] {
+  animation: sheet-up 0.22s ease-out;
+}
+
 .sheet::backdrop {
   background: rgba(6, 14, 31, 0.7);
+  animation: fade-in 0.22s ease-out;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(32px);
+    opacity: 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 .title {
@@ -106,7 +124,9 @@
   color: var(--color-deep);
 }
 
-button:disabled {
+.sheet button:disabled,
+.signOut:disabled,
+.close:disabled {
   opacity: 0.5;
   cursor: default;
 }

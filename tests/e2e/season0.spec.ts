@@ -117,6 +117,8 @@ async function loadRatingsFixture() {
 /** Player names in a rankings list, top first, read from each row's accessible name. */
 async function rankedNames(page: Page, tab: string) {
   const list = page.getByRole('list', { name: `${tab} rankings` })
+  // Switching tabs keeps the last list on screen (aria-busy) until the new one arrives.
+  await expect(list).toHaveAttribute('aria-busy', 'false')
   await expect(list.getByRole('link').first()).toBeVisible()
   const labels = await list
     .getByRole('link')
@@ -176,6 +178,7 @@ test.describe('after the reveal', () => {
 
     await page.getByRole('button', { name: 'Bat', exact: true }).click()
     const bat = page.getByRole('list', { name: 'Bat rankings' })
+    await expect(bat).toHaveAttribute('aria-busy', 'false')
     await expect(bat.getByRole('link').first()).toBeVisible()
     await expect(bat.getByLabel(/^(up|down) \d+ places?$/)).toHaveCount(0)
   })

@@ -258,11 +258,16 @@ function MatchView({ matchId }: { matchId: string }) {
     const body = (
       <>
         <Avatar id={p.player_id} name={nameOf(p.player_id)} size={30} />
+        {/* Name on one line; captain, you and New as small tags below, so nothing is cut off. */}
         <span className={styles.playerName}>
-          {nameOf(p.player_id)}
-          {captain ? ' (C)' : ''}
-          {p.player_id === me?.id ? <span className={styles.you}> (you)</span> : null}
-          {isNew ? <span className={styles.new}> New</span> : null}
+          <span className={styles.nameLine}>{nameOf(p.player_id)}</span>
+          {(captain || p.player_id === me?.id || isNew) && (
+            <span className={styles.tags}>
+              {captain && <span className={styles.tagCaptain}>Captain</span>}
+              {p.player_id === me?.id && <span className={styles.you}>You</span>}
+              {isNew && <span className={styles.new}>New</span>}
+            </span>
+          )}
         </span>
         <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>
       </>
@@ -352,7 +357,7 @@ function MatchView({ matchId }: { matchId: string }) {
               )
             })}
           </div>
-          <div className={styles.row}>
+          <div className={styles.pair}>
             <button
               type="button"
               className={styles.primarySmall}
@@ -393,7 +398,9 @@ function MatchView({ matchId }: { matchId: string }) {
               Make teams
             </button>
           ) : (
-            <p className={styles.muted}>Anyone who’s in can make teams once {minPlayers} are in.</p>
+            <p className={`${styles.muted} ${styles.makeHint}`}>
+              Anyone who’s in can make teams once {minPlayers} are in.
+            </p>
           )}
         </div>
         <div className={styles.who}>
@@ -429,7 +436,7 @@ function MatchView({ matchId }: { matchId: string }) {
               <p className={styles.confirmText}>
                 Start with {inList.length} players? Teams can’t change after this.
               </p>
-              <div className={styles.row}>
+              <div className={styles.pair}>
                 <button
                   type="button"
                   className={styles.primarySmall}
@@ -479,7 +486,7 @@ function MatchView({ matchId }: { matchId: string }) {
               <p className={styles.confirmText}>
                 End the match? Rating opens for everyone who played.
               </p>
-              <div className={styles.row}>
+              <div className={styles.pair}>
                 <button
                   type="button"
                   className={styles.primarySmall}
@@ -542,7 +549,7 @@ function MatchView({ matchId }: { matchId: string }) {
         {canPlayAgain && amIn && (
           <div className={styles.again}>
             <h2 className={styles.h2}>Play again</h2>
-            <div className={styles.row}>
+            <div className={styles.pair}>
               <button
                 type="button"
                 className={styles.primarySmall}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -96,10 +96,31 @@ describe('Rankings screen', () => {
     expect(screen.queryByLabelText(/(up|down) 0 places/)).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Bat' }))
-    await screen.findByRole('list', { name: 'Bat rankings' })
+    const bat = await screen.findByRole('list', { name: 'Bat rankings' })
+    await waitFor(() => expect(bat.getAttribute('aria-busy')).toBe('false'))
     expect(api.getLeaderboard).toHaveBeenLastCalledWith('bat')
     expect(screen.getByRole('button', { name: 'Bat' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByLabelText(/^(up|down) /)).toBeNull()
+  })
+
+  it('LB-01 switching tabs keeps the last list on screen, marked busy, until the next arrives', async () => {
+    let finish: () => void = () => {}
+    const user = renderBoard()
+    await screen.findByRole('list', { name: 'Overall rankings' })
+    vi.mocked(api.getLeaderboard).mockImplementationOnce(
+      (tab) =>
+        new Promise((resolve) => {
+          finish = () => resolve({ stale: false, rows: [row(1, 'Isha'), row(2, tab)] })
+        }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Bat' }))
+    const list = screen.getByRole('list', { name: 'Bat rankings' })
+    expect(list.getAttribute('aria-busy')).toBe('true')
+    expect(within(list).getAllByRole('link').length).toBe(3)
+    expect(screen.queryByText('Loading rankings…')).toBeNull()
+    finish()
+    await waitFor(() => expect(list.getAttribute('aria-busy')).toBe('false'))
+    expect(within(list).getAllByRole('link').length).toBe(2)
   })
 
   it('S0-05 shows a countdown before the reveal, not a list', () => {

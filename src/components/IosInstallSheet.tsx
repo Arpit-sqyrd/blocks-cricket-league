@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { IOS_SHEET_SEEN_KEY, shouldShowIosInstallSheet } from '../lib/install.ts'
 import styles from './Sheet.module.css'
+import { closeOnBackdrop } from './sheet.ts'
 import own from './IosInstallSheet.module.css'
 
 function seenBefore() {
@@ -41,7 +42,13 @@ export function IosInstallSheet() {
 
   if (!open) return null
   return (
-    <dialog ref={ref} className={styles.sheet} aria-labelledby="ios-install-title" onClose={close}>
+    <dialog
+      ref={ref}
+      className={styles.sheet}
+      aria-labelledby="ios-install-title"
+      onClose={close}
+      onClick={closeOnBackdrop}
+    >
       <h2 id="ios-install-title" className={styles.title}>
         Add to Home Screen to get match alerts
       </h2>

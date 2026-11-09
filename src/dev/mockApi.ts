@@ -274,7 +274,8 @@ function record(matchId: string, b: BallInput): Score {
 
 // A live game part-way through the first innings.
 scores.live = {
-  scorer_id: ME,
+  // localStorage 'mock-scorer' = 'other' previews the live view that everyone else sees.
+  scorer_id: localStorage.getItem('mock-scorer') === 'other' ? id('Priya') : ME,
   target: null,
   result: null,
   innings: [newInnings(1, 'A', 6, ME, id('Isha'), id('Priya'))],
@@ -401,7 +402,13 @@ export const api = {
     return wait({ ok, error: ok ? null : ('BAD_PIN' as const), tries_left: null }, 400)
   },
   claimPlayer: () => wait({ ok: true, error: null, tries_left: null }),
-  getPublicConfig: () => wait({ season0_reveal_at: iso(-3 * 1440), min_players: 6 }),
+  // localStorage 'mock-season0' = 'open' previews Season 0 before the reveal.
+  getPublicConfig: () =>
+    wait({
+      season0_reveal_at:
+        localStorage.getItem('mock-season0') === 'open' ? iso(3 * 1440) : iso(-3 * 1440),
+      min_players: 6,
+    }),
   getMyAccess: () => wait(clone(access)),
   acknowledgeAccess: () => wait(undefined),
   requestJoin: (name: string) => {

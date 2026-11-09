@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { useMe } from '../auth/session.ts'
 import { Avatar } from '../components/Avatar.tsx'
@@ -76,6 +76,9 @@ export default function Leaderboard() {
   const board = useQuery({
     queryKey: ['leaderboard', tab],
     queryFn: () => api.getLeaderboard(tab),
+    // Switching tabs keeps the last list on screen (faded) until the new one arrives, instead of
+    // collapsing to a loading line and back.
+    placeholderData: keepPreviousData,
   })
 
   const revealAt = me?.config.season0_reveal_at ?? null
@@ -136,7 +139,8 @@ export default function Leaderboard() {
             <p className={styles.sub}>No one is ranked yet. Play and rate a match to start.</p>
           )}
           <ol
-            className={styles.list}
+            className={board.isPlaceholderData ? `${styles.list} ${styles.switching}` : styles.list}
+            aria-busy={board.isPlaceholderData}
             aria-label={`${TABS.find((t) => t.tab === tab)!.label} rankings`}
           >
             {rows.map((row) => (

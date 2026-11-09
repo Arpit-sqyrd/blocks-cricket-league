@@ -53,6 +53,12 @@
   background: var(--color-panel);
 }
 
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .removed {
   background: none;
 }
@@ -99,8 +105,73 @@
   color: var(--color-ground);
 }
 
+.danger {
+  min-height: var(--tap-target);
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-negative);
+  background: none;
+  color: var(--color-negative);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 .button:disabled,
-.approve:disabled {
+.approve:disabled,
+.danger:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* In-app confirm under a row: the question, then two equal action-labelled buttons. */
+.confirm,
+.confirmDanger {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-gold);
+  background: var(--color-panel-raised);
+  animation: confirm-in 0.18s ease-out;
+}
+
+.confirmDanger {
+  border-color: var(--color-negative);
+}
+
+.confirmText {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@keyframes confirm-in {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
+}
+
+/* Players: name and role on top, the actions as an even pair below, so long names and
+   "Remove admin" never squeeze each other at 320–375px. */
+.playerRow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.playerRow .buttons {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 8px;
 }

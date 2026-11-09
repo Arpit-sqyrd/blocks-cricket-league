@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { adminRequestsQuery, useMe } from '../auth/session.ts'
 import { api, type AdminPlayer } from '../lib/api.ts'
@@ -16,6 +16,17 @@ const adminPlayersQuery = queryOptions({
   queryFn: api.adminListPlayers,
 })
 
+/** An action that needs a second look: an in-app confirm under its row, with buttons that say
+ * what they do (not the browser's OK / Cancel). */
+type Ask = {
+  key: string
+  text: string
+  yes: string
+  no: string
+  danger: boolean
+  action: () => Promise<void>
+}
+
 export default function Admin() {
   const { data: me } = useMe()
   const queryClient = useQueryClient()
@@ -23,11 +34,12 @@ export default function Admin() {
   const players = useQuery({ ...adminPlayersQuery, enabled: !!me?.isAdmin })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
+  const [ask, setAsk] = useState<Ask | null>(null)
 
   if (!me?.isAdmin) return <Navigate to="/" replace />
 
-  async function act(action: () => Promise<void>, confirmText?: string) {
-    if (confirmText && !window.confirm(confirmText)) return
+  async function act(action: () => Promise<void>) {
+    setAsk(null)
     setBusy(true)
     setMessage(null)
     try {
@@ -40,6 +52,11 @@ export default function Admin() {
       await queryClient.invalidateQueries({ queryKey: ['players'] })
     }
   }
+
+  const confirmFor = (key: string) =>
+    ask?.key === key ? (
+      <Confirm ask={ask} busy={busy} onYes={() => act(ask.action)} onNo={() => setAsk(null)} />
+    ) : null
 
   const joins = requests.data?.joins ?? []
   const resets = requests.data?.resets ?? []
@@ -64,36 +81,43 @@ export default function Admin() {
         )}
         <ul className={styles.list}>
           {joins.map((r) => (
-            <li key={r.id} className={styles.row}>
-              <span className={styles.who}>
-                <strong>{r.display_name}</strong>
-                <small>{formatDateTime(r.created_at)}</small>
-              </span>
-              <span className={styles.buttons}>
-                <button
-                  type="button"
-                  className={styles.approve}
-                  disabled={busy}
-                  aria-label={`Approve ${r.display_name}`}
-                  onClick={() => act(() => api.adminDecideJoin(r.id, true))}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className={styles.button}
-                  disabled={busy}
-                  aria-label={`Reject ${r.display_name}`}
-                  onClick={() =>
-                    act(
-                      () => api.adminDecideJoin(r.id, false),
-                      `Reject ${r.display_name}’s request? They’ll see “Not approved”.`,
-                    )
-                  }
-                >
-                  Reject
-                </button>
-              </span>
+            <li key={r.id} className={styles.item}>
+              <div className={styles.row}>
+                <span className={styles.who}>
+                  <strong>{r.display_name}</strong>
+                  <small>{formatDateTime(r.created_at)}</small>
+                </span>
+                <span className={styles.buttons}>
+                  <button
+                    type="button"
+                    className={styles.approve}
+                    disabled={busy}
+                    aria-label={`Approve ${r.display_name}`}
+                    onClick={() => act(() => api.adminDecideJoin(r.id, true))}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    disabled={busy}
+                    aria-label={`Reject ${r.display_name}`}
+                    onClick={() =>
+                      setAsk({
+                        key: `join-${r.id}`,
+                        text: `Reject ${r.display_name}’s request? They’ll see “Not approved”.`,
+                        yes: 'Reject request',
+                        no: 'Keep waiting',
+                        danger: true,
+                        action: () => api.adminDecideJoin(r.id, false),
+                      })
+                    }
+                  >
+                    Reject
+                  </button>
+                </span>
+              </div>
+              {confirmFor(`join-${r.id}`)}
             </li>
           ))}
         </ul>
@@ -111,31 +135,43 @@ export default function Admin() {
         )}
         <ul className={styles.list}>
           {resets.map((r) => (
-            <li key={r.id} className={styles.row}>
-              <span className={styles.who}>
-                <strong>{r.display_name}</strong>
-                <small>{formatDateTime(r.created_at)}</small>
-              </span>
-              <span className={styles.buttons}>
-                <button
-                  type="button"
-                  className={styles.approve}
-                  disabled={busy}
-                  aria-label={`Approve PIN reset for ${r.display_name}`}
-                  onClick={() => act(() => api.adminDecideReset(r.id, true))}
-                >
-                  Approve
-                </button>
-                <button
-                  type="button"
-                  className={styles.button}
-                  disabled={busy}
-                  aria-label={`Reject PIN reset for ${r.display_name}`}
-                  onClick={() => act(() => api.adminDecideReset(r.id, false))}
-                >
-                  Reject
-                </button>
-              </span>
+            <li key={r.id} className={styles.item}>
+              <div className={styles.row}>
+                <span className={styles.who}>
+                  <strong>{r.display_name}</strong>
+                  <small>{formatDateTime(r.created_at)}</small>
+                </span>
+                <span className={styles.buttons}>
+                  <button
+                    type="button"
+                    className={styles.approve}
+                    disabled={busy}
+                    aria-label={`Approve PIN reset for ${r.display_name}`}
+                    onClick={() => act(() => api.adminDecideReset(r.id, true))}
+                  >
+                    Approve
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.button}
+                    disabled={busy}
+                    aria-label={`Reject PIN reset for ${r.display_name}`}
+                    onClick={() =>
+                      setAsk({
+                        key: `reset-${r.id}`,
+                        text: `Reject ${r.display_name}’s PIN reset? They’ll need to ask again.`,
+                        yes: 'Reject reset',
+                        no: 'Keep it',
+                        danger: true,
+                        action: () => api.adminDecideReset(r.id, false),
+                      })
+                    }
+                  >
+                    Reject
+                  </button>
+                </span>
+              </div>
+              {confirmFor(`reset-${r.id}`)}
             </li>
           ))}
         </ul>
@@ -148,7 +184,15 @@ export default function Admin() {
         {players.isError && <Retry onClick={() => players.refetch()} />}
         <ul className={styles.list}>
           {(players.data ?? []).map((p) => (
-            <PlayerRow key={p.id} player={p} isMe={p.id === me.id} busy={busy} act={act} />
+            <PlayerRow
+              key={p.id}
+              player={p}
+              isMe={p.id === me.id}
+              busy={busy}
+              onBringBack={() => act(() => api.adminSetActive(p.id, true))}
+              setAsk={setAsk}
+              confirm={confirmFor(`player-${p.id}`)}
+            />
           ))}
         </ul>
       </section>
@@ -156,62 +200,120 @@ export default function Admin() {
   )
 }
 
-type Act = (action: () => Promise<void>, confirmText?: string) => Promise<void>
+function Confirm({
+  ask,
+  busy,
+  onYes,
+  onNo,
+}: {
+  ask: Ask
+  busy: boolean
+  onYes: () => void
+  onNo: () => void
+}) {
+  return (
+    <div
+      className={ask.danger ? styles.confirmDanger : styles.confirm}
+      role="group"
+      aria-label={ask.yes}
+    >
+      <p className={styles.confirmText}>{ask.text}</p>
+      <div className={styles.pair}>
+        <button
+          type="button"
+          className={ask.danger ? styles.danger : styles.approve}
+          disabled={busy}
+          onClick={onYes}
+        >
+          {ask.yes}
+        </button>
+        <button type="button" className={styles.button} onClick={onNo}>
+          {ask.no}
+        </button>
+      </div>
+    </div>
+  )
+}
 
 function PlayerRow({
   player: p,
   isMe,
   busy,
-  act,
+  onBringBack,
+  setAsk,
+  confirm,
 }: {
   player: AdminPlayer
   isMe: boolean
   busy: boolean
-  act: Act
+  onBringBack: () => void
+  setAsk: (ask: Ask) => void
+  confirm: ReactNode
 }) {
   const name = isMe ? `${p.display_name} (you)` : p.display_name
+  const key = `player-${p.id}`
   return (
-    <li className={p.active ? styles.row : `${styles.row} ${styles.removed}`}>
-      <span className={styles.who}>
-        <strong>{name}</strong>
-        <small>{p.active ? (p.is_admin ? 'Admin' : 'Player') : 'Removed'}</small>
-      </span>
-      <span className={styles.buttons}>
-        {p.active && (
+    <li className={styles.item}>
+      <div className={`${styles.row} ${styles.playerRow} ${p.active ? '' : styles.removed}`}>
+        <span className={styles.who}>
+          <strong>{name}</strong>
+          <small>{p.active ? (p.is_admin ? 'Admin' : 'Player') : 'Removed'}</small>
+        </span>
+        <span className={styles.buttons}>
+          {p.active && (
+            <button
+              type="button"
+              className={styles.button}
+              disabled={busy}
+              aria-label={`${p.is_admin ? 'Remove admin' : 'Make admin'}: ${p.display_name}`}
+              onClick={() =>
+                setAsk(
+                  p.is_admin
+                    ? {
+                        key,
+                        text: `Remove ${p.display_name} as admin? They can’t approve requests after this.`,
+                        yes: 'Remove admin',
+                        no: 'Keep admin',
+                        danger: true,
+                        action: () => api.adminSetAdmin(p.id, false),
+                      }
+                    : {
+                        key,
+                        text: `Make ${p.display_name} an admin? They can approve requests and manage players.`,
+                        yes: 'Make admin',
+                        no: 'Not now',
+                        danger: false,
+                        action: () => api.adminSetAdmin(p.id, true),
+                      },
+                )
+              }
+            >
+              {p.is_admin ? 'Remove admin' : 'Make admin'}
+            </button>
+          )}
           <button
             type="button"
             className={styles.button}
             disabled={busy}
-            aria-label={`${p.is_admin ? 'Remove admin' : 'Make admin'}: ${p.display_name}`}
+            aria-label={`${p.active ? 'Remove' : 'Bring back'}: ${p.display_name}`}
             onClick={() =>
-              act(
-                () => api.adminSetAdmin(p.id, !p.is_admin),
-                p.is_admin
-                  ? `Remove ${p.display_name} as admin? They can’t approve requests after this.`
-                  : undefined,
-              )
+              p.active
+                ? setAsk({
+                    key,
+                    text: `Remove ${p.display_name}? They’re signed out and hidden until you bring them back.`,
+                    yes: 'Remove player',
+                    no: 'Keep',
+                    danger: true,
+                    action: () => api.adminSetActive(p.id, false),
+                  })
+                : onBringBack()
             }
           >
-            {p.is_admin ? 'Remove admin' : 'Make admin'}
+            {p.active ? 'Remove' : 'Bring back'}
           </button>
-        )}
-        <button
-          type="button"
-          className={styles.button}
-          disabled={busy}
-          aria-label={`${p.active ? 'Remove' : 'Bring back'}: ${p.display_name}`}
-          onClick={() =>
-            act(
-              () => api.adminSetActive(p.id, !p.active),
-              p.active
-                ? `Remove ${p.display_name}? They’re signed out and hidden until you bring them back.`
-                : undefined,
-            )
-          }
-        >
-          {p.active ? 'Remove' : 'Bring back'}
-        </button>
-      </span>
+        </span>
+      </div>
+      {confirm}
     </li>
   )
 }

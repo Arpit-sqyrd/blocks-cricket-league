@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { enablePush, markAlertsOffered } from '../lib/push.ts'
 import styles from './Sheet.module.css'
+import { closeOnBackdrop } from './sheet.ts'
 
 // The one-time "Turn on match alerts?" sheet after a player's first join (UX-06).
 // Either answer is remembered on this device; the setting itself lives under Me.
@@ -37,7 +38,13 @@ export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => 
   }
 
   return (
-    <dialog ref={ref} className={styles.sheet} aria-labelledby="alerts-prompt" onClose={onClose}>
+    <dialog
+      ref={ref}
+      className={styles.sheet}
+      aria-labelledby="alerts-prompt"
+      onClose={onClose}
+      onClick={closeOnBackdrop}
+    >
       <h2 id="alerts-prompt" className={styles.title}>
         Turn on match alerts?
       </h2>
