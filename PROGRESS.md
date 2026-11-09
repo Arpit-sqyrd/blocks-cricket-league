@@ -64,8 +64,8 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6d — Live score
 
-- [ ] 37. Live score in the database
-- [ ] 38. Live score screens
+- [x] 37. Live score in the database — migration `20261116100000_live_score.sql`: `innings`, `balls` (state before each ball, so undo is exact), `extra_penalty`/`free_hit` config, `get_score`, `start_innings`, `record_ball`, `set_bowler`, `undo_ball`, `take_over_scoring`; `undo_start` also deletes the score. pgTAP `score.test.sql` (72: SCORE-01..14, AUTH-06 for each RPC). ci #106 failed on a null free-hit flag on normal balls; ci #109 green.
+- [x] 38. Live score screens — `/matches/:id/score`: setup, scoring pad, Wide/No ball and Wicket sheets, who bowls next, innings break, live view and scorecard with Take over scoring; Match screen score card (Live and Over). Vitest `lib/score.ts` and Score screen (SCORE-15..18), e2e `score.spec.ts` (SCORE-19, two phones), axe and 320px checks. Also: Admin is its own section on Me (AUTH-24 updated), Log in/Sign up switch no longer shifts the form, Cancel match confirm redone, `supabase/queries/demo_match.sql` + `demo_cleanup.sql` for trying a match alone. ci #107 failed on an ambiguous score locator; ci #109 green.
 
 ## Phase 7 — Ship
 
