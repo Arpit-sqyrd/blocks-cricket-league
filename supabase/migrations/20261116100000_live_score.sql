@@ -484,7 +484,8 @@ begin
   update public.innings
      set striker_id = v_striker, non_striker_id = v_non, bowler_id = v_inn.bowler_id,
          -- A free hit follows a no ball, and carries over a wide or another no ball.
-         free_hit = v_free_hit_on and (p_extra = 'no_ball' or (v_inn.free_hit and not v_legal)),
+         free_hit = v_free_hit_on
+                    and (p_extra is not distinct from 'no_ball' or (v_inn.free_hit and not v_legal)),
          ended_at = case when v_ended then now() end
    where id = v_inn.id;
   return private.score_json(p_match_id);
