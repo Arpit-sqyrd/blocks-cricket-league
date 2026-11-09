@@ -52,7 +52,7 @@ test('Task 21 empty data: each screen says so instead of breaking', async ({ pag
   await fakeEmpty(page, PAST)
   const cases: [string, string | RegExp][] = [
     ['/', 'No match planned yet. Pick a time and venue.'],
-    ['/rankings', 'No one is ranked here yet.'],
+    ['/rankings', 'No one is ranked yet.'],
     ['/rate', 'You’re all caught up. Nobody is waiting on your ratings.'],
     ['/me', 'No matches yet.'],
   ]

@@ -35,6 +35,8 @@ test('AUTH-23 I’m new end to end: request, approval, Home', async ({ page, bro
   const admin = await adminPage(browser)
   await admin.goto('/admin')
   await admin.getByRole('button', { name: `Approve ${name}`, exact: true }).click()
+  // The request row goes once the approval is saved; only then is the name in Players alone.
+  await expect(admin.getByRole('button', { name: `Approve ${name}`, exact: true })).toHaveCount(0)
   await expect(admin.getByText(name)).toBeVisible() // now in the Players list
 
   await page.getByRole('button', { name: 'Check again' }).click()

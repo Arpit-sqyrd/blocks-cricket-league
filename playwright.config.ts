@@ -10,7 +10,9 @@ export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: isCI,
   reporter: isCI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: { baseURL: 'http://localhost:5173' },
+  // Reduced motion: sheets and confirms appear at once, so axe and assertions never see a frame
+  // of a fade-in (half-transparent text fails contrast).
+  use: { baseURL: 'http://localhost:5173', contextOptions: { reducedMotion: 'reduce' } },
   projects: [
     { name: 'setup', testMatch: /.*\.setup\.ts/, use: phone },
     { name: 'mobile', use: phone, dependencies: ['setup'], testIgnore: /full-match\.spec\.ts/ },
