@@ -196,7 +196,7 @@ select results_eq(
 -- (equal when sides are equal; the short side 0.3 stronger, small_team_bonus, when not).
 
 create function pg_temp.player(p_name text, p_bat numeric, p_bowl numeric, p_field numeric)
-returns void language plpgsql as $
+returns void language plpgsql as $$
 declare v_id uuid;
 begin
   insert into public.players (display_name, pin_hash) values (p_name, 'x') returning id into v_id;
@@ -204,11 +204,11 @@ begin
     insert into public.skill_ratings (player_id, skill, rating)
     values (v_id, 'bat', p_bat), (v_id, 'bowl', p_bowl), (v_id, 'field', p_field);
   end if;
-end $;
+end $$;
 
 -- A teams_set match of these players with these captains, balanced.
 create function pg_temp.roster_match(p_names text[], p_cap_a text, p_cap_b text)
-returns uuid language plpgsql as $
+returns uuid language plpgsql as $$
 declare v_id uuid;
 begin
   insert into public.matches (proposed_by, starts_at, venue, status, captain_a, captain_b)
@@ -219,14 +219,14 @@ begin
   select v_id, pg_temp.pid(n) from unnest(p_names) n;
   perform private.balance_teams(v_id);
   return v_id;
-end $;
+end $$;
 
-create function pg_temp.bonus() returns double precision language sql stable as $
+create function pg_temp.bonus() returns double precision language sql stable as $$
   select coalesce(private.config_numeric('small_team_bonus'), 0)::double precision
-$;
+$$;
 
 -- The objective of the split the balancer chose.
-create function pg_temp.gap_of(p_match uuid) returns double precision language sql stable as $
+create function pg_temp.gap_of(p_match uuid) returns double precision language sql stable as $$
   select private.balance_gap(
            array[sum(bat) filter (where team = 'A'), sum(bowl) filter (where team = 'A'),
                  sum(field) filter (where team = 'A')],
@@ -236,10 +236,10 @@ create function pg_temp.gap_of(p_match uuid) returns double precision language s
            (count(*) filter (where team = 'B'))::int,
            pg_temp.bonus())
     from private.balance_values(p_match)
-$;
+$$;
 
 -- The best objective over every split with the captains fixed and sides within one.
-create function pg_temp.best_gap(p_match uuid) returns double precision language sql stable as $
+create function pg_temp.best_gap(p_match uuid) returns double precision language sql stable as $$
   with m as (select captain_a, captain_b from public.matches where id = p_match),
   bv as (select * from private.balance_values(p_match)),
   free as (select bv.*, (row_number() over (order by bv.player_id) - 1)::int as k
@@ -261,14 +261,14 @@ create function pg_temp.best_gap(p_match uuid) returns double precision language
                                  array[b.bat, b.bowl, b.field], b.n, pg_temp.bonus()))
     from sides a join sides b on a.mask = b.mask and a.side = 'A' and b.side = 'B'
    where abs(a.n - b.n) <= 1
-$;
+$$;
 
 -- How far the worst skill is from its target.
-create function pg_temp.off_target(p_match uuid) returns double precision language sql stable as $
+create function pg_temp.off_target(p_match uuid) returns double precision language sql stable as $$
   select greatest(abs(d_bat - t), abs(d_bowl - t), abs(d_field - t))
     from pg_temp.split(p_match) s,
          lateral (select sign((s.n_b - s.n_a)::double precision) * pg_temp.bonus() as t) x
-$;
+$$;
 
 -- BAL-10 small games: a spread from 9.0 to 5.0 with uneven skills; captains a close pair (as
 -- suggest_captains picks) and, the worst case, the two best.
@@ -282,14 +282,14 @@ create temp table small on commit drop as
            array(select 'BK S' || i from generate_series(1, n) i), caps[1], caps[2]) as match_id
     from generate_series(6, 9) n,
          (values (array['BK S3', 'BK S4']), (array['BK S1', 'BK S2'])) c(caps);
-select is_empty($
+select is_empty($$
   select n, caps, pg_temp.gap_of(match_id), pg_temp.best_gap(match_id) from small
    where pg_temp.gap_of(match_id) > pg_temp.best_gap(match_id) + 1e-6
-$, 'BAL-10 6 to 9 players: the balancer finds the best split there is');
-select is_empty($
+$$, 'BAL-10 6 to 9 players: the balancer finds the best split there is');
+select is_empty($$
   select n, caps, pg_temp.off_target(match_id), s.* from small, pg_temp.split(match_id) s
    where pg_temp.off_target(match_id) > 0.5
-$, 'BAL-10 6 to 9 players: every skill within 0.5 of its target');
+$$, 'BAL-10 6 to 9 players: every skill within 0.5 of its target');
 
 -- BAL-11 specialists: 3 bowlers who can't bat, 3 batters who can't bowl, 4 all-rounders.
 select pg_temp.player(n, bat, bowl, field)
@@ -304,30 +304,30 @@ select ok(pg_temp.gap_of((select id from spec)) <= pg_temp.best_gap((select id f
   'BAL-11 specialists: the best split there is');
 select cmp_ok(pg_temp.off_target((select id from spec))::numeric, '<=', 0.5,
   'BAL-11 specialists: every skill within 0.5');
-select is_empty($
+select is_empty($$
   select t.team from (values ('A'::char(1)), ('B')) t(team)
    where not exists (select 1 from public.match_participants mp join public.players p on p.id = mp.player_id
                       where mp.match_id = (select id from spec) and mp.team = t.team and p.display_name like 'BK BW%')
       or not exists (select 1 from public.match_participants mp join public.players p on p.id = mp.player_id
                       where mp.match_id = (select id from spec) and mp.team = t.team and p.display_name like 'BK BT%')
-$, 'BAL-11 both sides get a specialist bowler and a specialist batter');
+$$, 'BAL-11 both sides get a specialist bowler and a specialist batter');
 
 -- BAL-12 nobody rated yet (before the Season 0 reveal): everyone is the league mean.
 select pg_temp.player('BK U' || i, null, null, null) from generate_series(1, 10) i;
 create temp table unrated on commit drop as
   select pg_temp.roster_match(array(select 'BK U' || i from generate_series(1, 10) i),
                               'BK U1', 'BK U2') as id;
-select results_eq($ select n_a, n_b from pg_temp.split((select id from unrated)) $,
-  $ values (5::bigint, 5::bigint) $, 'BAL-12 nobody rated: 5 v 5');
+select results_eq($$ select n_a, n_b from pg_temp.split((select id from unrated)) $$,
+  $$ values (5::bigint, 5::bigint) $$, 'BAL-12 nobody rated: 5 v 5');
 select is(pg_temp.gap_of((select id from unrated)), 0::double precision,
   'BAL-12 nobody rated: every split looks even, so the split carries no information');
 create temp table unrated_first on commit drop as
   select player_id, team from public.match_participants where match_id = (select id from unrated);
 select private.balance_teams((select id from unrated));
-select is_empty($
+select is_empty($$
   select player_id, team from unrated_first
   except select player_id, team from public.match_participants where match_id = (select id from unrated)
-$, 'BAL-12 nobody rated: the split is reproducible');
+$$, 'BAL-12 nobody rated: the split is reproducible');
 
 -- BAL-13 "Pick any two" chooses the two strongest of a 10.
 create temp table strong on commit drop as
@@ -338,9 +338,8 @@ select ok(pg_temp.gap_of((select id from strong)) <= pg_temp.best_gap((select id
 select cmp_ok(pg_temp.off_target((select id from strong))::numeric, '<=', 0.5,
   'BAL-13 two strongest captains: every skill still within 0.5');
 select results_eq(
-  $ select (select team from public.match_participants where match_id = (select id from strong) and player_id = pg_temp.pid('BK S1')),
-            (select team from public.match_participants where match_id = (select id from strong) and player_id = pg_temp.pid('BK S2')) $,
-  $ values ('A'::char(1), 'B'::char(1)) $, 'BAL-13 the captains lead opposite sides');
-
+  $$ select (select team from public.match_participants where match_id = (select id from strong) and player_id = pg_temp.pid('BK S1')),
+            (select team from public.match_participants where match_id = (select id from strong) and player_id = pg_temp.pid('BK S2')) $$,
+  $$ values ('A'::char(1), 'B'::char(1)) $$, 'BAL-13 the captains lead opposite sides');
 select * from finish();
 rollback;
