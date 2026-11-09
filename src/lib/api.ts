@@ -189,6 +189,85 @@ export type QueuePlayer = {
 /** null = didn't bat / didn't bowl. */
 export type MatchScores =
   { bat: number | null; bowl: number | null; field: number } | { unseen: true }
+/** Live score (Phase 6d, docs/superpowers/specs/2026-11-10-live-score-design.md). */
+export type Team = 'A' | 'B'
+export type Extra = 'wide' | 'no_ball'
+export type WicketKind = 'bowled' | 'caught' | 'run_out' | 'stumped'
+export type Ball = {
+  seq: number
+  /** Completed overs before this ball (0-based) and its legal ball number within the over. */
+  over: number
+  ball: number
+  batter_id: string
+  bowler_id: string
+  /** Off the bat. */
+  runs: number
+  extra: Extra | null
+  /** Penalty plus runs run on a wide (no ball: the penalty only). */
+  extra_runs: number
+  legal: boolean
+  wicket: WicketKind | null
+  out_id: string | null
+  fielder_id: string | null
+}
+export type BatterLine = {
+  player_id: string
+  runs: number
+  balls: number
+  fours: number
+  sixes: number
+  how_out: WicketKind | null
+  fielder_id: string | null
+  bowler_id: string | null
+  out: boolean
+}
+export type BowlerLine = { player_id: string; legal_balls: number; runs: number; wickets: number }
+export type Innings = {
+  number: 1 | 2
+  batting_team: Team
+  overs: number
+  runs: number
+  wickets: number
+  legal_balls: number
+  extras: number
+  ended: boolean
+  striker_id: string | null
+  non_striker_id: string | null
+  /** Null between overs, until the scorer picks who bowls next. */
+  bowler_id: string | null
+  last_over_bowler_id: string | null
+  free_hit: boolean
+  /** Batting order, openers first; batters yet to bat are absent. */
+  batters: BatterLine[]
+  bowlers: BowlerLine[]
+  this_over: Ball[]
+  /** Last 6 balls, newest first. */
+  recent: Ball[]
+}
+export type ScoreResult = {
+  winner: Team | null
+  tie: boolean
+  by_runs: number | null
+  by_wickets: number | null
+}
+export type Score = {
+  scorer_id: string
+  target: number | null
+  result: ScoreResult | null
+  innings: Innings[]
+}
+export type BallInput = {
+  /** Off the bat (0–4, 6), including runs completed before a run out. Always 0 on a wide. */
+  runs: number
+  extra?: Extra | null
+  /** Runs run on a wide only (0–4). The penalty is added by the database. */
+  extraRuns?: number
+  wicket?: WicketKind | null
+  outId?: string | null
+  fielderId?: string | null
+  nextBatter?: string | null
+}
+
 const MATCH_COLUMNS =
   'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
@@ -312,6 +391,41 @@ export const api = {
       p_ratee_id: rateeId,
       p_ratings: ratings,
     }),
+  /** Null when nobody has scored this game. */
+  getScore: (matchId: string) => rpc<Score | null>('get_score', { p_match_id: matchId }),
+  startInnings: (
+    matchId: string,
+    setup: {
+      battingTeam: Team
+      overs: number
+      striker: string
+      nonStriker: string
+      bowler: string
+    },
+  ) =>
+    rpc<Score>('start_innings', {
+      p_match_id: matchId,
+      p_batting_team: setup.battingTeam,
+      p_overs: setup.overs,
+      p_striker: setup.striker,
+      p_non_striker: setup.nonStriker,
+      p_bowler: setup.bowler,
+    }),
+  recordBall: (matchId: string, ball: BallInput) =>
+    rpc<Score>('record_ball', {
+      p_match_id: matchId,
+      p_runs: ball.runs,
+      p_extra: ball.extra ?? null,
+      p_extra_runs: ball.extraRuns ?? 0,
+      p_wicket: ball.wicket ?? null,
+      p_out_id: ball.outId ?? null,
+      p_fielder_id: ball.fielderId ?? null,
+      p_next_batter: ball.nextBatter ?? null,
+    }),
+  setBowler: (matchId: string, bowler: string) =>
+    rpc<Score>('set_bowler', { p_match_id: matchId, p_bowler: bowler }),
+  undoBall: (matchId: string) => rpc<Score | null>('undo_ball', { p_match_id: matchId }),
+  takeOverScoring: (matchId: string) => rpc<Score>('take_over_scoring', { p_match_id: matchId }),
   savePushSubscription: (endpoint: string, p256dh: string, auth: string) =>
     rpc<void>('save_push_subscription', { p_endpoint: endpoint, p_p256dh: p256dh, p_auth: auth }),
   deletePushSubscription: (endpoint: string) =>

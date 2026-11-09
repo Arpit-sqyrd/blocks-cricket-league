@@ -21,6 +21,7 @@ vi.mock('../lib/api.ts', () => ({
   },
   api: {
     getMatch: vi.fn(),
+    getScore: vi.fn(),
     joinMatch: vi.fn(),
     leaveMatch: vi.fn(),
     cancelMatch: vi.fn(),
@@ -133,6 +134,7 @@ function renderAt(path: string, me: Me = ME) {
 }
 
 beforeEach(() => {
+  vi.mocked(api.getScore).mockResolvedValue(null)
   vi.mocked(api.getMatch).mockResolvedValue({
     match: MATCH,
     participants: [

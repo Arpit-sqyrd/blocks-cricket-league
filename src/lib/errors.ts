@@ -27,6 +27,11 @@ const MESSAGES: Record<string, string> = {
   PLAYER_IN_MATCH: 'They’re in a match that isn’t over yet.',
   RESET_NOT_APPROVED: 'This PIN reset isn’t approved, or it has expired.',
   BAD_CODE: 'That code doesn’t match. Check the code from when you asked.',
+  NOT_SCORER: 'Someone else is scoring now. Tap “Take over scoring” to score.',
+  BOWLER_NEEDED: 'New over. Pick who bowls next.',
+  SAME_BOWLER: 'They bowled the last over. Pick someone else.',
+  INNINGS_OVER: 'This innings has finished.',
+  BAD_BALL: 'That ball isn’t allowed. Check what happened and try again.',
 }
 
 export const GENERIC_ERROR = 'Something went wrong. Try again.'

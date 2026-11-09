@@ -9,6 +9,7 @@ import { TeamsLink, ToMatch } from './routes/OldMatchLinks.tsx'
 import Profile from './routes/Profile.tsx'
 import Propose from './routes/Propose.tsx'
 import Rate from './routes/Rate.tsx'
+import Score from './routes/Score.tsx'
 import Season0 from './routes/Season0.tsx'
 import SignIn from './routes/SignIn.tsx'
 
@@ -23,6 +24,7 @@ export const routes: RouteObject[] = [
       { path: 'season0', element: <Season0 />, handle: focused },
       { path: 'matches/new', element: <Propose /> },
       { path: 'matches/:matchId', element: <Match /> },
+      { path: 'matches/:matchId/score', element: <Score />, handle: focused },
       { path: 'matches/:matchId/captains', element: <ToMatch /> },
       { path: 'matches/:matchId/teams', element: <ToMatch /> },
       { path: 'teams', element: <TeamsLink /> },

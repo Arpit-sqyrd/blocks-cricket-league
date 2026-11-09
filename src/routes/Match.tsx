@@ -11,6 +11,7 @@ import { formatDateTime, formatScore } from '../lib/format.ts'
 import { shouldOfferAlerts } from '../lib/push.ts'
 import { clock, isOpen, playersIn, playersOut, statusLine, undoLeft } from '../lib/match.ts'
 import styles from './Match.module.css'
+import { MatchScoreCard } from './Score.tsx'
 
 // The Match screen (docs/PLAN.md → Screens → Match): one screen whose body follows the status.
 // Who's in → Teams (captains, tap to move, balance, Start with a confirm) → Live (Match over,
@@ -71,6 +72,13 @@ function MatchView({ matchId }: { matchId: string }) {
     enabled: hasTeams,
   })
   const amIn = !!request.data?.participants.some((p) => p.player_id === me?.id && !p.left_at)
+  // The live score (Phase 6d), when the game is being or was scored.
+  const score = useQuery({
+    queryKey: ['score', matchId],
+    queryFn: () => api.getScore(matchId),
+    enabled: status === 'live' || status === 'over' || status === 'closed',
+    refetchInterval: status === 'live' ? 5_000 : false,
+  })
   const suggestions = useQuery({
     queryKey: ['captains', matchId],
     queryFn: () => api.suggestCaptains(matchId),
@@ -457,6 +465,13 @@ function MatchView({ matchId }: { matchId: string }) {
     stage = (
       <>
         <p className={styles.pop}>Match on</p>
+        <MatchScoreCard
+          score={score.data}
+          match={match}
+          nameOf={nameOf}
+          meId={me?.id}
+          amIn={amIn}
+        />
         {board}
         {amIn &&
           (confirm === 'over' ? (
@@ -501,6 +516,15 @@ function MatchView({ matchId }: { matchId: string }) {
   } else {
     stage = (
       <>
+        {score.data && (
+          <MatchScoreCard
+            score={score.data}
+            match={match}
+            nameOf={nameOf}
+            meId={me?.id}
+            amIn={amIn}
+          />
+        )}
         {hasTeams && board}
         {match.status === 'over' && amIn && (
           <Link to="/rate" className={styles.rateCard}>

@@ -7,6 +7,7 @@ const APP_ROUTES = [
   '/matches/new',
   '/matches/demo',
   '/matches/demo/captains',
+  '/matches/demo/score',
   '/teams',
   '/rate',
   '/rankings',

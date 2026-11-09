@@ -104,6 +104,37 @@ test.describe('UX-01 axe on every route', () => {
       })
     }
 
+    test('UX-01 Live score: setup, pad and wicket sheet', async ({ page }) => {
+      const matchId = await teamsMatch()
+      try {
+        await sql(`update public.matches set status = 'live', started_at = now() where id = $1`, [
+          matchId,
+        ])
+        await page.goto(`/matches/${matchId}/score`)
+        await expect(page.getByRole('button', { name: 'Start scoring' })).toBeVisible()
+        await page.waitForLoadState('networkidle')
+        expect(await axe(page)).toEqual([])
+
+        const batters = page.getByRole('group', { name: 'Opening batters' }).getByRole('button')
+        await batters.nth(0).click()
+        await batters.nth(1).click()
+        await page
+          .getByRole('group', { name: 'Opening bowler' })
+          .getByRole('button')
+          .first()
+          .click()
+        await page.getByRole('button', { name: 'Start scoring' }).click()
+        await expect(page.getByRole('button', { name: '4 runs' })).toBeVisible()
+        expect(await axe(page)).toEqual([])
+
+        await page.getByRole('button', { name: 'Wicket' }).click()
+        await expect(page.getByRole('dialog')).toBeVisible()
+        expect(await axe(page)).toEqual([])
+      } finally {
+        await sql('delete from public.matches where id = $1', [matchId])
+      }
+    })
+
     test('UX-01 How ratings work sheet open', async ({ page }) => {
       await page.goto('/rankings')
       await page.getByRole('button', { name: 'How ratings work' }).click()
