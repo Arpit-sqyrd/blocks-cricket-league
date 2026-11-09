@@ -53,17 +53,17 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await pick(sachin, 'Opening batters', 'Isha')
     await pick(sachin, 'Opening bowler', 'Neha')
     await sachin.getByRole('button', { name: 'Start scoring' }).click()
-    await expect(sachin.getByText('6 balls left')).toBeVisible()
+    await expect(sachin.getByText('6 balls left', { exact: true })).toBeVisible()
 
     // First innings: 1, 4, 0, 6, a wide, 2, 1 = 15 off the over.
     await ball(sachin, '1 run')
     await ball(sachin, '4 runs')
-    await expect(sachin.getByText('5/0')).toBeVisible()
+    await expect(sachin.getByText('5/0', { exact: true })).toBeVisible()
 
     // Aman watches live.
     await aman.goto(`/matches/${matchId}/score`)
     await expect(aman.getByText('Team Sachin batting')).toBeVisible()
-    await expect(aman.getByText('5/0')).toBeVisible()
+    await expect(aman.getByText('5/0', { exact: true })).toBeVisible()
 
     await ball(sachin, '0 runs')
     await ball(sachin, '6 runs')
@@ -72,7 +72,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
       .getByRole('dialog', { name: 'Wide · runs run?' })
       .getByRole('button', { name: 'Done' })
       .click()
-    await expect(sachin.getByText('12/0')).toBeVisible()
+    await expect(sachin.getByText('12/0', { exact: true })).toBeVisible()
     await ball(sachin, '2 runs')
     await ball(sachin, '1 run')
 
