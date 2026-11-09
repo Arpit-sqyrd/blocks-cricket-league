@@ -275,7 +275,8 @@ Remaining tables (one-line specs):
 All are `SECURITY DEFINER`, `set search_path = public, private`, and start by resolving `private.current_player_id()` (raises `NOT_SIGNED_IN` or `NOT_ON_ROSTER`). Errors use the codes listed under Configuration.
 
 ```
-list_players() → [{ id, display_name }]                         # any session, even unclaimed
+list_players() → [{ id, display_name }]                         # signed-in players only since Phase 6c (NOT_SIGNED_IN otherwise), so the roster isn't visible before sign-in
+sign_in(display_name text, pin text) → { ok bool, error 'BAD_PIN' | 'PIN_LOCKED' | null, tries_left null }   # any session; the active player with that name, ignoring case and outer spaces, then claim_player's PIN check and lockout. An unknown name and a wrong PIN both return BAD_PIN with tries_left null, so the answer never confirms that a name has an account
 claim_player(player_id, pin text) → { ok bool, error 'BAD_PIN' | 'PIN_LOCKED' | null, tries_left int | null }   # verifies the PIN (a NULL pin_hash returns BAD_PIN); lockout after 5 fails/hour. BAD_PIN and PIN_LOCKED are returned, not raised: a raised error rolls back the transaction and would erase the failed attempt, so the lockout could never trigger (decision 2026-10-30, Jerry)
 my_player_id() → uuid | null                                  # caller's own active player, else null; never raises; used by the push_subscriptions policy
 get_public_config() → { season0_reveal_at, min_players }   # public values only (test_mode dropped with Switch player, Phase 6b)
@@ -285,6 +286,7 @@ acknowledge_access() → void                                   # marks the call
 request_join(display_name text, pin text) → void              # caller's session maps to no player and has no pending request; NAME_INVALID, NAME_TAKEN, REQUEST_PENDING
 cancel_join_request() → void
 request_pin_reset(player_id) → { code text }                  # any session; cancels the player's unapproved request; REQUEST_PENDING while one is approved and unexpired
+request_pin_reset_by_name(display_name text) → { code, player_id, display_name }   # Forgot PIN from Log in; NOT_ON_ROSTER for an unknown name; otherwise as request_pin_reset
 set_new_pin(player_id, pin text, code text default null) → { ok bool, error 'BAD_CODE' | null, tries_left int | null }   # asking session, or any session with the code; approved and unexpired only (else raises RESET_NOT_APPROVED); maps the caller, unmaps the player's other sessions; BAD_CODE is returned, not raised, like BAD_PIN, so the count sticks; 5 wrong codes cancel the request
 admin_list_requests() → { joins: [{ id, display_name, created_at }], resets: [{ id, player_id, display_name, created_at }] }   # admins only (NOT_ADMIN)
 admin_decide_join(request_id, approve bool) / admin_decide_reset(request_id, approve bool) → void   # admins; REQUEST_NOT_FOUND once decided
@@ -326,9 +328,9 @@ recompute_ratings() → void                                    # called by tick
 ### Screens
 
 #### Sign in
-- **Components:** searchable list of player names, 4-digit PIN pad with a "Forgot PIN?" link, and an "I'm new" button (name 2–20 characters of letters, spaces, `.` `'` `-`; PIN entered twice; "Send request"). There is no player switcher (the test-mode Switch player sheet was removed in Phase 6b).
+- **Components (Phase 6c, decision 2026-11-09, Jerry):** two options, **Log in** and **Sign up**; no list of players anywhere before sign-in. Log in: type your name (any case), then the 4-digit PIN pad with a "Forgot PIN?" link; a wrong name or PIN says only "That name and PIN don't match." so the screen never confirms who has an account. Sign up: name 2–20 characters of letters, spaces, `.` `'` `-`; PIN entered twice; "Send request" for an admin's approval. There is no player switcher (the test-mode Switch player sheet was removed in Phase 6b).
 - **Waiting for approval** (state `pending`): "Hi Rahul, an admin will let you in soon." plus "Cancel request"; refetches on focus; no bottom nav. **Not approved** (state `rejected`, shown once): "Your request wasn't approved. Talk to the league admin."
-- **Forgot PIN:** after asking, "Request sent. An admin will check it's really you." with the 6-digit code ("Note this code: 482 913; you'll need it if you finish in another app"). Reopened: "Approved: choose a new PIN" (code field only when this session didn't ask), "Not approved", or "Expired".
+- **Forgot PIN:** from Log in, for the name typed; an unknown name says "We couldn't find that name. Check the spelling." After asking, "Request sent. An admin will check it's really you." with the 6-digit code ("Note this code: 482 913; you'll need it if you finish in another app"). Reopened: "Approved: choose a new PIN" (code field only when this session didn't ask), "Not approved", or "Expired".
 - **Error:** wrong PIN → "That PIN doesn't match. 4 tries left." Locked → "Too many tries. Try again in an hour."
 
 #### Admin (Me → Settings → "Admin", admins only)
@@ -363,7 +365,7 @@ recompute_ratings() → void                                    # called by tick
 - **Error:** RPC refusals show their mapped message inline; the screen refetches.
 
 #### Propose
-- **Components:** date (defaults to today), time with a "Now" choice, venue pre-filled from the latest match's venue (read on the client from the newest match row), "Propose and join". Time may be up to 30 minutes in the past (`START_IN_PAST` beyond that). Lands on the new Match screen.
+- **Components:** two distinct choices for when, **Now** or **Pick a time** (date, defaulting to today, and time; Pick a time is selected first); venue pre-filled as "Box cricket, M3M Urbana" every time and editable (decision 2026-11-09, Jerry; it was the latest match's venue); "Propose and join". Time may be up to 30 minutes in the past (`START_IN_PAST` beyond that). Lands on the new Match screen.
 
 #### Me
 - **Components:** your player card and profile (as Profile), then Settings: Match alerts (switch), Sign out, and Admin (admins only).
@@ -465,6 +467,14 @@ Design: `docs/superpowers/specs/2026-11-03-match-flow-revamp-design.md` (approve
 31. **Match screen and Propose.** One `/matches/:id` screen with the Who's in, Teams, Live and Over stages per "Screens" (suggestion chips, Pick any two, split board with tap-to-move, balance meter, Start with confirm, Undo start for 5 minutes, Match over, Play again), and the Propose form (Now, venue pre-filled, "Propose and join"). The Captains and Teams routes and their trade UI go; old links (`/matches/:id/captains`, `/matches/:id/teams`) redirect to the Match screen. New codes mapped in `errors.ts`, retired ones removed. Acceptance: Vitest for each stage and the form (MR-10..12, TEAM-11, LIFE-19); Playwright `matches.spec.ts` rewritten (propose → join from a second browser → make teams → move → start → undo → start → over → play again; LIFE-18), axe on every stage.
 32. **Home, Rankings, Profile, Me and the visual system.** Tokens for the elevated card and tier colours, `Avatar`, `PlayerCard` (large and mini); Home with the What's next hero card, player card and compact match cards (UX-09); Rankings rows as mini player cards with your row highlighted; Profile with the player card; the Me screen (profile + Settings: Match alerts, Sign out, Admin); the How ratings work sheet; Rate restyled (avatar, progress bar, "All rated" pop); motion off under `prefers-reduced-motion`. Acceptance: Vitest for Home's priority order, Me and the sheet; LB-* and RATE-* e2e still green; axe clean; UX-03 widths.
 33. **Season 0 card flow and the remaining cleanup.** Season 0 as one teammate per card with all three skills and a progress bar (S0-08). Switch player removed completely: the sheet, `TEST_MODE_PIN` and `test_mode` in the client, `test-mode.spec.ts` (TM-01/02 retired). The jargon lines removed everywhere (UX-08). The first-join alerts prompt (UX-06). The three-tab bottom bar and the avatar sheet removed (UX-07). Acceptance: Vitest for the card flow and the prompt; e2e S0-08 rewritten; axe and UX-03 on every route; a repo search finds no `Switch player`, `Provisional`, `Rated by` or `Calibrated` in `src/`.
+
+### Phase 6c — Log in / Sign up, propose defaults, team-kind tests
+
+Decisions 2026-11-09, Jerry: the sign-in screen must not list who has an account; it offers Log in (name + 4-digit PIN, which stays) and Sign up (admin approval, as before). Propose pre-fills "Box cricket, M3M Urbana" and offers Now and Pick a time as two distinct choices. Jerry also asked that the team-making tests cover every kind of player.
+
+34. **Log in / Sign up.** Migration `…_sign_in_by_name.sql`: `sign_in`, `request_pin_reset_by_name`, and `list_players` limited to signed-in players. Sign in screen per "Screens": the two options, name then PIN, Forgot PIN by name; the player list is gone. Acceptance: pgTAP `sign_in.test.sql` (AUTH-26..28) with AUTH-01/07/11/14 updated; Vitest SignIn rewritten; e2e sign-in helpers type the name; AUTH-23..25 still pass.
+35. **Propose defaults.** Venue "Box cricket, M3M Urbana" and the Now / Pick a time choice. Acceptance: Vitest MR-11, MR-12, MR-13.
+36. **Team-kind tests.** Balancer cases for 6–9 players, specialists, a roster with no ratings, and two strong captains picked by hand (BAL-10..13), and a simulated season of 6–8-player match days (SIM-20). Acceptance: pgTAP `balancer.test.sql` and `pnpm test:sim` (sim.yml) green; any gap they expose is reported to Jerry before a fix.
 
 ### Phase 7 — Ship
 

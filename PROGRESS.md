@@ -56,6 +56,12 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 32. Home, Rankings, Profile, Me and the visual system — tokens (elevated panel, card border/shadow, bronze/silver/gold tiers: < 6, < 7.5, ≥ 7.5), `PlayerCard`, `HowRatingsWork` sheet; Home: What's next hero (`lib/home.ts`, UX-09), player card, compact match cards with faces; Rankings rows as mini cards, your row highlighted; Profile with the card; Me = profile + Settings (Match alerts, Admin, Sign out); account sheet and Switch player removed here (Me replaced it); Rate: avatar + "All rated" pop. Jargon guard tests/unit/jargon.test.ts (UX-08). e2e AUTH-10/24, LB-02/04, states updated. ci #86 green.
 - [x] 33. Season 0 card flow and the remaining cleanup — Season 0 as one card per teammate (bat, bowl, field; progress bar; Back/Next; "All rated"; card pinned in ?n= so reload stays put); first-join "Get a nudge when teams are out?" sheet (`AlertsPrompt`, once per device, UX-06); bottom bar Home · Rankings · Me (UX-07); leftover captain/trade wording gone. Vitest Season0 (S0-08), Match (UX-06), routes (UX-07); e2e S0-08 rewritten (it needed to wait for the next card's heading: React Router renders it in a transition after the URL changes). ci #92 green (#87–#91: that e2e race, a mangled commit, and one runner port clash).
 
+## Phase 6c — Log in / Sign up, propose defaults, team-kind tests
+
+- [ ] 34. Log in / Sign up
+- [ ] 35. Propose defaults
+- [ ] 36. Team-kind tests
+
 ## Phase 7 — Ship
 
 - [ ] 24. End-to-end test

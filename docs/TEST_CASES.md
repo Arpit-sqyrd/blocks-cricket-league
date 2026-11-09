@@ -30,7 +30,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| AUTH-01 | First open creates a session | Open the app with no stored session | Anonymous session exists; Sign in screen lists all active players | E2E | P0 |
+| AUTH-01 | First open creates a session | Open the app with no stored session; an unclaimed session calls `list_players` | Anonymous session exists; Sign in shows Log in and Sign up and no player names; `list_players` raises `NOT_SIGNED_IN` | DB + E2E | P0 |
 | AUTH-02 | A name without a PIN can't be claimed | A legacy player row with no PIN; a session calls `claim_player` with any PIN | `BAD_PIN`; nothing maps (newcomers use I'm new, AUTH-11) | DB | P0 |
 | AUTH-03 | Sign in to a claimed name | New session, pick the same player, enter 4821 | Signed in as that player | E2E | P0 |
 | AUTH-04 | Wrong PIN | Enter 1111 for a claimed player | `BAD_PIN`; screen shows tries remaining | DB + E2E | P0 |
@@ -54,7 +54,10 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-22 | Remove and bring back | Admin removes Kabir (in no open match), then a player on a `teams_set` roster | Kabir unlisted, sessions unmapped, his given ratings still count, name still taken; the second raises `PLAYER_IN_MATCH`; Bring back relists Kabir | DB | P1 |
 | AUTH-23 | I'm new end to end | Fresh browser: I'm new → Rahul, PIN 4821 twice → waiting screen; an admin approves in another context; reload | Home greets Rahul | E2E | P0 |
 | AUTH-24 | Admin screen | Admin opens Me → Admin | Sees the pending request and the players list; a non-admin has no Admin entry and `/admin` redirects home | E2E | P0 |
-| AUTH-25 | Forgot PIN end to end | Forgot PIN on Kabir → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
+| AUTH-25 | Forgot PIN end to end | Log in → type Kabir → Forgot PIN → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
+| AUTH-26 | Log in by name | Unclaimed session: `sign_in(' t7 new ', '4821')`; then a wrong PIN; then a name nobody has | Signed in (name matched ignoring case and spaces); `BAD_PIN` with no tries count both times, so a name's existence isn't revealed | DB + Unit | P0 |
+| AUTH-27 | Lockout through Log in | 5 wrong PINs for a real name via `sign_in`, then the right one | `PIN_LOCKED`, the same lockout as `claim_player` | DB | P0 |
+| AUTH-28 | Forgot PIN by name | `request_pin_reset_by_name('kabir')`; then 'Nobody' | A 6-digit code and Kabir's id; `NOT_ON_ROSTER` | DB | P1 |
 
 ## TM — Test mode and reset
 
@@ -91,8 +94,9 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | MR-08 | Drop below 6 after teams | 6 in at `teams_set`, 1 leaves | Status and teams kept; `start_match` refuses with `NOT_ENOUGH_PLAYERS`; the Match screen shows "1 more to start" | DB + Unit | P1 |
 | MR-09 | Cancel | Proposer cancels in `proposed` and in `teams_set`; another player tries; proposer tries on a `live` match | Proposer succeeds twice; `NOT_PROPOSER`; `INVALID_TRANSITION` | DB | P1 |
 | MR-10 | Counter copy | Match screen with 4 in, then 6 | "2 more to make teams" with Make teams disabled → Make teams enabled | Unit | P2 |
-| MR-11 | Venue default | Open Propose after a match at "Ground 2" | Venue field reads "Ground 2"; with no earlier match it is empty | Unit | P1 |
-| MR-12 | Propose now | Tap Now, then "Propose and join" | `propose_match` gets the current time; lands on the new Match screen | Unit | P2 |
+| MR-11 | Venue default | Open Propose, also after a match at "Ground 2" | Venue reads "Box cricket, M3M Urbana" and can be edited | Unit | P1 |
+| MR-12 | Propose now | Choose Now, then "Propose and join" | No date or time fields; `propose_match` gets the current time; lands on the new Match screen | Unit | P2 |
+| MR-13 | Pick a time | Open Propose | Now and Pick a time are two separate choices with Pick a time selected; date and time fields show only for Pick a time | Unit | P2 |
 
 ## TEAM — Make teams, captains and moves
 
@@ -121,6 +125,10 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | BAL-05 | Backfill | Join a 13th player at `teams_set` | Placed on the side that minimises the gap; no existing player changes team | DB | P0 |
 | BAL-06 | Unrated joiner | Player with no ratings joins | Treated at league mean per skill | DB | P1 |
 | BAL-07 | Leaver | Non-captain leaves at `teams_set` | Removed; no one else moves | DB | P1 |
+| BAL-10 | Small games | 6, 7, 8 and 9 synthetic rated players | Every skill's team average differs by ≤ 0.5 (with 7 and 9, the smaller side ≈ 0.3 stronger, as BAL-04) | DB | P0 |
+| BAL-11 | Specialists | 10 players: 3 bowlers (bowl 9, bat 4), 3 batters (bat 9, bowl 4), 4 all-rounders | Both sides get bowlers and batters; every skill's average differs by ≤ 0.5 | DB | P1 |
+| BAL-12 | Nobody rated yet | 10 players with no ratings (before the Season 0 reveal) | Everyone counts as the league mean; 5 v 5; the split is reproducible | DB | P1 |
+| BAL-13 | Two strong captains | 10 players; "Pick any two" chooses the two highest-rated | Captains on opposite sides; every skill's average still differs by ≤ 0.5 | DB | P1 |
 | BAL-09 | Balance meter | Unit test the meter with team averages | % even from `get_team_balance`; per-skill bars lean to the stronger side; uneven counts shown as "6 v 5" | Unit | P1 |
 | BAL-08 | Evenness formula | Unit test the display helper | gap 0.38 → 94%; gap 0 → 100%; gap 7 → 0% (never negative) | Unit | P1 |
 
@@ -237,6 +245,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | SIM-16 | Season 0 mistake | Season 0 tiers a 7.0 bowler about 2 points low | Within 0.6 of 7.0 after day 10 | Sim | P1 |
 | SIM-17 | Part-timer | An 8.5 player plays 3 of 10 days | Mean error within ±0.2 | Sim | P1 |
 | SIM-18 | Specialist | A 9.5 bowler who bats at 6.5 | Bowling minus batting ≥ 2.4 | Sim | P1 |
+| SIM-20 | Small match days | The normal season, but only 6–8 turn up each day | Pass marks set from the first measured run, recorded in PROGRESS | Sim | P1 |
 | SIM-19 | Match report | Build the report for one season per situation | Every situation has 10 days, every day has its games and all 12 players' ratings; the page is saved to `sim-report/` and uploaded by `sim.yml` | Sim | P1 |
 
 ## LB — Leaderboard and profile
