@@ -587,11 +587,11 @@ function MatchView({ matchId }: { matchId: string }) {
         {failure ? errorMessage(failure) : null}
       </p>
 
-      {canCancel && (
-        <div className={styles.row}>
-          {confirm === 'cancel' ? (
-            <>
-              <span className={styles.muted}>Cancel this match for everyone?</span>
+      {canCancel &&
+        (confirm === 'cancel' ? (
+          <div className={styles.cancelConfirm} role="group" aria-label="Cancel the match">
+            <p className={styles.confirmText}>Cancel this match for everyone?</p>
+            <div className={styles.pair}>
               <button
                 type="button"
                 className={styles.danger}
@@ -603,14 +603,17 @@ function MatchView({ matchId }: { matchId: string }) {
               <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
                 Keep it
               </button>
-            </>
-          ) : (
-            <button type="button" className={styles.ghost} onClick={() => setConfirm('cancel')}>
-              Cancel match
-            </button>
-          )}
-        </div>
-      )}
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className={`${styles.ghost} ${styles.cancel}`}
+            onClick={() => setConfirm('cancel')}
+          >
+            Cancel match
+          </button>
+        ))}
       <AlertsPrompt open={offerAlerts} onClose={() => setOfferAlerts(false)} />
     </section>
   )

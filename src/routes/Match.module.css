@@ -404,6 +404,29 @@
   background: var(--color-panel-raised);
 }
 
+/* Cancel match: a full-width quiet button; its confirm is a red-edged box with two equal
+   buttons side by side, so nothing wraps awkwardly at 320px. */
+.cancel {
+  width: 100%;
+  color: var(--color-text-muted);
+}
+
+.cancelConfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-negative);
+  background: var(--color-panel-raised);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
 .confirmText {
   margin: 0;
   font-weight: 600;
