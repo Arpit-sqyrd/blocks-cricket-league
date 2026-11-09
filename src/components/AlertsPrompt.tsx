@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { enablePush, markAlertsOffered } from '../lib/push.ts'
 import styles from './Sheet.module.css'
 
-// The one-time "Get a nudge when teams are out?" sheet after a player's first join (UX-06).
+// The one-time "Turn on match alerts?" sheet after a player's first join (UX-06).
 // Either answer is remembered on this device; the setting itself lives under Me.
 
 export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -25,9 +25,12 @@ export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => 
     setNote(null)
     try {
       if (await enablePush()) onClose()
-      else setNote('Notifications are blocked for this site. You can turn them on later under Me.')
+      else
+        setNote(
+          'Notifications are blocked. Allow them in your browser settings, then turn alerts on under Me.',
+        )
     } catch {
-      setNote("Couldn't turn on match alerts. Try again under Me.")
+      setNote('Couldn’t turn on match alerts. Try again under Me.')
     } finally {
       setBusy(false)
     }
@@ -36,11 +39,11 @@ export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => 
   return (
     <dialog ref={ref} className={styles.sheet} aria-labelledby="alerts-prompt" onClose={onClose}>
       <h2 id="alerts-prompt" className={styles.title}>
-        Get a nudge when teams are out?
+        Turn on match alerts?
       </h2>
       <p className={styles.hint}>
-        One alert when teams are made, one when a match you might join is proposed, and a reminder
-        to rate after your last game. Change it any time under Me.
+        Hear when a match is proposed, when teams are out, and when it’s time to rate. Change it any
+        time under Me.
       </p>
       {note && <p className={styles.hint}>{note}</p>}
       <div className={styles.actions}>

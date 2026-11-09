@@ -18,14 +18,15 @@ const TABS: { tab: LeaderboardTab; label: string }[] = [
   { tab: 'field', label: 'Field' },
 ]
 
+/** "up 2 places", "down 1 place": read aloud, a bare "up 2" is unclear. */
+const places = (value: number) =>
+  `${value > 0 ? 'up' : 'down'} ${Math.abs(value)} ${Math.abs(value) === 1 ? 'place' : 'places'}`
+
 function Movement({ value }: { value: number | null }) {
   if (!value) return <span className={styles.move} />
   const up = value > 0
   return (
-    <span
-      className={`${styles.move} ${up ? styles.up : styles.down}`}
-      aria-label={`${up ? 'up' : 'down'} ${Math.abs(value)}`}
-    >
+    <span className={`${styles.move} ${up ? styles.up : styles.down}`} aria-label={places(value)}>
       {up ? '▲' : '▼'}
       {Math.abs(value)}
     </span>
@@ -39,7 +40,7 @@ function Row({ row, you }: { row: LeaderboardRow; you: boolean }) {
     `${row.rank}. ${row.display_name}${you ? ' (you)' : ''}`,
     formatScore(row.score),
     matches,
-    row.movement ? `${row.movement > 0 ? 'up' : 'down'} ${Math.abs(row.movement)}` : null,
+    row.movement ? places(row.movement) : null,
   ]
     .filter(Boolean)
     .join(', ')
@@ -55,7 +56,7 @@ function Row({ row, you }: { row: LeaderboardRow; you: boolean }) {
         <span className={styles.who}>
           <span className={styles.nameLine}>
             <span className={styles.name}>{row.display_name}</span>
-            {you && <span className={styles.youTag}>YOU</span>}
+            {you && <span className={styles.youTag}>You</span>}
           </span>
           <span className={styles.matches}>{matches}</span>
         </span>
@@ -96,7 +97,7 @@ export default function Leaderboard() {
       {beforeReveal ? (
         <div className={styles.countdown}>
           <span className={styles.countdownLead}>
-            Rankings reveal {untilText(new Date(revealAt))}
+            Rankings come out {untilText(new Date(revealAt))}
           </span>
           <span className={styles.sub}>{formatDateTime(revealAt)}</span>
         </div>
@@ -125,14 +126,14 @@ export default function Leaderboard() {
           )}
           {board.isError && (
             <div className={styles.status}>
-              <p className={styles.sub}>Couldn't load the rankings.</p>
+              <p className={styles.sub}>Couldn’t load the rankings.</p>
               <button type="button" className={styles.retry} onClick={() => board.refetch()}>
                 Try again
               </button>
             </div>
           )}
           {board.isSuccess && rows.length === 0 && (
-            <p className={styles.sub}>No one is ranked here yet.</p>
+            <p className={styles.sub}>No one is ranked yet. Play and rate a match to start.</p>
           )}
           <ol
             className={styles.list}

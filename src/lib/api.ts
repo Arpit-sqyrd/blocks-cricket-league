@@ -103,6 +103,8 @@ export type ProfileMatch = {
   match_id: string
   played_at: string
   team: 'A' | 'B' | null
+  /** The captain of the player's team in that match ("Team Aman"). */
+  captain: string | null
   /** Most raters any one skill had; null when the match produced no score. */
   raters: number | null
   /** Null when hidden (fewer than 4 raters) or not rated. */

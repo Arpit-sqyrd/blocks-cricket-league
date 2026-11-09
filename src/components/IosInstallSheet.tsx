@@ -48,7 +48,7 @@ export function IosInstallSheet() {
       <ol className={own.steps}>
         <li>Tap the Share button at the bottom of Safari.</li>
         <li>Choose Add to Home Screen, then Add.</li>
-        <li>Open Office Cricket League from your Home Screen.</li>
+        <li>Open OCL from your Home Screen.</li>
       </ol>
       <button type="button" className={styles.close} onClick={close}>
         Got it

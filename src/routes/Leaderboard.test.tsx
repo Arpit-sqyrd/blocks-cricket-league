@@ -61,7 +61,7 @@ afterEach(() => {
 })
 
 describe('Rankings screen', () => {
-  it('LB-01 lists rows in rank order with scores to one decimal and a YOU tag', async () => {
+  it('LB-01 lists rows in rank order with scores to one decimal and a You tag', async () => {
     renderBoard()
     const list = await screen.findByRole('list', { name: 'Overall rankings' })
     await within(list).findByText('Aman')
@@ -72,7 +72,7 @@ describe('Rankings screen', () => {
       expect.stringContaining('Isha'),
     ])
     expect(items[0].textContent).toContain('8.5')
-    expect(within(items[1]).getByText('YOU')).toBeTruthy()
+    expect(within(items[1]).getByText('You')).toBeTruthy()
     expect(items[1].querySelector('a')!.getAttribute('href')).toBe('/me')
     expect(items[0].querySelector('a')!.getAttribute('href')).toBe('/players/p-Aman')
   })
@@ -91,9 +91,9 @@ describe('Rankings screen', () => {
 
   it('LB-03 movement arrows on Overall only, none for no change', async () => {
     const user = renderBoard()
-    expect(await screen.findByLabelText('up 2')).toBeTruthy()
-    expect(screen.getByLabelText('down 1')).toBeTruthy()
-    expect(screen.queryByLabelText(/up 0|down 0/)).toBeNull()
+    expect(await screen.findByLabelText('up 2 places')).toBeTruthy()
+    expect(screen.getByLabelText('down 1 place')).toBeTruthy()
+    expect(screen.queryByLabelText(/(up|down) 0 places/)).toBeNull()
 
     await user.click(screen.getByRole('button', { name: 'Bat' }))
     await screen.findByRole('list', { name: 'Bat rankings' })
@@ -104,7 +104,7 @@ describe('Rankings screen', () => {
 
   it('S0-05 shows a countdown before the reveal, not a list', () => {
     renderBoard(new Date(Date.now() + 3.5 * 864e5).toISOString())
-    expect(screen.getByText('Rankings reveal in 3 days')).toBeTruthy()
+    expect(screen.getByText('Rankings come out in 3 days')).toBeTruthy()
     expect(screen.queryByRole('list')).toBeNull()
     expect(api.getLeaderboard).toHaveBeenCalled() // harmless: the server returns no rows anyway
   })

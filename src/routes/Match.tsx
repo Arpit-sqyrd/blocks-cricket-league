@@ -14,7 +14,7 @@ import styles from './Match.module.css'
 import { MatchScoreCard } from './Score.tsx'
 
 // The Match screen (docs/PLAN.md → Screens → Match): one screen whose body follows the status.
-// Who's in → Teams (captains, tap to move, balance, Start with a confirm) → Live (Match over,
+// Who's in → Teams (captains, tap to move, balance, Start with a confirm) → Live (End match,
 // Undo start for 5 minutes) → Over (rate, Play again). Everything here is done by anyone in the
 // match; the database enforces it. I'm in sends a player with a pending rating to Rate first.
 
@@ -162,6 +162,11 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const nameOf = (id: string | null | undefined) => (id ? (names.get(id) ?? 'Someone') : '')
+  // Teams go by their captain's name ("Team Aman"); a letter only before captains are set.
+  const teamName = (team: 'A' | 'B') => {
+    const captain = request.data?.match[team === 'A' ? 'captain_a' : 'captain_b']
+    return captain ? `Team ${nameOf(captain)}` : `Team ${team}`
+  }
 
   if (request.isPending || !request.data) {
     return (
@@ -174,7 +179,7 @@ function MatchView({ matchId }: { matchId: string }) {
           </p>
         ) : request.isError ? (
           <div className={styles.status}>
-            <p className={styles.muted}>Couldn't load this match.</p>
+            <p className={styles.muted}>Couldn’t load this match.</p>
             <button type="button" className={styles.ghost} onClick={() => request.refetch()}>
               Try again
             </button>
@@ -256,7 +261,7 @@ function MatchView({ matchId }: { matchId: string }) {
         <span className={styles.playerName}>
           {nameOf(p.player_id)}
           {captain ? ' (C)' : ''}
-          {p.player_id === me?.id ? <span className={styles.you}> you</span> : null}
+          {p.player_id === me?.id ? <span className={styles.you}> (you)</span> : null}
           {isNew ? <span className={styles.new}> New</span> : null}
         </span>
         <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>
@@ -272,7 +277,7 @@ function MatchView({ matchId }: { matchId: string }) {
             onClick={() => move.mutate(p.player_id)}
           >
             {body}
-            <span className={styles.srOnly}> move to Team {team === 'A' ? 'B' : 'A'}</span>
+            <span className={styles.srOnly}> move to {teamName(team === 'A' ? 'B' : 'A')}</span>
           </button>
         ) : (
           <div className={styles.playerStatic}>{body}</div>
@@ -285,12 +290,7 @@ function MatchView({ matchId }: { matchId: string }) {
     <div className={styles.board}>
       {(['A', 'B'] as const).map((team) => (
         <div key={team} className={team === 'A' ? styles.sideA : styles.sideB}>
-          <h2 className={styles.sideTitle}>
-            TEAM {team}
-            <span className={styles.sideCaptain}>
-              {nameOf(team === 'A' ? match.captain_a : match.captain_b)}
-            </span>
-          </h2>
+          <h2 className={styles.sideTitle}>{teamName(team)}</h2>
           <ul className={styles.players}>{side(team).map((p) => playerRow(p, team))}</ul>
         </div>
       ))}
@@ -325,12 +325,12 @@ function MatchView({ matchId }: { matchId: string }) {
             disabled={busy}
             onClick={() => setPicking([])}
           >
-            Pick any two
+            Pick any 2
           </button>
         </div>
       ) : (
         <div className={styles.picker}>
-          <p className={styles.muted}>Pick two captains ({picking.length} of 2)</p>
+          <p className={styles.muted}>Pick 2 captains ({picking.length} of 2)</p>
           <div className={styles.chips}>
             {inList.map((p) => {
               const on = picking.includes(p.player_id)
@@ -476,7 +476,9 @@ function MatchView({ matchId }: { matchId: string }) {
         {amIn &&
           (confirm === 'over' ? (
             <div className={styles.confirm} role="group" aria-label="End the match">
-              <p className={styles.confirmText}>Is the match over? Rating opens for everyone.</p>
+              <p className={styles.confirmText}>
+                End the match? Rating opens for everyone who played.
+              </p>
               <div className={styles.row}>
                 <button
                   type="button"
@@ -484,10 +486,10 @@ function MatchView({ matchId }: { matchId: string }) {
                   disabled={busy}
                   onClick={() => over.mutate()}
                 >
-                  Yes, it’s over
+                  End match
                 </button>
                 <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
-                  Not yet
+                  Keep playing
                 </button>
               </div>
             </div>
@@ -498,7 +500,7 @@ function MatchView({ matchId }: { matchId: string }) {
               disabled={busy}
               onClick={() => setConfirm('over')}
             >
-              Match over
+              End match
             </button>
           ))}
         {amIn && left > 0 && (
@@ -510,6 +512,9 @@ function MatchView({ matchId }: { matchId: string }) {
           >
             Undo start · {clock(left)}
           </button>
+        )}
+        {amIn && left > 0 && !!score.data && (
+          <p className={styles.muted}>Undoing also clears the score.</p>
         )}
       </>
     )
@@ -530,7 +535,7 @@ function MatchView({ matchId }: { matchId: string }) {
           <Link to="/rate" className={styles.rateCard}>
             <span className={styles.rateTitle}>Rate your teammates ›</span>
             <span className={styles.muted}>
-              Rate after your last game today. It unlocks the latest rankings.
+              Best done after your last match today. Unlocks the latest rankings.
             </span>
           </Link>
         )}
@@ -544,7 +549,7 @@ function MatchView({ matchId }: { matchId: string }) {
                 disabled={busy}
                 onClick={() => again.mutate(false)}
               >
-                Same sides
+                Same teams
               </button>
               <button
                 type="button"
@@ -552,7 +557,7 @@ function MatchView({ matchId }: { matchId: string }) {
                 disabled={busy}
                 onClick={() => again.mutate(true)}
               >
-                New sides
+                New teams
               </button>
             </div>
           </div>
@@ -569,9 +574,7 @@ function MatchView({ matchId }: { matchId: string }) {
       <BackHome />
       <header className={styles.header}>
         <span className={styles.eyebrow}>
-          {game > 1
-            ? `GAME ${game} TODAY`
-            : `PROPOSED BY ${nameOf(match.proposed_by).toUpperCase()}`}
+          {game > 1 ? `Match ${game} today` : `Proposed by ${nameOf(match.proposed_by)}`}
         </span>
         <h1 className={styles.title}>{formatDateTime(match.starts_at)}</h1>
         <p className={styles.muted}>

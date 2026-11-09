@@ -30,12 +30,13 @@ export function HowRatingsWork() {
           How ratings work
         </h2>
         <ul className={styles.points}>
-          <li>After each match, teammates score each other’s batting, bowling and fielding.</li>
-          <li>Scores are anonymous. Nobody ever sees who rated whom.</li>
+          <li>After each match, teammates rate each other’s batting, bowling and fielding.</li>
+          <li>Ratings are anonymous. Nobody ever sees who rated whom.</li>
           <li>Very generous or very harsh raters are evened out, so nobody can tilt a rating.</li>
           <li>Recent matches count more, so a rating follows how you play now.</li>
           <li>New players settle after a few matches.</li>
-          <li>Overall is the average of your three skills.</li>
+          <li>Overall is the average of your 3 skills.</li>
+          <li>A match’s ratings show only once 4 or more teammates rate you.</li>
         </ul>
         <button type="button" className={styles.close} onClick={() => setOpen(false)}>
           Got it

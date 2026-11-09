@@ -87,7 +87,7 @@ export default function Admin() {
                   onClick={() =>
                     act(
                       () => api.adminDecideJoin(r.id, false),
-                      `Reject ${r.display_name}'s request?`,
+                      `Reject ${r.display_name}’s request? They’ll see “Not approved”.`,
                     )
                   }
                 >
@@ -104,7 +104,7 @@ export default function Admin() {
           PIN resets
         </h2>
         {requests.isSuccess && resets.length === 0 && (
-          <p className={styles.sub}>No PIN resets asked for.</p>
+          <p className={styles.sub}>No PIN resets waiting.</p>
         )}
         {resets.length > 0 && (
           <p className={styles.sub}>Check with them that it’s really them before approving.</p>
@@ -186,7 +186,9 @@ function PlayerRow({
             onClick={() =>
               act(
                 () => api.adminSetAdmin(p.id, !p.is_admin),
-                p.is_admin ? `Remove ${p.display_name}'s admin role?` : undefined,
+                p.is_admin
+                  ? `Remove ${p.display_name} as admin? They can’t approve requests after this.`
+                  : undefined,
               )
             }
           >
@@ -202,7 +204,7 @@ function PlayerRow({
             act(
               () => api.adminSetActive(p.id, !p.active),
               p.active
-                ? `Remove ${p.display_name}? They're signed out and hidden until brought back.`
+                ? `Remove ${p.display_name}? They’re signed out and hidden until you bring them back.`
                 : undefined,
             )
           }
@@ -217,7 +219,7 @@ function PlayerRow({
 function Retry({ onClick }: { onClick: () => void }) {
   return (
     <p className={styles.sub}>
-      Couldn't load this.{' '}
+      Couldn’t load this list.{' '}
       <button type="button" className={styles.button} onClick={onClick}>
         Try again
       </button>

@@ -131,7 +131,7 @@ select is((select jsonb_array_length(p -> 'history') from aman), 5,
 select is(
   (select array_agg(distinct k order by k) from aman, jsonb_array_elements(p -> 'history') h,
      jsonb_object_keys(h) k),
-  array['bat', 'bowl', 'field', 'match_id', 'played_at', 'raters', 'team'],
+  array['bat', 'bowl', 'captain', 'field', 'match_id', 'played_at', 'raters', 'team'],
   'ANON-07 history rows carry no rater ids or individual ratings');
 select is(public.get_profile('00000000-0000-0000-0000-0000000fffff'), null,
   'LB-05 unknown player: no profile');

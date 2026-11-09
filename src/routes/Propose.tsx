@@ -51,7 +51,7 @@ export default function Propose() {
     e.preventDefault()
     const startsAt = when === 'now' ? new Date() : new Date(`${date}T${time}`)
     if (Number.isNaN(startsAt.getTime()) || startsAt.getTime() < Date.now() - GRACE_MS) {
-      setMessage('Pick a time in the future.')
+      setMessage('That time has passed. Pick a later one.')
       return
     }
     if (!venue.trim()) {

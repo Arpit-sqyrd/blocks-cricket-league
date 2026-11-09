@@ -18,14 +18,14 @@ describe('send-push messages', () => {
     const m = messageFor('teams_made', { match_id: 'm1', starts_at: '2026-11-14T01:30:00Z' })
     expect(m).toEqual({
       title: 'Teams are out',
-      body: 'Sat, 14 Nov · 7:00 AM. See your side.',
+      body: 'Sat, 14 Nov · 7:00 AM. See your team.',
       url: '/matches/m1',
     })
   })
 
   it('PWA-07 rating pushes deep-link to the Rate screen', () => {
     expect(messageFor('rate_now', { games: 3 }).url).toBe('/rate')
-    expect(messageFor('rate_now', { games: 3 }).body).toContain('3 games')
+    expect(messageFor('rate_now', { games: 3 }).body).toContain('3 matches')
     expect(messageFor('rating_closing', {}).url).toBe('/rate')
   })
 

@@ -31,6 +31,7 @@
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--color-gold);
   overflow-wrap: anywhere;
 }
@@ -319,14 +320,7 @@
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 0.06em;
-}
-
-.sideCaptain {
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 400;
-  letter-spacing: 0;
-  color: rgba(255, 255, 255, 0.72);
+  text-transform: uppercase;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

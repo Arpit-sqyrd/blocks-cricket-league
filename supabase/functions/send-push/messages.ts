@@ -31,17 +31,17 @@ export function messageFor(kind: string, p: Payload): Message {
     case 'teams_made':
       return {
         title: 'Teams are out',
-        body: `${when(p.starts_at)}. See your side.`,
+        body: `${when(p.starts_at)}. See your team.`,
         url: `/matches/${match}`,
       }
     case 'rate_now': {
       const games = Number(p.games ?? 1)
       return {
-        title: 'Rate today’s games while you’re together',
+        title: 'Time to rate',
         body:
           games > 1
-            ? `${games} games to rate. It takes a minute each.`
-            : 'Rate your teammates. It takes a minute.',
+            ? `${games} matches to rate while you’re together. About a minute each.`
+            : 'Rate your teammates while you’re together. It takes a minute.',
         url: '/rate',
       }
     }

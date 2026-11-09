@@ -68,6 +68,8 @@ function ScoreView({ matchId }: { matchId: string }) {
     refetchInterval: (q) => (q.state.data?.match.status === 'live' ? 10_000 : false),
   })
   const live = request.data?.match.status === 'live'
+  // A finished match isn't live: its page is the scorecard.
+  const title = live || request.isPending ? 'Live score' : 'Scorecard'
   const score = useQuery({
     queryKey: ['score', matchId],
     queryFn: () => api.getScore(matchId),
@@ -89,7 +91,7 @@ function ScoreView({ matchId }: { matchId: string }) {
       <Link to={`/matches/${matchId}`} className={styles.back}>
         ‹ Match
       </Link>
-      {live && <span className={styles.live}>LIVE</span>}
+      {live && <span className={styles.live}>Live</span>}
     </div>
   )
 
@@ -97,7 +99,7 @@ function ScoreView({ matchId }: { matchId: string }) {
     return (
       <section className={styles.screen}>
         {top}
-        <h1 className={styles.title}>Live score</h1>
+        <h1 className={styles.title}>{title}</h1>
         <p className={styles.muted} role="status">
           Loading…
         </p>
@@ -108,9 +110,9 @@ function ScoreView({ matchId }: { matchId: string }) {
     return (
       <section className={styles.screen}>
         {top}
-        <h1 className={styles.title}>Live score</h1>
+        <h1 className={styles.title}>{title}</h1>
         <p className={styles.muted}>
-          {request.data ? "Couldn't load the score." : 'Match not found.'}
+          {request.data ? 'Couldn’t load the score.' : 'Match not found.'}
         </p>
         {score.isError && (
           <button type="button" className={styles.ghost} onClick={() => score.refetch()}>
@@ -156,7 +158,7 @@ function ScoreView({ matchId }: { matchId: string }) {
         />
       ) : (
         <p className={styles.muted}>
-          {live ? 'Nobody is scoring this game yet.' : 'This game wasn’t scored.'}
+          {live ? 'Nobody is scoring this match yet.' : 'This match wasn’t scored.'}
         </p>
       )
   } else if (live && sc.scorer_id === me?.id) {
@@ -232,7 +234,7 @@ function ScoreView({ matchId }: { matchId: string }) {
   return (
     <section className={styles.screen}>
       {top}
-      <h1 className={styles.title}>Live score</h1>
+      <h1 className={styles.title}>{title}</h1>
       {body}
       <p className={styles.error} role="alert">
         {act.error ? errorMessage(act.error) : null}
@@ -322,7 +324,7 @@ function Setup({
       )}
       <Choice
         label="Opening batters"
-        hint="Pick two. The first one you pick faces the first ball."
+        hint="Pick 2. Your first pick takes strike."
         options={batting.map((id) => ({ id, name: ctx.nameOf(id) }))}
         chosen={openers}
         onPick={(id) =>
@@ -571,7 +573,7 @@ function ExtraSheet({
         </div>
         {n > 0 && (
           <div className={styles.line}>
-            <span>{wide ? 'Ran' : ctx.nameOf(innings.striker_id)}</span>
+            <span>{wide ? 'Runs run' : ctx.nameOf(innings.striker_id)}</span>
             <span>
               +{n} <span className={styles.dim}>{wide ? 'extras' : 'to their runs'}</span>
             </span>
@@ -672,7 +674,7 @@ function WicketSheet({
       {runOut && (
         <>
           <Choice
-            label="Who's out"
+            label="Who’s out"
             options={[innings.striker_id, innings.non_striker_id]
               .filter((id): id is string => !!id)
               .map((id) => ({ id, name: ctx.nameOf(id) }))}
@@ -1010,7 +1012,7 @@ export function MatchScoreCard({
   if (!score) {
     return live && amIn ? (
       <Link to={link} className={`${styles.primary} ${styles.cardLink}`}>
-        Score this game
+        Score this match
       </Link>
     ) : null
   }

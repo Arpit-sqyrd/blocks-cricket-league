@@ -100,7 +100,7 @@ describe('Rate screen', () => {
     expect(api.submitMatchRatings).toHaveBeenCalledWith('m1', 'p-Rohan', { unseen: true })
   })
 
-  it('RATE-28 on a multi-game day the header names the game', async () => {
+  it('RATE-28 on a multi-match day the header names the match', async () => {
     vi.mocked(api.getPendingRating).mockResolvedValue({
       ...PENDING,
       games: 3,
@@ -108,7 +108,7 @@ describe('Rate screen', () => {
       game_number: 1,
     })
     renderRate()
-    expect(await screen.findByText('Game 1 of 3 · player 1 of 2')).toBeTruthy()
+    expect(await screen.findByText('Match 1 of 3 · player 1 of 2')).toBeTruthy()
   })
 
   it('RATE-16 the soft gate offers "Join now, rate later", which joins at once', async () => {

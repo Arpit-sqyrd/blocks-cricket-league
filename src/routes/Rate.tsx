@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
+import { playersQuery } from '../auth/session.ts'
 import { Avatar } from '../components/Avatar.tsx'
 import { api, RpcError, type MatchScores, type QueuePlayer } from '../lib/api.ts'
 import { errorMessage, isNetworkError } from '../lib/errors.ts'
-import { formatDate } from '../lib/format.ts'
 import styles from './Rate.module.css'
 
 // Rate a player (docs/PLAN.md → Screens, design-reference/Rate.dc.html). With no ?match the screen
-// walks the caller's pending games, oldest first ("Game 2 of 3"). ?join=<match> is the soft gate:
+// walks the caller's pending matches, oldest first ("Match 2 of 3"). ?join=<match> is the soft gate:
 // "Join now, rate later" joins at once; finishing the queue joins and returns to the request.
 
 type Skill = 'bat' | 'bowl' | 'field'
@@ -76,6 +76,13 @@ export default function Rate() {
   const current = rows.find((r) => !r.done)
   const position = current ? rows.indexOf(current) + 1 : rows.length
   const match = request.data?.match
+  const players = useQuery(playersQuery)
+  // "Team Aman": teams go by their captain's name.
+  const teamName = (team: 'A' | 'B') => {
+    const captain = team === 'A' ? match?.captain_a : match?.captain_b
+    const name = captain && players.data?.find((p) => p.id === captain)?.display_name
+    return name ? `Team ${name}` : `Team ${team}`
+  }
   const closed = submit.error instanceof RpcError && submit.error.code === 'RATING_WINDOW_CLOSED'
 
   async function finishQueue() {
@@ -90,12 +97,12 @@ export default function Rate() {
   const top = (
     <div className={styles.top}>
       <Link to="/" className={styles.back}>
-        ‹ {match ? `${formatDate(match.starts_at)} match` : 'Home'}
+        ‹ Home
       </Link>
       {current && (
         <span className={styles.position}>
           {pending.data && pending.data.day_games > 1 && !fixedMatch
-            ? `Game ${pending.data.game_number} of ${pending.data.day_games} · player ${position} of ${rows.length}`
+            ? `Match ${pending.data.game_number} of ${pending.data.day_games} · player ${position} of ${rows.length}`
             : `Player ${position} of ${rows.length}`}
         </span>
       )}
@@ -140,8 +147,8 @@ export default function Rate() {
         <p className={styles.pop} aria-hidden="true">
           All rated
         </p>
-        <h1 className={styles.title}>{moreGames ? 'Game done' : 'Latest rankings unlocked'}</h1>
-        <p className={styles.muted}>Thanks, that’s everyone from this game.</p>
+        <h1 className={styles.title}>{moreGames ? 'Match rated' : 'Latest rankings unlocked'}</h1>
+        <p className={styles.muted}>Thanks, that’s everyone from this match.</p>
         {fixedMatch ? (
           <Link to="/rankings" className={styles.next}>
             See the rankings ›
@@ -158,7 +165,7 @@ export default function Rate() {
               else navigate('/rankings')
             }}
           >
-            {moreGames ? 'Next game ›' : joinId ? 'Join the match ›' : 'See the rankings ›'}
+            {moreGames ? 'Next match ›' : joinId ? 'Join the match ›' : 'See the rankings ›'}
           </button>
         )}
       </section>
@@ -188,7 +195,7 @@ export default function Rate() {
       )}
 
       {closed ? (
-        <p className={styles.banner}>Rating closed for this match.</p>
+        <p className={styles.banner}>Rating has closed for this match.</p>
       ) : (
         current && (
           <>
@@ -197,11 +204,11 @@ export default function Rate() {
               <span className={styles.who}>
                 <h1 className={styles.title}>{current.display_name}</h1>
                 {current.team && (
-                  <span className={styles.muted}>Played for Team {current.team}</span>
+                  <span className={styles.muted}>Played for {teamName(current.team)}</span>
                 )}
               </span>
             </header>
-            <ul className={styles.legend} aria-label="What the scores mean">
+            <ul className={styles.legend} aria-label="What the numbers mean">
               <li>1–3 off day</li>
               <li>4–6 solid</li>
               <li>7–8 strong</li>
@@ -286,7 +293,7 @@ export default function Rate() {
                 Didn’t see enough of this player
               </button>
               <p className={styles.small}>
-                Ratings are anonymous. Scores only show as averages of 4 or more raters.
+                Ratings are anonymous. Only averages of 4 or more show.
               </p>
               {joinId && pending.data?.gate !== 'hard' && (
                 <button type="button" className={styles.later} onClick={() => join.mutate()}>

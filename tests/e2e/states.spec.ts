@@ -83,7 +83,9 @@ test('UX-04 losing the network shows errors with retry, and retry recovers', asy
   await context.setOffline(true)
   await page.goto('/matches/00000000-0000-4000-8000-0000000000aa')
   // TanStack Query retries a few times first, so allow for its back-off.
-  await expect(page.getByText("Couldn't reach the server.")).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByText('No connection. Check your signal and try again.')).toBeVisible({
+    timeout: 20_000,
+  })
   await shot(page, 'offline cold open')
 
   await context.setOffline(false)

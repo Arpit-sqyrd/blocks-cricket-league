@@ -21,8 +21,8 @@ const SKILLS: { skill: Skill; label: string; short: string }[] = [
 
 function HistoryRow({ match }: { match: ProfileMatch }) {
   const detail = [
-    match.raters !== null ? null : 'Not rated',
-    match.team ? `Team ${match.team}` : null,
+    match.raters !== null ? null : 'Too few ratings',
+    match.captain ? `Team ${match.captain}` : match.team ? `Team ${match.team}` : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -86,7 +86,7 @@ export default function Profile() {
       )}
       {profile.isError && (
         <div className={styles.status}>
-          <p className={styles.muted}>Couldn't load this profile.</p>
+          <p className={styles.muted}>Couldn’t load this profile.</p>
           <button type="button" className={styles.retry} onClick={() => profile.refetch()}>
             Try again
           </button>
@@ -96,7 +96,7 @@ export default function Profile() {
 
       {p && !p.revealed && (
         <p className={styles.note}>
-          Ratings appear when the rankings reveal
+          Ratings show once the rankings come out
           {revealAt ? ` on ${formatDateTime(revealAt)}` : ''}.
         </p>
       )}

@@ -178,7 +178,7 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     await sachin.getByRole('button', { name: /^Undo start · / }).click()
     await expect(sachin.getByRole('button', { name: 'Start match' })).toBeVisible()
     await start(sachin)
-    await expect(sachin.getByRole('button', { name: 'Match over' })).toBeVisible()
+    await expect(sachin.getByRole('button', { name: 'End match' })).toBeVisible()
 
     // LIFE-05: a player who isn't a captain marks it over.
     const { rows: caps } = await sql(
@@ -192,27 +192,27 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
       IN_GAME.find((n) => n !== 'Rohan' && !captains.includes(n))!,
     )
     await ender.goto(`/matches/${game1}`)
-    await ender.getByRole('button', { name: 'Match over' }).click()
-    await ender.getByRole('button', { name: 'Yes, it’s over' }).click()
+    await ender.getByRole('button', { name: 'End match' }).click()
+    await ender.getByRole('button', { name: 'End match' }).click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // LIFE-18: Play again with the same sides, start, over.
-    await ender.getByRole('button', { name: 'Same sides' }).click()
-    await expect(ender.getByText('GAME 2 TODAY')).toBeVisible()
+    await ender.getByRole('button', { name: 'Same teams' }).click()
+    await expect(ender.getByText('Match 2 today')).toBeVisible()
     const game2 = ender.url().split('/').pop()!
     expect(game2).not.toBe(game1)
     await start(ender)
-    await ender.getByRole('button', { name: 'Match over' }).click()
-    await ender.getByRole('button', { name: 'Yes, it’s over' }).click()
+    await ender.getByRole('button', { name: 'End match' }).click()
+    await ender.getByRole('button', { name: 'End match' }).click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // RATE-28: Sachin rates both games in order, skipping one teammate as unseen.
     await sachin.goto('/rate')
-    await expect(sachin.getByText('Game 1 of 2 · player 1 of 7')).toBeVisible()
+    await expect(sachin.getByText('Match 1 of 2 · player 1 of 7')).toBeVisible()
     await rateQueue(sachin, 7, 2)
-    await expect(sachin.getByRole('heading', { level: 1, name: 'Game done' })).toBeVisible()
-    await sachin.getByRole('button', { name: 'Next game ›' }).click()
-    await expect(sachin.getByText('Game 2 of 2 · player 1 of 7')).toBeVisible()
+    await expect(sachin.getByRole('heading', { level: 1, name: 'Match rated' })).toBeVisible()
+    await sachin.getByRole('button', { name: 'Next match ›' }).click()
+    await expect(sachin.getByText('Match 2 of 2 · player 1 of 7')).toBeVisible()
     await rateQueue(sachin, 7)
     await expect(
       sachin.getByRole('heading', { level: 1, name: 'Latest rankings unlocked' }),

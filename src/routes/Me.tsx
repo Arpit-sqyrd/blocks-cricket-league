@@ -21,7 +21,7 @@ export default function Me() {
     try {
       await identity.signOut()
     } catch {
-      setMessage("Couldn't reach the server. Try again.")
+      setMessage('No connection. Check your signal and try again.')
       setBusy(false)
     }
   }

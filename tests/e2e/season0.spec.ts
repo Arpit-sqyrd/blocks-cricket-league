@@ -171,13 +171,13 @@ test.describe('after the reveal', () => {
     await signInAsSachin(page)
     await page.goto('/rankings')
     const overall = page.getByRole('list', { name: 'Overall rankings' })
-    await expect(overall.getByLabel('up 1', { exact: true })).toHaveCount(1)
-    await expect(overall.getByLabel('down 1', { exact: true })).toHaveCount(1)
+    await expect(overall.getByLabel('up 1 place', { exact: true })).toHaveCount(1)
+    await expect(overall.getByLabel('down 1 place', { exact: true })).toHaveCount(1)
 
     await page.getByRole('button', { name: 'Bat', exact: true }).click()
     const bat = page.getByRole('list', { name: 'Bat rankings' })
     await expect(bat.getByRole('link').first()).toBeVisible()
-    await expect(bat.getByLabel(/^(up|down) \d+$/)).toHaveCount(0)
+    await expect(bat.getByLabel(/^(up|down) \d+ places?$/)).toHaveCount(0)
   })
 
   test('LB-04 a profile charts each rated match and the toggle switches skill', async ({

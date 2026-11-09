@@ -369,9 +369,9 @@ describe('SCORE-18 the Match screen score card', () => {
       </MemoryRouter>,
     )
 
-  it('SCORE-18 nobody scoring: players in the match get "Score this game"', () => {
+  it('SCORE-18 nobody scoring: players in the match get "Score this match"', () => {
     card(null, id('Aman'), true)
-    expect(screen.getByRole('link', { name: 'Score this game' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: 'Score this match' }).getAttribute('href')).toBe(
       '/matches/m1/score',
     )
     cleanup()

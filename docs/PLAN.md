@@ -336,7 +336,7 @@ recompute_ratings() → void                                    # called by tick
 ### Screens
 
 #### Sign in
-- **Components (Phase 6c, decision 2026-11-09, Jerry):** two options, **Log in** and **Sign up**; no list of players anywhere before sign-in. Log in: type your name (any case), then the 4-digit PIN pad with a "Forgot PIN?" link; a wrong name or PIN says only "That name and PIN don't match." so the screen never confirms who has an account. Sign up: name 2–20 characters of letters, spaces, `.` `'` `-`; PIN entered twice; "Send request" for an admin's approval. There is no player switcher (the test-mode Switch player sheet was removed in Phase 6b).
+- **Components (Phase 6c, decision 2026-11-09, Jerry):** two options, **Sign in** and **Sign up** (named "Log in" until the copy plan, 2026-11-10); no list of players anywhere before sign-in. Sign in: type your name (any case), then the 4-digit PIN pad with a "Forgot PIN?" link; a wrong name or PIN says only "That name and PIN don’t match. Try again." so the screen never confirms who has an account. Sign up: name 2–20 characters of letters, spaces, `.` `'` `-`; PIN entered twice; "Send request" for an admin's approval. There is no player switcher (the test-mode Switch player sheet was removed in Phase 6b).
 - **Waiting for approval** (state `pending`): "Hi Rahul, an admin will let you in soon." plus "Cancel request"; refetches on focus; no bottom nav. **Not approved** (state `rejected`, shown once): "Your request wasn't approved. Talk to the league admin."
 - **Forgot PIN:** from Log in, for the name typed; an unknown name says "We couldn't find that name. Check the spelling." After asking, "Request sent. An admin will check it's really you." with the 6-digit code ("Note this code: 482 913; you'll need it if you finish in another app"). Reopened: "Approved: choose a new PIN" (code field only when this session didn't ask), "Not approved", or "Expired".
 - **Error:** wrong PIN → "That PIN doesn't match. 4 tries left." Locked → "Too many tries. Try again in an hour."
@@ -351,7 +351,7 @@ recompute_ratings() → void                                    # called by tick
 #### Home
 - **Components:** greeting with the avatar (opens Me), the admins' "N waiting ›" card when relevant, one **What's next** hero card, your **player card** (overall, rank, BAT / BOWL / FIELD), then upcoming matches as compact cards (date, venue, faces, "8 in").
 - **What's next priority:** (1) a rating pending from your last match day (hidden while you're in another match today that isn't over); (2) a match you're in that's `teams_set` ("Teams are out ›") or `live` ("Match on ›"); (3) the next match, with faces, "8 in" and an **I'm in** button; (4) Season 0 progress before the reveal; (5) "Propose a match".
-- **Empty:** no matches → What's next is "Propose a match". Before reveal → the player card is replaced by "Rankings reveal on [date]".
+- **Empty:** no matches → What's next is "Propose a match". Before reveal → the player card is replaced by "Rankings come out [date]".
 - **Stale:** a pending player's player card carries the "Rate your last match to see the latest rankings ›" banner.
 - **Error:** inline retry card per section; other sections still render.
 - **Loading:** per-card skeletons.
@@ -362,13 +362,13 @@ recompute_ratings() → void                                    # called by tick
 - **Error:** failed save → the skill shows "Not saved · retry" and Next stays disabled.
 
 #### Match (`/matches/:id`, one screen whose body follows the status)
-- **Header:** date and time, venue, "Game 2 today" for a play-again match, status chip.
+- **Header:** date and time, venue, "Match 2 today" for a play-again match, status chip.
 - **Who's in** (`proposed`): avatars and names of who's in and who can't make it, I'm in / Can't make it, and **Make teams** from 6 in ("N more to make teams" below that). Cancel for the proposer.
-- **Teams** (`teams_set`): the two captains with the suggestion chips (up to 3) and "Pick any two" (a picker of two participants); a split board, A and B, each player with avatar, name and overall ("—" unrated), captains marked (C); tap a non-captain to move them across; the balance meter (% even, per-skill split); **Start match**, which confirms with "Start with 8 players? Teams can't change after this." Below 6 in, Start is disabled with "N more to start". I'm in / Can't make it stay available; a backfilled player shows "New" for 10 minutes.
-- **Live:** the score card (Phase 6d: "Score this game" for participants until someone scores; then the mini score, "Need N from M", and Open scoring for the scorer or Live score for others), the two sides read-only, **Match over** (confirms), and **Undo start** for the first 5 minutes after the start (with the time left; it also deletes the score).
-- **Over:** the final score and result when the game was scored; the "Rate your teammates" card (or "Rate after your last game today" while another game today is still to come) and, for 2 hours, **Play again** with Same sides / New sides for players in the match.
+- **Teams** (`teams_set`): the two captains with the suggestion chips (up to 3) and "Pick any 2" (a picker of two participants); a split board, A and B, each player with avatar, name and overall ("—" unrated), captains marked (C); tap a non-captain to move them across; the balance meter (% even, per-skill split); **Start match**, which confirms with "Start with 8 players? Teams can't change after this." Below 6 in, Start is disabled with "N more to start". I'm in / Can't make it stay available; a backfilled player shows "New" for 10 minutes.
+- **Live:** the score card (Phase 6d: "Score this match" for participants until someone scores; then the mini score, "Need N from M", and Open scoring for the scorer or Live score for others), the two sides read-only, **End match** (confirms with "End the match? Rating opens for everyone who played."; the status chip reads Match over), and **Undo start** for the first 5 minutes after the start (with the time left; it also deletes the score).
+- **Over:** the final score and result when the game was scored; the "Rate your teammates" card (or "Best done after your last match today" while another match today is still to come) and, for 2 hours, **Play again** with Same teams / New teams for players in the match.
 - **Rating gate (soft):** if the caller has a pending rating, I'm in opens the Rate screen with a secondary "Join now, rate later" link at the bottom. Finishing the queue returns here and joins automatically. In hard mode the link is hidden.
-- **First join:** after a player's first-ever join, a one-time sheet "Get a nudge when teams are out?" with Turn on / Not now (remembered on the device; the setting lives under Me).
+- **First join:** after a player's first-ever join, a one-time sheet "Turn on match alerts?" with Turn on / Not now (remembered on the device; the setting lives under Me).
 - **Motion:** a short slide between stages; a pop on "Match on".
 - **Error:** RPC refusals show their mapped message inline; the screen refetches.
 
@@ -488,6 +488,8 @@ Decisions 2026-11-09, Jerry: the sign-in screen must not list who has an account
 36. **Team-kind tests.** Balancer cases for 6–9 players, specialists, a roster with no ratings, and two strong captains picked by hand (BAL-10..13), and a simulated season of 6–8-player match days (SIM-20). Acceptance: pgTAP `balancer.test.sql` and `pnpm test:sim` (sim.yml) green; any gap they expose is reported to Jerry before a fix.
 
 ### Phase 6d — Live score
+
+Copy (2026-11-10, Jerry): every user-facing string follows `docs/copy-plan.md` (voice, glossary: match not game, Team <captain>, Sign in / Sign out, rate for ratings and score for runs). New copy follows it too.
 
 Design: `docs/superpowers/specs/2026-11-10-live-score-design.md`, mockup `design-reference/live-score-mockup.html` (approved by Jerry 2026-11-10). Ball by ball, normal cricket rules without LBW, byes or leg byes; overs set per game; the umpire scores, and anyone in the match can take over. A scoreboard and record only: ratings, rankings and the balancer are untouched (the ANON-* tests stay green). Before Task 26.
 

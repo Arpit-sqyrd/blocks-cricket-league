@@ -104,10 +104,10 @@ export default function Home() {
   if (next?.kind === 'rate') {
     hero = (
       <Link to="/rate" className={styles.hero}>
-        <span className={styles.heroEyebrow}>WHAT’S NEXT · RATE YOUR MATCH</span>
+        <span className={styles.heroEyebrow}>What’s next · Rate your match</span>
         <span className={styles.heroTitle}>
           {next.pending.games > 1
-            ? `Rate today’s ${next.pending.games} games ›`
+            ? `Rate today’s ${next.pending.games} matches ›`
             : 'Rate your teammates ›'}
         </span>
         <span className={styles.heroSub}>
@@ -120,7 +120,7 @@ export default function Home() {
     const { match, participants } = next.item
     hero = (
       <Link to={`/matches/${match.id}`} className={styles.hero}>
-        <span className={styles.heroEyebrow}>WHAT’S NEXT · {formatDateTime(match.starts_at)}</span>
+        <span className={styles.heroEyebrow}>What’s next · {formatDateTime(match.starts_at)}</span>
         <span className={styles.heroTitle}>
           {match.status === 'live' ? 'Match on ›' : 'Teams are out ›'}
         </span>
@@ -136,7 +136,7 @@ export default function Home() {
     const amIn = participants.some((p) => p.player_id === me.id && !p.left_at)
     hero = (
       <div className={styles.hero}>
-        <span className={styles.heroEyebrow}>WHAT’S NEXT · NEXT MATCH</span>
+        <span className={styles.heroEyebrow}>What’s next · Next match</span>
         <Link to={`/matches/${match.id}`} className={styles.heroTitleLink}>
           {formatDateTime(match.starts_at)} ›
         </Link>
@@ -168,15 +168,15 @@ export default function Home() {
   } else if (next?.kind === 'season0') {
     hero = (
       <Link to="/season0" className={styles.hero}>
-        <span className={styles.heroEyebrow}>WHAT’S NEXT · SEASON 0</span>
+        <span className={styles.heroEyebrow}>What’s next · Season 0</span>
         <span className={styles.heroTitle}>Rate your teammates ›</span>
-        <span className={styles.heroSub}>Rankings reveal {formatDateTime(revealAt!)}</span>
+        <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
       </Link>
     )
   } else if (next?.kind === 'propose') {
     hero = (
       <Link to="/matches/new" className={styles.hero}>
-        <span className={styles.heroEyebrow}>WHAT’S NEXT</span>
+        <span className={styles.heroEyebrow}>What’s next</span>
         <span className={styles.heroTitle}>Propose a match ›</span>
         <span className={styles.heroSub}>No match planned yet. Pick a time and venue.</span>
       </Link>
@@ -189,7 +189,7 @@ export default function Home() {
     <section className={styles.screen}>
       <header className={styles.header}>
         <div className={styles.greeting}>
-          <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
+          <span className={styles.eyebrow}>Office Cricket League</span>
           <h1 className={styles.title}>Hi, {me.name}</h1>
         </div>
         <Link to="/me" className={styles.avatarLink} aria-label="Me">
@@ -198,14 +198,14 @@ export default function Home() {
       </header>
       {me.isAdmin && waiting > 0 && (
         <Link to="/admin" className={styles.stale}>
-          {waiting} waiting for an admin ›
+          {waiting} {waiting === 1 ? 'request' : 'requests'} to approve ›
         </Link>
       )}
 
       {hero ?? (!matches.isError && <Skeleton height={120} />)}
       {matches.isError && (
         <div className={styles.retryCard}>
-          <p className={styles.note}>Couldn't load the matches.</p>
+          <p className={styles.note}>Couldn’t load the matches.</p>
           <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
             Try again
           </button>
@@ -215,7 +215,7 @@ export default function Home() {
       {season0Open ? (
         <div className={styles.reveal}>
           <span className={styles.matchLabel}>Your player card</span>
-          <span className={styles.heroSub}>Rankings reveal on {formatDateTime(revealAt!)}</span>
+          <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
         </div>
       ) : (
         <>

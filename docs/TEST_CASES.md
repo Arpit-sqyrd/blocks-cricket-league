@@ -30,7 +30,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 
 | ID | Case | Setup / steps | Expected | Type | P |
 |---|---|---|---|---|---|
-| AUTH-01 | First open creates a session | Open the app with no stored session; an unclaimed session calls `list_players` | Anonymous session exists; Sign in shows Log in and Sign up and no player names; `list_players` raises `NOT_SIGNED_IN` | DB + E2E | P0 |
+| AUTH-01 | First open creates a session | Open the app with no stored session; an unclaimed session calls `list_players` | Anonymous session exists; Sign in shows Sign in and Sign up and no player names; `list_players` raises `NOT_SIGNED_IN` | DB + E2E | P0 |
 | AUTH-02 | A name without a PIN can't be claimed | A legacy player row with no PIN; a session calls `claim_player` with any PIN | `BAD_PIN`; nothing maps (newcomers use I'm new, AUTH-11) | DB | P0 |
 | AUTH-03 | Sign in to a claimed name | New session, pick the same player, enter 4821 | Signed in as that player | E2E | P0 |
 | AUTH-04 | Wrong PIN | Enter 1111 for a claimed player | `BAD_PIN`; screen shows tries remaining | DB + E2E | P0 |
@@ -54,9 +54,9 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-22 | Remove and bring back | Admin removes Kabir (in no open match), then a player on a `teams_set` roster | Kabir unlisted, sessions unmapped, his given ratings still count, name still taken; the second raises `PLAYER_IN_MATCH`; Bring back relists Kabir | DB | P1 |
 | AUTH-23 | I'm new end to end | Fresh browser: I'm new → Rahul, PIN 4821 twice → waiting screen; an admin approves in another context; reload | Home greets Rahul | E2E | P0 |
 | AUTH-24 | Admin screen | Admin opens Me → Admin | Sees the pending request and the players list; a non-admin has no Admin entry and `/admin` redirects home | E2E | P0 |
-| AUTH-25 | Forgot PIN end to end | Log in → type Kabir → Forgot PIN → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
-| AUTH-26 | Log in by name | Unclaimed session: `sign_in(' t7 new ', '4821')`; then a wrong PIN; then a name nobody has | Signed in (name matched ignoring case and spaces); `BAD_PIN` with no tries count both times, so a name's existence isn't revealed | DB + Unit | P0 |
-| AUTH-27 | Lockout through Log in | 5 wrong PINs for a real name via `sign_in`, then the right one | `PIN_LOCKED`, the same lockout as `claim_player` | DB | P0 |
+| AUTH-25 | Forgot PIN end to end | Sign in → type Kabir → Forgot PIN → code shown; admin approves; the same browser sets 5555 | Signed in as Kabir; 0000 no longer works | E2E | P1 |
+| AUTH-26 | Sign in by name | Unclaimed session: `sign_in(' t7 new ', '4821')`; then a wrong PIN; then a name nobody has | Signed in (name matched ignoring case and spaces); `BAD_PIN` with no tries count both times, so a name's existence isn't revealed | DB + Unit | P0 |
+| AUTH-27 | Lockout through Sign in | 5 wrong PINs for a real name via `sign_in`, then the right one | `PIN_LOCKED`, the same lockout as `claim_player` | DB | P0 |
 | AUTH-28 | Forgot PIN by name | `request_pin_reset_by_name('kabir')`; then 'Nobody' | A 6-digit code and Kabir's id; `NOT_ON_ROSTER` | DB | P1 |
 
 ## TM — Test mode and reset
@@ -105,14 +105,14 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | TEAM-01 | Make teams from 6 | 5 in: any participant calls `make_teams`; a 6th joins; a non-captain participant calls it with no captains | `NOT_ENOUGH_PLAYERS`, then `teams_set` with the top `suggest_captains` pair as captains (A and B) and every participant on a side | DB | P0 |
 | TEAM-02 | Only players in the match | A player not in the match calls `make_teams`, `move_player`, `start_match`, `undo_start`, `mark_over`, `play_again` | Each raises `NOT_A_PARTICIPANT`; nothing changes | DB | P0 |
 | TEAM-03 | Suggestions | Fixture ratings; Aman vs Priya captained 2 days ago; Karan 7.1 and Kabir 5.6 | ≤ 3 pairs, no player in two; Aman vs Priya and Karan vs Kabir not suggested; same answer twice; nothing stored | DB | P1 |
-| TEAM-04 | Pending players aren't suggested | Isha owes ratings from an earlier day; Kabir only from a game earlier the same day | Isha in no suggested pair; Kabir can be; "Pick any two" with Isha works | DB | P0 |
-| TEAM-05 | Pick any two | `make_teams(m, Rohan, Neha)`; then with a non-participant; then the same player twice; then only one captain | Rohan A, Neha B, fresh split; `NOT_A_PARTICIPANT`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
+| TEAM-04 | Pending players aren't suggested | Isha owes ratings from an earlier day; Kabir only from a game earlier the same day | Isha in no suggested pair; Kabir can be; "Pick any 2" with Isha works | DB | P0 |
+| TEAM-05 | Pick any 2 | `make_teams(m, Rohan, Neha)`; then with a non-participant; then the same player twice; then only one captain | Rohan A, Neha B, fresh split; `NOT_A_PARTICIPANT`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
 | TEAM-06 | Re-making resets moves | After a move, call `make_teams` again | Fresh balanced split; the moved player is wherever the balancer puts them | DB | P1 |
 | TEAM-07 | Move a player | Move a non-captain; move a captain; move someone not in the match | Player on the other side and the new balance returned (sides may be uneven); `INVALID_TRANSITION`; `NOT_A_PARTICIPANT` | DB | P0 |
 | TEAM-08 | Match day only | `make_teams` and `start_match` on a match whose start is tomorrow in league time | `NOT_MATCH_DAY` both times | DB | P1 |
 | TEAM-09 | Captain leaves | Captain A taps Can't make it at `teams_set` | The next suggestion without them becomes captains; fresh split; status stays `teams_set` | DB | P1 |
 | TEAM-10 | Teams-out push | First `make_teams`; then `make_teams` again | Every participant gets one `teams_made`; the second call sends nothing | DB | P1 |
-| TEAM-11 | Teams UI | Match screen at `teams_set` | Suggestion chips and "Pick any two"; tapping a non-captain calls `move_player` and the meter updates; captains marked (C) and not tappable; overalls only, never individual ratings | Unit | P1 |
+| TEAM-11 | Teams UI | Match screen at `teams_set` | Suggestion chips and "Pick any 2"; tapping a non-captain calls `move_player` and the meter updates; captains marked (C) and not tappable; overalls only, never individual ratings | Unit | P1 |
 
 ## BAL — Team balancing and backfill
 
@@ -128,7 +128,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | BAL-10 | Small games | 6, 7, 8 and 9 players rated 9.0 down to 5.0 with uneven skills; captains a close pair, then the two best | The balancer's split is the best one there is (every split tried); every skill within 0.5 of its target (equal sides: equal; uneven: the short side 0.3 stronger, as BAL-04) | DB | P0 |
 | BAL-11 | Specialists | 10 players: 3 bowlers (bowl 9, bat 4), 3 batters (bat 9, bowl 4), 4 all-rounders | The best split there is; both sides get a specialist bowler and a specialist batter; every skill within 0.5 | DB | P1 |
 | BAL-12 | Nobody rated yet | 10 players with no ratings (before the Season 0 reveal) | Everyone counts as the league mean; 5 v 5; reproducible; every split looks equally even, so until ratings exist the teams are effectively a fixed shuffle | DB | P1 |
-| BAL-13 | Two strong captains | 10 players; "Pick any two" chooses the two highest-rated | Captains on opposite sides; the best split there is; every skill still within 0.5 | DB | P1 |
+| BAL-13 | Two strong captains | 10 players; "Pick any 2" chooses the two highest-rated | Captains on opposite sides; the best split there is; every skill still within 0.5 | DB | P1 |
 | BAL-09 | Balance meter | Unit test the meter with team averages | % even from `get_team_balance`; per-skill bars lean to the stronger side; uneven counts shown as "6 v 5" | Unit | P1 |
 | BAL-08 | Evenness formula | Unit test the display helper | gap 0.38 → 94%; gap 0 → 100%; gap 7 → 0% (never negative) | Unit | P1 |
 
@@ -153,8 +153,8 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | LIFE-15 | Play again limits | Non-participant calls it; a participant 2h 1m after `over_at`; a participant on a `live` match | `NOT_A_PARTICIPANT`; `INVALID_TRANSITION`; `INVALID_TRANSITION` | DB | P1 |
 | LIFE-16 | Leaving and arriving between games | After play again, two players tap Can't make it and one new player joins | Leavers removed without a rebalance; joiner backfilled; `start_match` refused with `NOT_ENOUGH_PLAYERS` below 6 | DB | P1 |
 | LIFE-17 | Match day uses league time | Games at 05:00 and 07:00 IST on the same date (the first is the previous UTC day) | Same match day | DB | P1 |
-| LIFE-18 | Play again UI | A player opens the Match screen after Match over | Same sides / New sides shown to players in the match; the new match shows "Game 2 today" | E2E | P1 |
-| LIFE-19 | Start and undo UI | Tap Start match; confirm; within 5 minutes tap Undo start | Confirm reads "Start with 8 players? Teams can't change after this."; Live shows Match over and Undo start with the time left; Undo returns to Teams | Unit | P1 |
+| LIFE-18 | Play again UI | A player opens the Match screen after End match | Same teams / New teams shown to players in the match; the new match shows "Match 2 today" | E2E | P1 |
+| LIFE-19 | Start and undo UI | Tap Start match; confirm; within 5 minutes tap Undo start | Confirm reads "Start with 8 players? Teams can't change after this."; Live shows End match and Undo start with the time left; Undo returns to Teams | Unit | P1 |
 
 ## RATE — Post-match rating and the rating gate
 
@@ -188,7 +188,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | RATE-25 | Same-day game never gates | Game 1 `over` with answers missing; on game 2 the same day: `join_match` with `rating_gate = 'hard'`, be a suggested captain | Both succeed | DB | P0 |
 | RATE-26 | Rate after the last game | Game 2 the same day is `live`; submit ratings for game 1 | Accepted | DB | P0 |
 | RATE-27 | The whole day gates the next day | Day 1 has 3 games; player finished game 3 only; next day, `rating_gate = 'hard'` and `join_match` | `RATING_PENDING`; `get_pending_rating` returns game 1 with `games = 2` | DB | P0 |
-| RATE-28 | Day queue order | Open Rate after a 3-game day | Game 1's queue first with "Game 1 of 3 · player 1 of 11"; finishing it moves to game 2 | E2E | P1 |
+| RATE-28 | Day queue order | Open Rate after a 3-game day | Match 1's queue first with "Match 1 of 3 · player 1 of 11"; finishing it moves to match 2 | E2E | P1 |
 | RATE-29 | No banner before a recompute | Pending player calls `get_leaderboard` before any newer snapshot exists | `stale = false` | DB | P1 |
 
 ## RANK — Ranking engine (pure helpers, then full recompute)
@@ -292,7 +292,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | UX-03 | Widths | 320px and 430px on every route | No horizontal scroll; all tap targets ≥ 44px | E2E | P1 |
 | UX-04 | Offline | Cut the network on Home and Rate | Error states with retry; unsaved rating shows "Not saved · retry" | E2E | P1 |
 | UX-05 | Sunlight check | Rankings and the Match teams board outdoors at the ground | Readable at arm's length | Manual | P2 |
-| UX-06 | First-join alerts prompt | Join a match for the first time on a device; join another | One sheet "Get a nudge when teams are out?" with Turn on / Not now after the first; never again; Match alerts lives under Me | Unit | P1 |
+| UX-06 | First-join alerts prompt | Join a match for the first time on a device; join another | One sheet "Turn on match alerts?" with Turn on / Not now after the first; never again; Match alerts lives under Me | Unit | P1 |
 | UX-07 | Three-tab bar | Open each route | Bottom bar shows Home, Rankings, Me; no Teams tab; `/matches/:id/teams` and `/matches/:id/captains` land on the Match screen; the Home avatar opens Me | Unit + E2E | P1 |
 | UX-08 | No jargon | Search `src/` and open Rankings, Profile, Rate | No "Provisional", "Rated by", "Calibrated" or "Recent matches count more"; the How ratings work sheet carries the plain explanation | Unit | P2 |
 | UX-09 | What's next priority | Home with a pending rating, a `teams_set` match, an upcoming match and Season 0 open, removing one at a time | Hero card shows, in order: rate, "Teams are out ›", the next match with I'm in, Season 0, "Propose a match" | Unit | P1 |
@@ -322,7 +322,7 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-16 | Scoring pad | Score screen as scorer with a fake api | The runs buttons call record_ball; Wide and No ball open their sheet; Wicket lists only allowed kinds (run out only on a free hit); Undo calls undo_ball | Unit | P0 |
 | SCORE-17 | Over end and innings break | Fake score with no bowler; then innings 1 ended | "Who bowls next?" with last over's bowler disabled; the innings break shows the target and the second innings setup | Unit | P1 |
 | SCORE-18 | Live view | Score screen as a non-scorer | Read-only totals, target, this over, scorecard; Take over scoring for participants only | Unit | P1 |
-| SCORE-19 | Score a game end to end | Two phones: one starts scoring a 1-over game and scores both innings; the other watches | The watcher sees the score update and the result; the Match screen shows the final score after Match over | E2E | P0 |
+| SCORE-19 | Score a match end to end | Two phones: one starts scoring a 1-over game and scores both innings; the other watches | The watcher sees the score update and the result; the Match screen shows the final score after Match over | E2E | P0 |
 
 ## E2E — Full journeys
 

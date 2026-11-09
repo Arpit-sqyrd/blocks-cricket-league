@@ -46,7 +46,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
 
     // Sachin starts scoring from the Match screen: 1 over a side, his team bats first.
     await sachin.goto(`/matches/${matchId}`)
-    await sachin.getByRole('link', { name: 'Score this game' }).click()
+    await sachin.getByRole('link', { name: 'Score this match' }).click()
     await expect(sachin.getByRole('heading', { level: 1, name: 'Live score' })).toBeVisible()
     for (let i = 0; i < 5; i++) await sachin.getByRole('button', { name: 'Fewer overs' }).click()
     await pick(sachin, 'Opening batters', 'Priya')
@@ -98,10 +98,10 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await expect(sachin.getByText('Team Aman won by 2 wickets')).toBeVisible()
     await expect(aman.getByText('Team Aman won by 2 wickets')).toBeVisible({ timeout: 10_000 })
 
-    // After Match over, the Match screen keeps the result.
+    // After End match, the Match screen keeps the result.
     await sachin.goto(`/matches/${matchId}`)
-    await sachin.getByRole('button', { name: 'Match over' }).click()
-    await sachin.getByRole('button', { name: 'Yes, it’s over' }).click()
+    await sachin.getByRole('button', { name: 'End match' }).click()
+    await sachin.getByRole('button', { name: 'End match' }).click()
     await expect(sachin.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
     await expect(sachin.getByText('Team Aman won by 2 wickets')).toBeVisible()
     await expect(sachin.getByRole('link', { name: 'Scorecard ›' })).toBeVisible()

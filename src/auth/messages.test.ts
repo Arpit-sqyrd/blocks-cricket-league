@@ -8,16 +8,16 @@ describe('claimErrorMessage', () => {
 
   it('AUTH-04 wrong PIN shows tries remaining', () => {
     expect(claimErrorMessage({ ok: false, error: 'BAD_PIN', tries_left: 4 })).toBe(
-      "That PIN doesn't match. 4 tries left.",
+      'That PIN doesn’t match. 4 tries left.',
     )
     expect(claimErrorMessage({ ok: false, error: 'BAD_PIN', tries_left: 1 })).toBe(
-      "That PIN doesn't match. 1 try left.",
+      'That PIN doesn’t match. 1 try left.',
     )
   })
 
-  it('AUTH-26 Log in gives no tries count, so a wrong name and a wrong PIN read the same', () => {
+  it('AUTH-26 Sign in gives no tries count, so a wrong name and a wrong PIN read the same', () => {
     expect(claimErrorMessage({ ok: false, error: 'BAD_PIN', tries_left: null })).toBe(
-      "That name and PIN don't match.",
+      'That name and PIN don’t match. Try again.',
     )
   })
 

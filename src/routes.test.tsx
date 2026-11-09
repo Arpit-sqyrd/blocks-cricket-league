@@ -27,7 +27,7 @@ const NAV = 'aria-label="Main"'
 
 describe('app shell', () => {
   it.each([
-    ['/', 'OFFICE CRICKET LEAGUE'],
+    ['/', 'Office Cricket League'],
     ['/matches/new', 'Propose a match'],
     ['/rankings', 'Rankings'],
     ['/me', 'Sachin'],
@@ -46,9 +46,9 @@ describe('app shell', () => {
     expect(html).not.toContain(NAV)
   })
 
-  it('AUTH-01 shows Log in without the nav when no player is claimed', () => {
+  it('AUTH-01 shows Sign in without the nav when no player is claimed', () => {
     const html = render('/sign-in', null)
-    expect(html).toContain('Log in')
+    expect(html).toContain('Sign in')
     expect(html).not.toContain(NAV)
   })
 

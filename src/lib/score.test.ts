@@ -102,7 +102,7 @@ describe('SCORE-15 score helpers', () => {
       'Team Rohan won by 1 wicket',
     )
     expect(resultText({ winner: null, tie: true, by_runs: null, by_wickets: null }, team)).toBe(
-      'Tie',
+      'Match tied',
     )
   })
 

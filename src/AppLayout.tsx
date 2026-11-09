@@ -24,7 +24,7 @@ export function AppLayout() {
   } else if (me.isError) {
     content = (
       <div className={styles.status}>
-        <p role="alert">Couldn't reach the server.</p>
+        <p role="alert">No connection. Check your signal and try again.</p>
         <button type="button" className={styles.retry} onClick={() => me.refetch()}>
           Try again
         </button>

@@ -74,9 +74,9 @@ export function teamLabel(
   return captain ? `Team ${nameOf(captain)}` : `Team ${team}`
 }
 
-/** "Team Aman won by 12 runs", "… won by 3 wickets", "Tie". */
+/** "Team Aman won by 12 runs", "… won by 3 wickets", "Match tied". */
 export function resultText(result: ScoreResult, teamName: (team: Team) => string) {
-  if (result.tie || !result.winner) return 'Tie'
+  if (result.tie || !result.winner) return 'Match tied'
   const by =
     result.by_runs != null
       ? plural(result.by_runs, 'run')

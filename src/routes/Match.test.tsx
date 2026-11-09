@@ -173,7 +173,7 @@ afterEach(() => {
 describe('Match screen: who’s in', () => {
   it('MR-10 shows who’s in and how many more until teams can be made', async () => {
     renderAt('/matches/m1')
-    expect(await screen.findByText('PROPOSED BY KARAN')).toBeTruthy()
+    expect(await screen.findByText('Proposed by Karan')).toBeTruthy()
     expect(screen.getByText('2 more to make teams')).toBeTruthy()
     expect(screen.getByText('1 can’t make it')).toBeTruthy()
     expect(screen.getByText('Sachin (you)')).toBeTruthy()
@@ -216,7 +216,7 @@ describe('Match screen: who’s in', () => {
     vi.mocked(api.getMatch).mockResolvedValue({ match: MATCH, participants: [player('Karan')] })
     const user = renderAt('/matches/m1')
     await user.click(await screen.findByRole('button', { name: 'I’m in' }))
-    const sheet = await screen.findByRole('dialog', { name: 'Get a nudge when teams are out?' })
+    const sheet = await screen.findByRole('dialog', { name: 'Turn on match alerts?' })
     expect(markAlertsOffered).toHaveBeenCalled()
     await user.click(within(sheet).getByRole('button', { name: 'Turn on' }))
     expect(enablePush).toHaveBeenCalled()
@@ -267,7 +267,7 @@ describe('Match screen: who’s in', () => {
     const user = renderAt('/matches/m1')
     await user.click(await screen.findByRole('button', { name: 'I’m in' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'This match is no longer open for joining.',
+      'Joining has closed for this match.',
     )
   })
 })
@@ -287,13 +287,13 @@ describe('Match screen: teams', () => {
     expect(screen.getByText('3 v 4')).toBeTruthy()
     // Captains aren't buttons; everyone else is.
     expect(screen.queryByRole('button', { name: /^AAman/ })).toBeNull()
-    expect(screen.getByRole('button', { name: /Rohan.*move to Team B/ })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Rohan.*move to Team Priya/ })).toBeTruthy()
     expect(screen.getAllByText('7.4').length).toBe(TEAMS.length)
   })
 
   it('TEAM-11 tapping a player moves them; a chip remakes teams with that pair', async () => {
     const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: /Neha.*move to Team A/ }))
+    await user.click(await screen.findByRole('button', { name: /Neha.*move to Team Aman/ }))
     expect(api.movePlayer).toHaveBeenCalledWith('m1', id('Neha'))
     await user.click(await screen.findByRole('button', { name: 'Neha v Rohan' }))
     expect(api.makeTeams).toHaveBeenCalledWith('m1', {
@@ -302,10 +302,10 @@ describe('Match screen: teams', () => {
     })
   })
 
-  it('TEAM-05 Pick any two makes the chosen pair captains', async () => {
+  it('TEAM-05 Pick any 2 makes the chosen pair captains', async () => {
     const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: 'Pick any two' }))
-    const picker = screen.getByText('Pick two captains (0 of 2)').parentElement!
+    await user.click(await screen.findByRole('button', { name: 'Pick any 2' }))
+    const picker = screen.getByText('Pick 2 captains (0 of 2)').parentElement!
     await user.click(within(picker).getByRole('button', { name: 'Isha' }))
     await user.click(within(picker).getByRole('button', { name: 'Karan' }))
     expect(
@@ -349,7 +349,7 @@ describe('Match screen: teams', () => {
 })
 
 describe('Match screen: live and over', () => {
-  it('LIFE-19 live shows Match over and Undo start with the time left', async () => {
+  it('LIFE-19 live shows End match and Undo start with the time left', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-14T01:31:00Z'))
     vi.mocked(api.getMatch).mockResolvedValue({
@@ -360,8 +360,12 @@ describe('Match screen: live and over', () => {
     expect(await screen.findByText('Match on', { selector: 'p' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Undo start · 4:00' }))
     expect(api.undoStart).toHaveBeenCalledWith('m1')
-    await user.click(screen.getByRole('button', { name: 'Match over' }))
-    await user.click(screen.getByRole('button', { name: 'Yes, it’s over' }))
+    await user.click(screen.getByRole('button', { name: 'End match' }))
+    await user.click(
+      within(screen.getByRole('group', { name: 'End the match' })).getByRole('button', {
+        name: 'End match',
+      }),
+    )
     expect(api.markOver).toHaveBeenCalledWith('m1')
   })
 
@@ -371,11 +375,11 @@ describe('Match screen: live and over', () => {
       participants: TEAMS,
     })
     renderAt('/matches/m1')
-    expect(await screen.findByRole('button', { name: 'Match over' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'End match' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: /Undo start/ })).toBeNull()
   })
 
-  it('LIFE-18 over: rate, and Play again with the same sides opens game 2', async () => {
+  it('LIFE-18 over: rate, and Play again with the same teams opens match 2', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({
       match: { ...TEAMS_SET, status: 'over', over_at: new Date().toISOString() },
       participants: TEAMS,
@@ -388,9 +392,9 @@ describe('Match screen: live and over', () => {
       participants: TEAMS,
     })
     vi.mocked(api.getTeamBalance).mockResolvedValue({ ...BALANCE, game_of_day: 2 })
-    await user.click(screen.getByRole('button', { name: 'Same sides' }))
+    await user.click(screen.getByRole('button', { name: 'Same teams' }))
     expect(api.playAgain).toHaveBeenCalledWith('m1', false)
-    expect(await screen.findByText('GAME 2 TODAY')).toBeTruthy()
+    expect(await screen.findByText('Match 2 today')).toBeTruthy()
   })
 })
 
@@ -416,7 +420,7 @@ describe('Propose form', () => {
     await user.clear(screen.getByLabelText('Date'))
     await user.type(screen.getByLabelText('Date'), '2020-01-01')
     await user.click(screen.getByRole('button', { name: 'Propose and join' }))
-    expect(screen.getByRole('alert').textContent).toBe('Pick a time in the future.')
+    expect(screen.getByRole('alert').textContent).toBe('That time has passed. Pick a later one.')
     expect(api.proposeMatch).not.toHaveBeenCalled()
   })
 

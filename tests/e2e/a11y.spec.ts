@@ -95,7 +95,9 @@ test.describe('UX-01 axe on every route', () => {
             [matchId, status],
           )
           await page.goto(`/matches/${matchId}`)
-          await expect(page.getByRole('heading', { level: 2, name: /TEAM A/ })).toBeVisible()
+          await expect(
+            page.getByRole('heading', { level: 2, name: /^Team / }).first(),
+          ).toBeVisible()
           await page.waitForLoadState('networkidle')
           expect(await axe(page)).toEqual([])
         } finally {

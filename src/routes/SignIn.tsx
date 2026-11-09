@@ -8,7 +8,7 @@ import { errorMessage } from '../lib/errors.ts'
 import { cleanName } from '../lib/names.ts'
 import styles from './SignIn.module.css'
 
-// Sign in (docs/PLAN.md → Screens): Log in (type your name, then your PIN) or Sign up (a join
+// Sign in (docs/PLAN.md → Screens): Sign in (type your name, then your PIN) or Sign up (a join
 // request an admin approves); "Forgot PIN?" asks an admin for a reset. Nobody's name is listed
 // before sign-in. What this browser already asked for (get_my_access) decides which view comes
 // first.
@@ -24,7 +24,7 @@ type Step =
   | { kind: 'reset-pin'; player: Player; code: string | null }
   | { kind: 'reset-confirm'; player: Player; code: string | null; first: string }
 
-const OFFLINE = "Couldn't reach the server. Try again."
+const OFFLINE = 'No connection. Check your signal and try again.'
 
 export default function SignIn() {
   const access = useQuery(accessQuery)
@@ -105,7 +105,7 @@ export default function SignIn() {
         answer = await api.requestPinResetByName(name)
       } catch (error) {
         if (error instanceof RpcError && error.code === 'NOT_ON_ROSTER') {
-          setMessage("We couldn't find that name. Check the spelling.")
+          setMessage('We couldn’t find that name. Check the spelling.')
           return
         }
         throw error
@@ -123,8 +123,10 @@ export default function SignIn() {
     run(async () => {
       const result = await api.setNewPin(player.id, value, code)
       if (!result.ok) {
-        const tries = result.tries_left ? ` ${result.tries_left} left.` : ''
-        go({ kind: 'reset-code', player }, `That code doesn't match.${tries}`)
+        const tries = result.tries_left
+          ? ` ${result.tries_left} ${result.tries_left === 1 ? 'try' : 'tries'} left.`
+          : ''
+        go({ kind: 'reset-code', player }, `That code doesn’t match.${tries}`)
         return
       }
       await identity.refresh()
@@ -148,7 +150,7 @@ export default function SignIn() {
       case 'new-confirm':
         return next === step.first
           ? void sendJoin(step.name, next)
-          : go({ kind: 'new-pin', name: step.name }, "Those PINs don't match. Choose again.")
+          : go({ kind: 'new-pin', name: step.name }, 'Those PINs don’t match. Choose again.')
       case 'reset-pin':
         return go({ kind: 'reset-confirm', player: step.player, code: step.code, first: next })
       case 'reset-confirm':
@@ -156,7 +158,7 @@ export default function SignIn() {
           ? void finishReset(step.player, step.code, next)
           : go(
               { kind: 'reset-pin', player: step.player, code: step.code },
-              "Those PINs don't match. Choose again.",
+              'Those PINs don’t match. Choose again.',
             )
     }
   }
@@ -192,9 +194,9 @@ export default function SignIn() {
   }
   if (a?.state === 'rejected') {
     return (
-      <Panel title="Not approved" sub="Your request wasn't approved. Talk to the league admin.">
+      <Panel title="Not approved" sub="Your request wasn’t approved. Talk to the league admin.">
         <button type="button" className={styles.primary} disabled={busy} onClick={acknowledge}>
-          OK
+          Back to sign in
         </button>
         <Message text={message} />
       </Panel>
@@ -221,10 +223,14 @@ export default function SignIn() {
       return (
         <Panel
           title={reset.state === 'rejected' ? 'PIN reset not approved' : 'PIN reset expired'}
-          sub="Ask again from Forgot PIN, and check with the admin."
+          sub={
+            reset.state === 'rejected'
+              ? 'Talk to an admin, then ask again from Forgot PIN.'
+              : 'It wasn’t used in time. Ask again from Forgot PIN.'
+          }
         >
           <button type="button" className={styles.primary} disabled={busy} onClick={acknowledge}>
-            OK
+            Back to sign in
           </button>
           <Message text={message} />
         </Panel>
@@ -254,9 +260,7 @@ export default function SignIn() {
         {back}
         <header className={styles.header}>
           <h1 className={styles.title}>{step.player.display_name}</h1>
-          <p className={styles.sub}>
-            Your reset is approved. Enter the code you saw when you asked.
-          </p>
+          <p className={styles.sub}>Reset approved. Enter the code from when you asked.</p>
         </header>
         <form
           className={styles.form}
@@ -290,12 +294,14 @@ export default function SignIn() {
     return (
       <Panel
         title="Request sent"
-        sub="An admin will check it's really you. Then open the app here and choose a new PIN."
+        sub="An admin will check it’s really you. Then open the app here and choose a new PIN."
       >
         <p className={styles.code}>
           Your code: <strong>{step.code.replace(/(\d{3})(\d{3})/, '$1 $2')}</strong>
         </p>
-        <p className={styles.sub}>You'll only need it if you finish in another app or browser.</p>
+        <p className={styles.sub}>
+          Note it. You’ll need it if you finish in another browser or the Home Screen app.
+        </p>
         <button
           type="button"
           className={styles.primary}
@@ -354,15 +360,15 @@ export default function SignIn() {
   return (
     <section className={styles.screen}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
-        <h1 className={styles.title}>{login ? 'Log in' : 'Sign up'}</h1>
+        <span className={styles.eyebrow}>Office Cricket League</span>
+        <h1 className={styles.title}>{login ? 'Sign in' : 'Sign up'}</h1>
         <p className={`${styles.sub} ${styles.subFixed}`}>
           {login
             ? 'Your name, then your 4-digit PIN.'
             : 'Choose the name your teammates know you by. An admin will let you in.'}
         </p>
       </header>
-      <div className={styles.choice} role="group" aria-label="Log in or sign up">
+      <div className={styles.choice} role="group" aria-label="Sign in or sign up">
         {(['login', 'signup'] as const).map((tab) => (
           <button
             key={tab}
@@ -371,7 +377,7 @@ export default function SignIn() {
             className={step.tab === tab ? styles.choiceOn : styles.choiceOff}
             onClick={() => go({ kind: 'start', tab })}
           >
-            {tab === 'login' ? 'Log in' : 'Sign up'}
+            {tab === 'login' ? 'Sign in' : 'Sign up'}
           </button>
         ))}
       </div>
@@ -407,7 +413,7 @@ function Panel({ title, sub, children }: { title: string; sub: string; children:
   return (
     <section className={styles.screen}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>OFFICE CRICKET LEAGUE</span>
+        <span className={styles.eyebrow}>Office Cricket League</span>
         <h1 className={styles.title}>{title}</h1>
         <p className={styles.sub}>{sub}</p>
       </header>

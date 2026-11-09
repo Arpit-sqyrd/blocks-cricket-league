@@ -45,7 +45,7 @@ function renderSignIn() {
   return userEvent.setup()
 }
 
-/** Log in: type a name, then Next. */
+/** Sign in: type a name, then Next. */
 async function logIn(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.type(await screen.findByRole('textbox', { name: 'Your name' }), name)
   await user.click(screen.getByRole('button', { name: 'Next' }))
@@ -66,16 +66,18 @@ afterEach(() => {
 })
 
 describe('Sign in screen', () => {
-  it('AUTH-01 opens on Log in and Sign up, and lists nobody', async () => {
+  it('AUTH-01 opens on Sign in and Sign up, and lists nobody', async () => {
     const user = renderSignIn()
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Log in' }).getAttribute('aria-pressed')).toBe('true')
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
     await user.click(screen.getByRole('button', { name: 'Sign up' }))
     expect(screen.getByRole('heading', { name: 'Sign up' })).toBeTruthy()
     expect(api.listPlayers).not.toHaveBeenCalled()
   })
 
-  it('AUTH-03 AUTH-26 Log in: the typed name, then its PIN', async () => {
+  it('AUTH-03 AUTH-26 Sign in: the typed name, then its PIN', async () => {
     vi.mocked(api.signIn).mockResolvedValue(OK)
     const user = renderSignIn()
     await user.click(await screen.findByRole('button', { name: 'Next' }))
@@ -92,7 +94,9 @@ describe('Sign in screen', () => {
     const user = renderSignIn()
     await logIn(user, 'Rohann')
     await typePin(user, '1111')
-    expect((await screen.findByRole('alert')).textContent).toBe("That name and PIN don't match.")
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'That name and PIN don’t match. Try again.',
+    )
     expect(screen.getByRole('img', { name: '0 of 4 digits entered' })).toBeTruthy()
   })
 
@@ -136,7 +140,7 @@ describe('Sign in screen', () => {
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy()
     await typePin(user, '4821')
     await typePin(user, '4822')
-    expect(screen.getByRole('alert').textContent).toBe("Those PINs don't match. Choose again.")
+    expect(screen.getByRole('alert').textContent).toBe('Those PINs don’t match. Choose again.')
     await typePin(user, '4821')
     await typePin(user, '4821')
     expect(api.requestJoin).toHaveBeenCalledWith('Rahul', '4821')
@@ -178,9 +182,9 @@ describe('Sign in screen', () => {
     const user = renderSignIn()
     expect(await screen.findByRole('heading', { name: 'Not approved' })).toBeTruthy()
     vi.mocked(api.getMyAccess).mockResolvedValue(NOBODY)
-    await user.click(screen.getByRole('button', { name: 'OK' }))
+    await user.click(screen.getByRole('button', { name: 'Back to sign in' }))
     expect(api.acknowledgeAccess).toHaveBeenCalled()
-    expect(await screen.findByRole('heading', { name: 'Log in' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
   })
 
   it('AUTH-19 Forgot PIN shows the code to keep, then the pending request', async () => {
@@ -229,7 +233,9 @@ describe('Sign in screen', () => {
     await typePin(user, '5555')
     await typePin(user, '5555')
     expect(api.setNewPin).toHaveBeenCalledWith('p-rohan', '5555', '111111')
-    expect((await screen.findByRole('alert')).textContent).toBe("That code doesn't match. 4 left.")
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'That code doesn’t match. 4 tries left.',
+    )
   })
 
   it('AUTH-28 Forgot PIN for a name nobody has says so', async () => {
@@ -238,7 +244,7 @@ describe('Sign in screen', () => {
     await logIn(user, 'Nobody')
     await user.click(screen.getByRole('button', { name: 'Forgot PIN?' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
-      "We couldn't find that name. Check the spelling.",
+      'We couldn’t find that name. Check the spelling.',
     )
   })
 

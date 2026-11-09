@@ -9,7 +9,7 @@ export const FIXTURE_PLAYERS = [
   'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir',
 ] // prettier-ignore
 
-/** Log in: type the name and go on to the PIN pad (Task 34: no list of names). */
+/** Sign in: type the name and go on to the PIN pad (Task 34: no list of names). */
 export async function typeName(page: Page, name: string) {
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Next' }).click()

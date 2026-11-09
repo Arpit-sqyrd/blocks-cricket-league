@@ -24,6 +24,7 @@ const match = (
   match_id: `m${day}`,
   played_at: `2026-10-${String(day).padStart(2, '0')}T02:00:00Z`,
   team: day % 2 ? 'A' : 'B',
+  captain: day % 2 ? 'Aman' : 'Priya',
   raters: 9,
   bat: scores[0],
   bowl: scores[1],

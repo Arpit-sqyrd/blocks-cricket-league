@@ -114,14 +114,14 @@ export default function Season0() {
       <div className={styles.status}>
         <p className={styles.sub}>Season 0 is closed and the rankings are out.</p>
         <Link to="/rankings" className={styles.retry}>
-          See the rankings
+          See the rankings ›
         </Link>
       </div>
     )
   } else if (failedToLoad) {
     body = (
       <div className={styles.status}>
-        <p className={styles.sub}>Couldn't load the players.</p>
+        <p className={styles.sub}>Couldn’t load the players.</p>
         <button
           type="button"
           className={styles.retry}
@@ -146,7 +146,7 @@ export default function Season0() {
           All rated
         </p>
         <p className={styles.sub}>
-          Thanks. You can change any answer until the reveal
+          Thanks. You can change any answer until the rankings come out
           {revealAt ? ` on ${formatDateTime(revealAt)}` : ''}.
         </p>
         <button type="button" className={styles.next} onClick={() => navigate('/')}>
@@ -253,12 +253,12 @@ export default function Season0() {
       <header className={styles.header}>
         <h1 className={styles.title}>Season 0</h1>
         <p className={styles.sub}>
-          How each teammate plays now, based on the last two years.
-          {revealAt && !closed && ` Rankings reveal ${formatDateTime(revealAt)}.`}
+          Rate how each teammate plays now, based on the last 2 years.
+          {revealAt && !closed && ` Rankings come out ${formatDateTime(revealAt)}.`}
         </p>
       </header>
       {!closed && (
-        <ul className={styles.legend} aria-label="What the tiers mean">
+        <ul className={styles.legend} aria-label="What the numbers mean">
           <li>1–3 learning</li>
           <li>4–6 solid</li>
           <li>7–8 strong</li>

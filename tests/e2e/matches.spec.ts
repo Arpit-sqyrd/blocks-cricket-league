@@ -20,7 +20,7 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
     await sachin.getByRole('button', { name: 'Now' }).click()
     await sachin.getByLabel('Venue').fill(VENUE)
     await sachin.getByRole('button', { name: 'Propose and join' }).click()
-    await expect(sachin.getByText('PROPOSED BY SACHIN')).toBeVisible()
+    await expect(sachin.getByText('Proposed by Sachin')).toBeVisible()
     await expect(sachin.getByText('Sachin (you)')).toBeVisible()
     await expect(sachin.getByText('5 more to make teams')).toBeVisible()
     const matchId = sachin.url().split('/').pop()!
@@ -79,17 +79,17 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
     await expect(sachin.getByRole('button', { name: 'Start match' })).toBeVisible()
     await sachin.getByRole('button', { name: 'Start match' }).click()
     await sachin.getByRole('button', { name: 'Start', exact: true }).click()
-    await expect(sachin.getByRole('button', { name: 'Match over' })).toBeVisible()
+    await expect(sachin.getByRole('button', { name: 'End match' })).toBeVisible()
 
     // LIFE-05: anyone in the match ends it (Aman, after a reload).
     await aman.reload()
-    await aman.getByRole('button', { name: 'Match over' }).click()
-    await aman.getByRole('button', { name: 'Yes, it’s over' }).click()
+    await aman.getByRole('button', { name: 'End match' }).click()
+    await aman.getByRole('button', { name: 'End match' }).click()
     await expect(aman.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // LIFE-18: Play again with the same sides opens game 2, teams already out.
-    await aman.getByRole('button', { name: 'Same sides' }).click()
-    await expect(aman.getByText('GAME 2 TODAY')).toBeVisible()
+    await aman.getByRole('button', { name: 'Same teams' }).click()
+    await expect(aman.getByText('Match 2 today')).toBeVisible()
     await expect(aman.getByRole('button', { name: 'Start match' })).toBeVisible()
   } finally {
     // These games would leave everyone on the roster with ratings to give.

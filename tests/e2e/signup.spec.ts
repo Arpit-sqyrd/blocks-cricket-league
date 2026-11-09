@@ -78,7 +78,7 @@ test('AUTH-25 Forgot PIN end to end', async ({ page, browser }) => {
   const admin = await adminPage(browser)
   await admin.goto('/admin')
   await admin.getByRole('button', { name: `Approve PIN reset for ${name}`, exact: true }).click()
-  await expect(admin.getByText('No PIN resets asked for.')).toBeVisible()
+  await expect(admin.getByText('No PIN resets waiting.')).toBeVisible()
 
   await page.getByRole('button', { name: 'Check again' }).click()
   await expect(page.getByText('Approved: choose a new PIN')).toBeVisible()
@@ -88,5 +88,5 @@ test('AUTH-25 Forgot PIN end to end', async ({ page, browser }) => {
 
   const other = await (await browser.newContext()).newPage()
   await signIn(other, name, '0000')
-  await expect(other.getByRole('alert')).toHaveText("That name and PIN don't match.")
+  await expect(other.getByRole('alert')).toHaveText('That name and PIN don’t match. Try again.')
 })
