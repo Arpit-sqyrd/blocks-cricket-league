@@ -58,9 +58,9 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6c — Log in / Sign up, propose defaults, team-kind tests
 
-- [ ] 34. Log in / Sign up
-- [ ] 35. Propose defaults
-- [ ] 36. Team-kind tests
+- [x] 34. Log in / Sign up — no player list before sign-in: Log in (name, any case, then the 4-digit PIN) or Sign up (admin approval). Migration `20261115100000_sign_in_by_name.sql`: `sign_in` (unknown name and wrong PIN both BAD_PIN with no tries count; same lockout), `request_pin_reset_by_name`, `list_players` signed-in only. pgTAP sign_in.test (AUTH-26..28), auth/signup tests updated; Vitest SignIn rewritten; e2e helpers type the name. ci #99 green.
+- [x] 35. Propose defaults — venue pre-filled "Box cricket, M3M Urbana" (editable); Now and Pick a time as two separate choices, Pick a time first. Vitest MR-11..13. ci #99 green.
+- [x] 36. Team-kind tests — balancer checked against every possible split for 6–9 players, specialists, a roster with no ratings and two strongest captains (BAL-10..13); worst case is 7 players, the 3-player side 0.67 stronger in bowling (0.37 off the 0.3 short-side target) and no split does better. SIM-20 small match days: 80% of match scores reach 4 raters (91% normally), accuracy 0.987, error 0.23. ci #99 and sim #7 green (ci #98 failed on $ quoting mangled by a script).
 
 ## Phase 7 — Ship
 
@@ -91,3 +91,4 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - After Phase 3 (Jerry, 2026-11-02): a match score needs 4 raters, not 3 (migration `20261104100000_rating_min_raters.sql`, oracle MIN_MATCH_RATERS; Season 0 priors still need 3). Closes the gap where a newcomer's one-match rating was the mean of 3 scores. Simulations unchanged (accuracy 0.99); 0.14% of match scores dropped in a normal season, 18% in the low-turnout one (SIM-11 still passes). ci #38 and sim #4 green on dev. Not deployed yet: production still uses 3 until `main` moves (end of Phase 4, or sooner if Jerry approves).
 - Phase 6b folded into docs/PLAN.md and TEST_CASES.md (2026-11-03): tasks 30–33. Builder's calls: matchup and trade tables kept unused for history; new code `NOT_MATCH_DAY` for make/start off the match day; tier colours bronze < 6, silver < 7.5, gold from 7.5; with fewer than 2 players left after a captain leaves, the match goes back to `proposed`; `get_public_config` drops `test_mode` (the flag still guards the reset scripts). Retired: `CAP-*`, `TRD-*`, TM-01/02, PWA-05. New: TEAM-01..11, MR-11/12, LIFE-19, BAL-09, UX-06..10.
 - Phase 6b built 2026-11-03 (tasks 30–33, ci #92 green on dev). Deployed 2026-11-04 on Jerry's go-ahead: `main` fast-forwarded to 8cf744d, ci #94 green, deploy #9 applied `20261114100000_match_flow.sql` (seeds unchanged) and redeployed send-push; Vercel production Ready. Next: Task 23 phone QA on the new flow, then 24 (full-match e2e, rewritten for the new journey), 26.
+- Phase 6c built 2026-11-09 (tasks 34–36, ci #99 green). Not deployed yet: `main` waits for Jerry. The sign-in change needs its migration and the app together, so it ships only through the normal main fast-forward.
