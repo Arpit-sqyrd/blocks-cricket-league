@@ -15,7 +15,8 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "dev:mock": "vite --mode mock --port 5174 --strictPort"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.118.0",
