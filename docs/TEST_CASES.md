@@ -125,10 +125,10 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | BAL-05 | Backfill | Join a 13th player at `teams_set` | Placed on the side that minimises the gap; no existing player changes team | DB | P0 |
 | BAL-06 | Unrated joiner | Player with no ratings joins | Treated at league mean per skill | DB | P1 |
 | BAL-07 | Leaver | Non-captain leaves at `teams_set` | Removed; no one else moves | DB | P1 |
-| BAL-10 | Small games | 6, 7, 8 and 9 synthetic rated players | Every skill's team average differs by ≤ 0.5 (with 7 and 9, the smaller side ≈ 0.3 stronger, as BAL-04) | DB | P0 |
-| BAL-11 | Specialists | 10 players: 3 bowlers (bowl 9, bat 4), 3 batters (bat 9, bowl 4), 4 all-rounders | Both sides get bowlers and batters; every skill's average differs by ≤ 0.5 | DB | P1 |
-| BAL-12 | Nobody rated yet | 10 players with no ratings (before the Season 0 reveal) | Everyone counts as the league mean; 5 v 5; the split is reproducible | DB | P1 |
-| BAL-13 | Two strong captains | 10 players; "Pick any two" chooses the two highest-rated | Captains on opposite sides; every skill's average still differs by ≤ 0.5 | DB | P1 |
+| BAL-10 | Small games | 6, 7, 8 and 9 players rated 9.0 down to 5.0 with uneven skills; captains a close pair, then the two best | The balancer's split is the best one there is (every split tried); every skill within 0.5 of its target (equal sides: equal; uneven: the short side 0.3 stronger, as BAL-04) | DB | P0 |
+| BAL-11 | Specialists | 10 players: 3 bowlers (bowl 9, bat 4), 3 batters (bat 9, bowl 4), 4 all-rounders | The best split there is; both sides get a specialist bowler and a specialist batter; every skill within 0.5 | DB | P1 |
+| BAL-12 | Nobody rated yet | 10 players with no ratings (before the Season 0 reveal) | Everyone counts as the league mean; 5 v 5; reproducible; every split looks equally even, so until ratings exist the teams are effectively a fixed shuffle | DB | P1 |
+| BAL-13 | Two strong captains | 10 players; "Pick any two" chooses the two highest-rated | Captains on opposite sides; the best split there is; every skill still within 0.5 | DB | P1 |
 | BAL-09 | Balance meter | Unit test the meter with team averages | % even from `get_team_balance`; per-skill bars lean to the stronger side; uneven counts shown as "6 v 5" | Unit | P1 |
 | BAL-08 | Evenness formula | Unit test the display helper | gap 0.38 → 94%; gap 0 → 100%; gap 7 → 0% (never negative) | Unit | P1 |
 
@@ -245,7 +245,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | SIM-16 | Season 0 mistake | Season 0 tiers a 7.0 bowler about 2 points low | Within 0.6 of 7.0 after day 10 | Sim | P1 |
 | SIM-17 | Part-timer | An 8.5 player plays 3 of 10 days | Mean error within ±0.2 | Sim | P1 |
 | SIM-18 | Specialist | A 9.5 bowler who bats at 6.5 | Bowling minus batting ≥ 2.4 | Sim | P1 |
-| SIM-20 | Small match days | The normal season, but only 6–8 turn up each day | Pass marks set from the first measured run, recorded in PROGRESS | Sim | P1 |
+| SIM-20 | Small match days | The normal season, but only 6–8 turn up each day (about 80% of match scores reach 4 raters, against 91%) | As SIM-01: accuracy ≥ 0.97, top 3 found ≥ 2.9, mean error ≤ 0.3, slope ≥ 0.9 (first run: 0.987, 2.98, 0.23, 0.97) | Sim | P1 |
 | SIM-19 | Match report | Build the report for one season per situation | Every situation has 10 days, every day has its games and all 12 players' ratings; the page is saved to `sim-report/` and uploaded by `sim.yml` | Sim | P1 |
 
 ## LB — Leaderboard and profile

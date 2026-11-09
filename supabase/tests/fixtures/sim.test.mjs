@@ -84,6 +84,14 @@ describe('SIM rating simulation', () => {
     expect(result('lowturnout').rankCorrelation.mean).toBeGreaterThanOrEqual(0.97)
   })
 
+  it('SIM-20 small match days of 6–8 players still rank well', () => {
+    const r = result('smalldays')
+    expect(r.rankCorrelation.mean).toBeGreaterThanOrEqual(0.97)
+    expect(r.top3Found.mean).toBeGreaterThanOrEqual(2.9)
+    expect(r.meanError.mean).toBeLessThanOrEqual(0.3)
+    expect(r.gapKept.mean).toBeGreaterThanOrEqual(0.9)
+  })
+
   it('SIM-12 an improver climbs every day and ends within 0.8 of his level', () => {
     const path = result('improver').path
     for (let d = 1; d < path.length; d++) expect(path[d].mean).toBeGreaterThan(path[d - 1].mean)

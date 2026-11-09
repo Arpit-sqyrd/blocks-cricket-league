@@ -88,6 +88,7 @@ const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x))
  *   completion: share of attending raters who submit (default 0.85)
  *   days: number of match days (default 10)
  *   perDay: true → one rating per player per day instead of one per game
+ *   turnout: [lo, hi] → only lo..hi players come each day (default: whoever attends, topped up to 10)
  * }
  * Ratings carry `match` (the game number, or the day number when perDay) and `day`.
  */
@@ -137,6 +138,14 @@ export function playSeason(scenario, seed) {
     )) {
       if (roster.length >= 10) break
       roster.push(n)
+    }
+    // Small days (Phase 6b allows teams from 6): keep a day-sized handful of them.
+    if (scenario.turnout) {
+      const [lo, hi] = scenario.turnout
+      const size = lo + Math.floor(uniform(seed, 'turnout', d) * (hi - lo + 1))
+      roster = [...roster]
+        .sort((a, b) => uniform(seed, 'small', a, d) - uniform(seed, 'small', b, d))
+        .slice(0, size)
     }
 
     const today = []
@@ -434,6 +443,14 @@ export const SCENARIOS = [
     story: 'Rating completion drops to 50%.',
     scenario: { completion: 0.5 },
     paired: true,
+  },
+  {
+    id: 'smalldays',
+    title: 'Small match days',
+    story:
+      'The normal season, but only 6–8 turn up each day, so every player has at most 5–7 raters per game and fewer match scores reach the 4-rater minimum.',
+    scenario: { turnout: [6, 8] },
+    measure: accuracy,
   },
   {
     id: 'improver',
