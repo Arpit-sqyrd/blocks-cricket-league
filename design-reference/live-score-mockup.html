@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Live score mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#0b1e3d;--panel:#0f2550;--raised:#143063;--elev:#183a75;--deep:#060e1f;--gold:#c9a84c;--gold-l:#e2cc96;--sec:#99e5ef;--neg:#f0997b;--text:#fff;--muted:rgba(255,255,255,.68);--border:rgba(255,255,255,.12);--card-border:1px solid rgba(226,204,150,.22);--h:'Montserrat','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--deep);color:var(--text);font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;padding:28px 16px 40px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font-family:var(--h);font-size:22px;margin:0 0 6px}
+.intro{color:var(--muted);margin:0 0 24px;max-width:760px;font-size:14px;line-height:1.5}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 22px;justify-items:center}
+.col{width:300px}
+.cap{font-family:var(--h);font-size:13px;color:var(--gold-l);margin:0 0 10px;font-weight:700;letter-spacing:.02em}
+.note{font-size:12.5px;color:var(--muted);margin:10px 4px 0;line-height:1.5}
+.phone{position:relative;width:300px;height:620px;background:var(--ground);border:6px solid #1b2a44;border-radius:38px;padding:18px 14px 14px;display:flex;flex-direction:column;gap:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);min-height:22px}
+.card{background:var(--panel);border:var(--card-border);border-radius:16px;padding:12px 14px}
+.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:8px}
+.team{font-size:13px;color:var(--muted)}
+.big{font-family:var(--h);font-size:38px;font-weight:800;line-height:1;letter-spacing:-.01em}
+.ov{font-family:var(--h);font-size:18px;font-weight:700}
+.need{margin-top:10px;background:var(--elev);border-radius:12px;padding:9px 12px;font-weight:700;font-size:14px;text-align:center}
+.need b{color:var(--gold-l);font-family:var(--h)}
+.line{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:4px 0}
+.line .m{color:var(--muted);font-size:13px}
+.strike{color:var(--gold-l);font-weight:700}
+.sep{border-top:1px solid var(--border);margin:6px 0 4px}
+.balls{display:flex;gap:6px}
+.b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--raised);border:1px solid var(--border)}
+.b.four{background:#1d5d8f;border-color:#2b75ad}.b.six{background:var(--gold);color:#111;border-color:var(--gold)}.b.w{background:var(--neg);color:#111;border-color:var(--neg)}.b.x{background:transparent;border-style:dashed}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.k{height:50px;border-radius:14px;background:var(--raised);border:1px solid var(--border);display:grid;place-items:center;font-family:var(--h);font-size:20px;font-weight:700}
+.k.hi{background:#1d5d8f;border-color:#2b75ad}
+.k.six{background:var(--gold);color:#111;border-color:var(--gold)}
+.ext{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.e{height:38px;border-radius:12px;background:transparent;border:1px solid var(--border-strong,rgba(255,255,255,.24));display:grid;place-items:center;font-size:12px;font-weight:700}
+.act{display:grid;grid-template-columns:1fr 92px;gap:8px}
+.wk{height:48px;border-radius:14px;background:var(--neg);color:#111;display:grid;place-items:center;font-family:var(--h);font-weight:800;font-size:16px}
+.undo{height:48px;border-radius:14px;border:1px solid var(--border);display:grid;place-items:center;font-size:13px;font-weight:700;color:var(--muted)}
+.link{text-align:center;font-size:13px;color:var(--sec);font-weight:700;padding:4px 0}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.06em;padding:3px 8px;border-radius:99px;background:rgba(240,153,123,.16);color:var(--neg)}
+.pill:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--neg)}
+.step{display:flex;align-items:center;justify-content:space-between}
+.step .v{font-family:var(--h);font-size:30px;font-weight:800}
+.pm{width:44px;height:44px;border-radius:12px;background:var(--elev);display:grid;place-items:center;font-size:22px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{padding:7px 12px;border-radius:99px;background:var(--raised);border:1px solid var(--border);font-size:13px}
+.chip.on{background:var(--gold);color:#111;border-color:var(--gold);font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:var(--deep);border:1px solid var(--border)}
+.seg span{height:38px;border-radius:9px;display:grid;place-items:center;font-size:13px;font-weight:700}
+.seg .on{background:var(--gold);color:#111}
+.cta{margin-top:auto;height:50px;border-radius:14px;background:var(--gold);color:#111;display:grid;place-items:center;font-family:var(--h);font-weight:800;font-size:16px}
+.dim{opacity:.3;filter:saturate(.6)}
+.scrim{position:absolute;inset:0;background:rgba(6,14,31,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--elev);border-radius:22px 22px 0 0;padding:10px 16px 16px;display:flex;flex-direction:column;gap:10px;border-top:var(--card-border)}
+.grab{width:40px;height:4px;border-radius:2px;background:rgba(255,255,255,.3);margin:0 auto 4px}
+.sh{font-family:var(--h);font-weight:800;font-size:17px}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl td{padding:3px 0}.tbl td+td{text-align:right;color:var(--muted)}
+.res{font-family:var(--h);font-weight:800;font-size:16px;text-align:center}
+</style></head><body><div class="wrap">
+<h1>Live score: first look</h1>
+<p class="intro">Four phone screens for the umpire and everyone else. Ball by ball, normal cricket rules, no LBW. The example is a 6-over game: Team Aman made 72/4, Team Rohan are chasing. Colours and fonts are the app's own. Tell me what's wrong or missing.</p>
+<div class="row">
+
+<div class="col">
+<p class="cap">1 · Before the game (umpire)</p>
+<div class="phone">
+  <div class="bar"><span>‹ Match</span><span>Game 1</span></div>
+  <div class="card">
+    <div class="lbl">Overs per side</div>
+    <div class="step"><div class="pm">−</div><div class="v">6</div><div class="pm">+</div></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Batting first</div>
+    <div class="seg"><span class="on">Team Aman</span><span>Team Rohan</span></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Opening batters · pick 2</div>
+    <div class="chips"><span class="chip on">Aman</span><span class="chip on">Vikram</span><span class="chip">Kabir</span><span class="chip">Sachin</span><span class="chip">Meera</span><span class="chip">Arjun</span></div>
+  </div>
+  <div class="card">
+    <div class="lbl">Opening bowler</div>
+    <div class="chips"><span class="chip on">Dev</span><span class="chip">Rohan</span><span class="chip">Neha</span><span class="chip">Priya</span><span class="chip">Tara</span><span class="chip">Kiran</span></div>
+  </div>
+  <div class="cta">Start scoring</div>
+</div>
+<p class="note">Overs are set for each game. Teams come from the match, so only that side's players appear as batters or bowlers. Whoever taps Start scoring is the umpire.</p>
+</div>
+
+<div class="col">
+<p class="cap">2 · Scoring a ball (umpire)</p>
+<div class="phone">
+  <div class="bar"><span class="pill">LIVE</span><span>2nd innings · you're umpire</span></div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end">
+      <div><div class="team">Team Rohan</div><div class="big">51/3</div></div>
+      <div style="text-align:right"><div class="team">Overs</div><div class="ov">3.4 <span style="color:var(--muted);font-size:14px">/ 6</span></div></div>
+    </div>
+    <div class="need">Need <b>22</b> from <b>14</b> balls</div>
+  </div>
+  <div class="card" style="padding-top:8px;padding-bottom:10px">
+    <div class="line"><span class="strike">Rohan ●</span><span>24 <span class="m">(15)</span></span></div>
+    <div class="line"><span>Dev</span><span>11 <span class="m">(9)</span></span></div>
+    <div class="sep"></div>
+    <div class="line"><span>Sachin <span class="m">bowling</span></span><span class="m">1-0-13-1</span></div>
+    <div class="balls" style="margin-top:4px"><span class="b">1</span><span class="b four">4</span><span class="b w">W</span><span class="b">0</span><span class="b x"></span><span class="b x"></span></div>
+  </div>
+  <div class="pad"><div class="k">0</div><div class="k">1</div><div class="k">2</div><div class="k">3</div><div class="k hi">4</div><div class="k six">6</div></div>
+  <div class="ext" style="grid-template-columns:1fr 1fr"><div class="e">Wide</div><div class="e">No ball</div></div>
+  <div class="act"><div class="wk">Wicket</div><div class="undo">↶ Undo</div></div>
+  <div class="link">Hand over scoring</div>
+</div>
+<p class="note">One tap per ball. No byes or leg byes. Wide and No ball open a small sheet for any runs on top (screen 2b). ● is the batter on strike; strike changes on odd runs and at the end of the over, when the app asks who bowls next.</p>
+</div>
+
+<div class="col">
+<p class="cap">2b · No ball (umpire)</p>
+<div class="phone">
+  <div class="bar dim"><span class="pill">LIVE</span><span>2nd innings</span></div>
+  <div class="card dim"><div class="team">Team Rohan</div><div class="big">51/3</div></div>
+  <div class="pad dim"><div class="k">0</div><div class="k">1</div><div class="k">2</div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh">No ball · runs off the bat?</div>
+    <div class="pad"><div class="k">0</div><div class="k">1</div><div class="k">2</div><div class="k">3</div><div class="k hi on" style="outline:2px solid var(--gold-l)">4</div><div class="k six">6</div></div>
+    <div class="card" style="background:var(--raised)">
+      <div class="line"><span>No ball</span><span>+1 <span class="m">extra</span></span></div>
+      <div class="line"><span>Rohan</span><span>+4 <span class="m">to his runs</span></span></div>
+      <div class="sep"></div>
+      <div class="line"><b>This ball</b><b>+5 · doesn't count</b></div>
+    </div>
+    <div class="line"><span class="m">Run out on this ball?</span><span style="color:var(--sec);font-weight:700">Wicket ›</span></div>
+    <div class="cta" style="margin-top:2px">Done</div>
+  </div>
+</div>
+<p class="note">The extra run goes to the team, the runs off the bat go to the batter (and against the bowler), and the ball is bowled again. Only a run out can happen on a no ball. Whether the next ball is a free hit is your call.</p>
+</div>
+
+<div class="col">
+<p class="cap">3 · A wicket (umpire)</p>
+<div class="phone">
+  <div class="bar dim"><span class="pill">LIVE</span><span>2nd innings</span></div>
+  <div class="card dim"><div class="team">Team Rohan</div><div class="big">51/3</div></div>
+  <div class="pad dim"><div class="k">0</div><div class="k">1</div><div class="k">2</div></div>
+  <div class="scrim"></div>
+  <div class="sheet">
+    <div class="grab"></div>
+    <div class="sh">How was Rohan out?</div>
+    <div class="chips"><span class="chip on">Caught</span><span class="chip">Bowled</span><span class="chip">Run out</span><span class="chip">Stumped</span></div>
+    <div class="lbl" style="margin:4px 0 0">Caught by</div>
+    <div class="chips"><span class="chip">Sachin</span><span class="chip on">Meera</span><span class="chip">Arjun</span><span class="chip">Kabir</span><span class="chip">Aman</span><span class="chip">Vikram</span></div>
+    <div class="lbl" style="margin:4px 0 0">Next batter</div>
+    <div class="chips"><span class="chip">Neha</span><span class="chip on">Priya</span><span class="chip">Tara</span></div>
+    <div class="cta" style="margin-top:6px">Out</div>
+  </div>
+</div>
+<p class="note">Run out also asks which batter and how many runs were completed. There's no LBW option. When the last batter is out, the innings ends.</p>
+</div>
+
+<div class="col">
+<p class="cap">4 · Everyone else (live, read-only)</p>
+<div class="phone">
+  <div class="bar"><span>‹ Home</span><span class="pill">LIVE</span></div>
+  <div class="card" style="background:var(--elev)">
+    <div class="res">Team Rohan need <span style="color:var(--gold-l)">22</span> from <span style="color:var(--gold-l)">14</span></div>
+  </div>
+  <div class="card">
+    <div class="line"><span>Team Aman</span><span><b>72/4</b> <span class="m">(6)</span></span></div>
+    <div class="line"><span class="strike">Team Rohan</span><span><b>51/3</b> <span class="m">(3.4)</span></span></div>
+  </div>
+  <div class="card">
+    <div class="lbl">This over · Sachin</div>
+    <div class="balls"><span class="b">1</span><span class="b four">4</span><span class="b w">W</span><span class="b">0</span></div>
+    <div class="sep" style="margin-top:10px"></div>
+    <table class="tbl"><tr><td class="strike">Rohan ●</td><td>24 (15)</td></tr><tr><td>Dev</td><td>11 (9)</td></tr></table>
+  </div>
+  <div class="card">
+    <div class="lbl">Last balls</div>
+    <table class="tbl"><tr><td>3.3 · Kiran c Meera b Sachin</td><td style="color:var(--neg)">OUT</td></tr><tr><td>3.2 · Rohan</td><td>FOUR</td></tr><tr><td>3.1 · Dev</td><td>1 run</td></tr></table>
+  </div>
+  <div class="link" style="margin-top:auto">Full scorecard ›</div>
+</div>
+<p class="note">Updates by itself within a second or two of each tap. Home's match card shows the score as well while the game is live.</p>
+</div>
+
+</div></div></body></html>

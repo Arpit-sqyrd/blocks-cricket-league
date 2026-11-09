@@ -32,7 +32,7 @@
 ### Out of scope (v1)
 
 - Spectator ratings: deferred to v2. Keep the `rater_type` column (default `'player'`) so v2 adds `'spectator'` at weight 0.5 without a migration.
-- Score tracking, scorecards, match results: not needed for balancing.
+- Score tracking feeding ratings or the balancer: the live score (Phase 6d) is a scoreboard and record only.
 - No-show or reliability scores: social risk in an office context.
 - Multiple simultaneous matches from one request: one request = one match.
 - In-app chat or comments: the existing group chat covers this.
@@ -160,7 +160,7 @@ Precise definitions (these settle what the diagram leaves open):
 - **Migrations:** `supabase/migrations/*.sql`, applied to the real project only by the deploy workflow (`supabase db push`), never from the PC. Seeds: `supabase/fixtures.sql` (12 fixture players, PIN 0000; used by every CI run, and pushed to the real project with `db push --include-seed` during the testing phase so `pnpm dev` has players; removed from production at launch, Task 26. Production runs each seed path once: a later edit to the same file only updates its recorded hash, so a fixture change meant for production goes in a new seed file listed in `config.toml` `[db.seed]`. Renamed from `seed.sql` on 2026-10-30 for this reason, decision Jerry), `supabase/clear_all_data.sql` (deletes every player, join and reset request and all play data; keeps `app_config`; refuses unless `test_mode = 'true'`; Task 29), `supabase/reset_test_data.sql` (deletes matches, ratings, votes, trades, snapshots; keeps players; refuses to run unless `test_mode = 'true'`).
 - **Scheduled job:** `pg_cron` runs `select public.tick();` every 5 minutes. `tick()` is idempotent. Each transition re-checks status inside `FOR UPDATE`.
 - **Push:** `tick()` and RPCs insert rows into `notification_outbox`. An `after insert` trigger, defined in a migration (not a dashboard Database Webhook), calls Edge Function `send-push` through `pg_net` with an `x-push-secret` header read from Supabase Vault (`PUSH_HOOK_SECRET`, the same value as the Edge Function secret). `send-push` rejects requests without it, reads `push_subscriptions` and sends. On 410 Gone, delete the subscription. The function URL comes from `app_config.functions_url`, so CI and production differ only by config; when it or the Vault secret is unset (as in CI), the trigger leaves the row unsent and does nothing else.
-- **Logging / errors:** RPCs raise exceptions with stable codes (`MATCH_NOT_JOINABLE`, `INVALID_TRANSITION`, `RATING_WINDOW_CLOSED`, `SELF_RATING`, `NOT_SIGNED_IN`, `NOT_ON_ROSTER`, `BAD_PIN`, `PIN_LOCKED`, `RATING_PENDING`, `NOT_ENOUGH_PLAYERS`, `START_IN_PAST`, `NOT_PROPOSER`, `NOT_A_PARTICIPANT`, `NOT_MATCH_DAY`, `UNDO_EXPIRED`, `FIELDING_REQUIRED`, `NOT_ADMIN`, `NAME_INVALID`, `NAME_TAKEN`, `REQUEST_PENDING`, `REQUEST_NOT_FOUND`, `LAST_ADMIN`, `PLAYER_IN_MATCH`, `RESET_NOT_APPROVED`, `BAD_CODE`). The frontend maps codes to messages. Since Phase 6b, `NOT_ENOUGH_PLAYERS` means fewer than `min_players` (6) to make teams or start, `START_IN_PAST` means more than 30 minutes ago, and `NOT_A_PARTICIPANT` covers make, move, start, undo, over and play again. Retired in Phase 6b with the vote and trades, since nothing raises them: `NOT_CAPTAIN`, `OWN_PAIR`, `MATCHUP_FULL`, `MATCHUP_EXISTS`, `BAD_TRADE`, `TRADE_PENDING`. Edge Function logs go to Supabase logs. No third-party APM in v1.
+- **Logging / errors:** RPCs raise exceptions with stable codes (`MATCH_NOT_JOINABLE`, `INVALID_TRANSITION`, `RATING_WINDOW_CLOSED`, `SELF_RATING`, `NOT_SIGNED_IN`, `NOT_ON_ROSTER`, `BAD_PIN`, `PIN_LOCKED`, `RATING_PENDING`, `NOT_ENOUGH_PLAYERS`, `START_IN_PAST`, `NOT_PROPOSER`, `NOT_A_PARTICIPANT`, `NOT_MATCH_DAY`, `UNDO_EXPIRED`, `FIELDING_REQUIRED`, `NOT_ADMIN`, `NAME_INVALID`, `NAME_TAKEN`, `REQUEST_PENDING`, `REQUEST_NOT_FOUND`, `LAST_ADMIN`, `PLAYER_IN_MATCH`, `RESET_NOT_APPROVED`, `BAD_CODE`, `NOT_SCORER`, `BOWLER_NEEDED`, `SAME_BOWLER`, `INNINGS_OVER`, `BAD_BALL`). The frontend maps codes to messages. Since Phase 6b, `NOT_ENOUGH_PLAYERS` means fewer than `min_players` (6) to make teams or start, `START_IN_PAST` means more than 30 minutes ago, and `NOT_A_PARTICIPANT` covers make, move, start, undo, over and play again. Retired in Phase 6b with the vote and trades, since nothing raises them: `NOT_CAPTAIN`, `OWN_PAIR`, `MATCHUP_FULL`, `MATCHUP_EXISTS`, `BAD_TRADE`, `TRADE_PENDING`. Edge Function logs go to Supabase logs. No third-party APM in v1.
 - **Deploy / rollback:** single environment: one Supabase project, Vercel production on `main`. Vercel preview deployments get no Supabase env vars (they would write to the only database). DB rollback = forward-fix migration. Never edit an applied migration.
 
 ### CI and deploy
@@ -267,6 +267,8 @@ Remaining tables (one-line specs):
 - **`skill_ratings`**: pk `(player_id, skill)`, `rating numeric(4,2)` (NULL while the player has neither a Season 0 prior nor a match score in that skill), `rated_matches int`, `season0_raters int`, `provisional bool`, `updated_at`. Written only by `recompute_ratings()`. RLS: authenticated SELECT.
 - **`match_skill_scores`**: pk `(match_id, player_id, skill)`, `score numeric(4,2)`, `raters int`. Written by `recompute_ratings()`. RLS: no direct SELECT. `get_profile()` returns rows only where `raters ≥ 4` (see Gotchas: small-n inference).
 - **`leaderboard_snapshots`**: pk `(snapshot_at, player_id)`, `bat`, `bowl`, `field`, `overall` (all `numeric(4,2)`, NULL when unrated), `overall_rank int` (NULL with no overall), `rated_matches int`, `provisional bool`. Movement = rank difference against the previous snapshot. Pending players are served the latest snapshot taken before their pending match closed. `stale` is true only when a newer snapshot exists, so rating today's games after the last one shows no banner until a recompute has actually happened.
+- **`innings`** (Phase 6d): `id`, `match_id → matches` (cascade), `number smallint` (1 or 2, unique per match), `batting_team char(1)`, `overs smallint` (1–20), current `striker_id`, `non_striker_id`, `bowler_id` (null between overs), `free_hit bool`, `scorer_id`, `ended_at`, `created_at`. RLS: no client access; read through `get_score`.
+- **`balls`** (Phase 6d): `id`, `innings_id → innings` (cascade), `seq` (unique per innings), the state before the ball (`batter_id` on strike, `non_striker_id`, `bowler_id`, `free_hit`), `runs` (0–4, 6 off the bat), `extra` ('wide' | 'no_ball' | null), `extra_runs` (penalty plus runs run on a wide), `legal`, `wicket` ('bowled' | 'caught' | 'run_out' | 'stumped' | null), `out_id`, `fielder_id`, `next_batter_id`, `created_by`, `created_at`. RLS: no client access.
 - **`push_subscriptions`**: `id`, `player_id`, `endpoint text unique`, `p256dh`, `auth`, `created_at`. RLS: owner-only ALL.
 - **`notification_outbox`**: `id`, `player_id`, `kind text`, `payload jsonb`, `created_at`, `sent_at null`. RLS: no client access.
 
@@ -311,6 +313,12 @@ get_season0_queue(skill) → [{ player_id, display_name, tier, answered }] # cal
 get_leaderboard(skill text default 'overall') → { stale bool, rows: [{ rank, player_id, display_name, score, rated_matches, provisional, movement }] }   # empty before reveal; if caller is pending, rows come from the pre-pending snapshot and stale = true
 get_profile(player_id) → { stale bool, ratings, rank, trend[8], history[] }   # same stale rule as get_leaderboard
 get_rating_completion(match_id) → { rated int, total int }   # "8 of 11 have rated"; counts only, no names
+get_score(match_id) → Score | null                            # Phase 6d; any signed-in player; shape in the live score design
+start_innings(match_id, batting_team, overs, striker, non_striker, bowler) → Score   # participant, live match; innings 1, or innings 2 once innings 1 has ended (other side, same overs); caller becomes scorer
+record_ball(match_id, runs, extra default null, extra_runs default 0, wicket default null, out_id default null, fielder_id default null, next_batter default null) → Score   # scorer only (NOT_SCORER); BOWLER_NEEDED, INNINGS_OVER, BAD_BALL; penalty from app_config.extra_penalty; ends the innings on overs, all out or target passed
+set_bowler(match_id, bowler) → Score                          # scorer; SAME_BOWLER for last over's bowler
+undo_ball(match_id) → Score | null                            # scorer; last ball, or the innings setup when it has no balls
+take_over_scoring(match_id) → Score                           # any participant of the live match becomes the scorer
 tick() → void                                                 # cron only; REVOKE from authenticated
 recompute_ratings() → void                                    # called by tick on close; REVOKE from authenticated
 ```
@@ -333,7 +341,7 @@ recompute_ratings() → void                                    # called by tick
 - **Forgot PIN:** from Log in, for the name typed; an unknown name says "We couldn't find that name. Check the spelling." After asking, "Request sent. An admin will check it's really you." with the 6-digit code ("Note this code: 482 913; you'll need it if you finish in another app"). Reopened: "Approved: choose a new PIN" (code field only when this session didn't ask), "Not approved", or "Expired".
 - **Error:** wrong PIN → "That PIN doesn't match. 4 tries left." Locked → "Too many tries. Try again in an hour."
 
-#### Admin (Me → Settings → "Admin", admins only)
+#### Admin (Me → "Admin" section, admins only)
 - **Components:** "Waiting to join" (name, time, Approve, Reject); "PIN resets" (name, time, "Check with them that it's really them", Approve, Reject); "Players" (name, admin badge, Make admin / Remove admin, Remove / Bring back). Destructive actions confirm first. Home shows admins a "N waiting ›" card when requests are pending. Every outcome is enforced in the database.
 - **Error:** `LAST_ADMIN` → "The league needs at least one admin." `PLAYER_IN_MATCH` → "They're in a match that isn't over yet."
 
@@ -357,18 +365,21 @@ recompute_ratings() → void                                    # called by tick
 - **Header:** date and time, venue, "Game 2 today" for a play-again match, status chip.
 - **Who's in** (`proposed`): avatars and names of who's in and who can't make it, I'm in / Can't make it, and **Make teams** from 6 in ("N more to make teams" below that). Cancel for the proposer.
 - **Teams** (`teams_set`): the two captains with the suggestion chips (up to 3) and "Pick any two" (a picker of two participants); a split board, A and B, each player with avatar, name and overall ("—" unrated), captains marked (C); tap a non-captain to move them across; the balance meter (% even, per-skill split); **Start match**, which confirms with "Start with 8 players? Teams can't change after this." Below 6 in, Start is disabled with "N more to start". I'm in / Can't make it stay available; a backfilled player shows "New" for 10 minutes.
-- **Live:** the two sides read-only, **Match over** (confirms), and **Undo start** for the first 5 minutes after the start (with the time left).
-- **Over:** the "Rate your teammates" card (or "Rate after your last game today" while another game today is still to come) and, for 2 hours, **Play again** with Same sides / New sides for players in the match.
+- **Live:** the score card (Phase 6d: "Score this game" for participants until someone scores; then the mini score, "Need N from M", and Open scoring for the scorer or Live score for others), the two sides read-only, **Match over** (confirms), and **Undo start** for the first 5 minutes after the start (with the time left; it also deletes the score).
+- **Over:** the final score and result when the game was scored; the "Rate your teammates" card (or "Rate after your last game today" while another game today is still to come) and, for 2 hours, **Play again** with Same sides / New sides for players in the match.
 - **Rating gate (soft):** if the caller has a pending rating, I'm in opens the Rate screen with a secondary "Join now, rate later" link at the bottom. Finishing the queue returns here and joins automatically. In hard mode the link is hidden.
 - **First join:** after a player's first-ever join, a one-time sheet "Get a nudge when teams are out?" with Turn on / Not now (remembered on the device; the setting lives under Me).
 - **Motion:** a short slide between stages; a pop on "Match on".
 - **Error:** RPC refusals show their mapped message inline; the screen refetches.
 
+#### Live score (`/matches/:id/score`, Phase 6d)
+- **Components:** per `docs/superpowers/specs/2026-11-10-live-score-design.md` and `design-reference/live-score-mockup.html`. Setup (overs, batting first, openers, opening bowler); the scoring pad (score, overs, Need N from M balls, batters with the striker marked, bowler, this over, 0 1 2 3 4 6, Wide, No ball, Wicket, Undo, Free hit tag); Wide / No ball sheet; Wicket sheet; Who bowls next; innings break; the live view and full scorecard for everyone else, with Take over scoring for participants. Refreshes every 3 s while live.
+
 #### Propose
 - **Components:** two distinct choices for when, **Now** or **Pick a time** (date, defaulting to today, and time; Pick a time is selected first); venue pre-filled as "Box cricket, M3M Urbana" every time and editable (decision 2026-11-09, Jerry; it was the latest match's venue); "Propose and join". Time may be up to 30 minutes in the past (`START_IN_PAST` beyond that). Lands on the new Match screen.
 
 #### Me
-- **Components:** your player card and profile (as Profile), then Settings: Match alerts (switch), Sign out, and Admin (admins only).
+- **Components:** your player card and profile (as Profile), then Settings (Match alerts switch), a separate **Admin** section (admins only, "Join requests and players ›"), and Sign out.
 
 #### How ratings work (sheet)
 - Short plain copy, reached from Rankings and Profile: ratings come from teammates' anonymous scores after each match; very generous or harsh raters are evened out; recent matches count more; new players settle after a few matches; nobody ever sees who rated whom.
@@ -475,6 +486,13 @@ Decisions 2026-11-09, Jerry: the sign-in screen must not list who has an account
 34. **Log in / Sign up.** Migration `…_sign_in_by_name.sql`: `sign_in`, `request_pin_reset_by_name`, and `list_players` limited to signed-in players. Sign in screen per "Screens": the two options, name then PIN, Forgot PIN by name; the player list is gone. Acceptance: pgTAP `sign_in.test.sql` (AUTH-26..28) with AUTH-01/07/11/14 updated; Vitest SignIn rewritten; e2e sign-in helpers type the name; AUTH-23..25 still pass.
 35. **Propose defaults.** Venue "Box cricket, M3M Urbana" and the Now / Pick a time choice. Acceptance: Vitest MR-11, MR-12, MR-13.
 36. **Team-kind tests.** Balancer cases for 6–9 players, specialists, a roster with no ratings, and two strong captains picked by hand (BAL-10..13), and a simulated season of 6–8-player match days (SIM-20). Acceptance: pgTAP `balancer.test.sql` and `pnpm test:sim` (sim.yml) green; any gap they expose is reported to Jerry before a fix.
+
+### Phase 6d — Live score
+
+Design: `docs/superpowers/specs/2026-11-10-live-score-design.md`, mockup `design-reference/live-score-mockup.html` (approved by Jerry 2026-11-10). Ball by ball, normal cricket rules without LBW, byes or leg byes; overs set per game; the umpire scores, and anyone in the match can take over. A scoreboard and record only: ratings, rankings and the balancer are untouched (the ANON-* tests stay green). Before Task 26.
+
+37. **Live score in the database.** Migration `…_live_score.sql`: `innings`, `balls`, `extra_penalty` and `free_hit` config, `get_score`, `start_innings`, `record_ball`, `set_bowler`, `undo_ball`, `take_over_scoring`; `undo_start` also deletes the score. Acceptance: pgTAP `score.test.sql` (SCORE-01..14) and AUTH-06 for the new RPCs; schema test lists the new tables.
+38. **Live score screens.** `/matches/:id/score` (setup, pad, sheets, over end, innings break, live view and scorecard) and the score card on the Match screen (Live and Over). Acceptance: Vitest `lib/score.ts` and the Score screen (SCORE-15..18); Playwright `score.spec.ts` (SCORE-19) and axe on the score screen (UX-01); UX-03 at 320px.
 
 ### Phase 7 — Ship
 

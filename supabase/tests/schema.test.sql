@@ -11,7 +11,7 @@ select tables_are(
     'matches', 'match_participants', 'matchup_options', 'matchup_votes', 'trades',
     'match_ratings', 'rating_progress', 'season0_ratings', 'skill_ratings',
     'match_skill_scores', 'leaderboard_snapshots', 'push_subscriptions', 'notification_outbox',
-    'join_requests', 'pin_reset_requests'
+    'join_requests', 'pin_reset_requests', 'innings', 'balls'
   ],
   'T5 schema: every table from the data model exists'
 );

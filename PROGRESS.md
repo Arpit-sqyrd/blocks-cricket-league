@@ -62,6 +62,11 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 35. Propose defaults — venue pre-filled "Box cricket, M3M Urbana" (editable); Now and Pick a time as two separate choices, Pick a time first. Vitest MR-11..13. ci #99 green.
 - [x] 36. Team-kind tests — balancer checked against every possible split for 6–9 players, specialists, a roster with no ratings and two strongest captains (BAL-10..13); worst case is 7 players, the 3-player side 0.67 stronger in bowling (0.37 off the 0.3 short-side target) and no split does better. SIM-20 small match days: 80% of match scores reach 4 raters (91% normally), accuracy 0.987, error 0.23. ci #99 and sim #7 green (ci #98 failed on $ quoting mangled by a script).
 
+## Phase 6d — Live score
+
+- [ ] 37. Live score in the database
+- [ ] 38. Live score screens
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).
