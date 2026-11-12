@@ -71,6 +71,10 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - Test coverage check (2026-11-12): every automated case in TEST_CASES.md now has a test. Added BAL-09 (BalanceMeter Vitest), RATE-18 (late banner e2e) and E2E-02 (Season 0 journey e2e: rate, countdown, reveal via tick(), list, provisional in the snapshot). ci #118 green. Manual cases still open: SET-02 (Supabase email provider still on, Jerry to decide), SET-05 (push secrets never logged), SET-07/SET-10 (done in setup, not ticked), ANON-08, UX-05, UX-10, E2E-03, plus Task 23.
 
+## Phase 6e — Stress test
+
+- [ ] 39. Stress test
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).

@@ -2,7 +2,7 @@
 
 Companion to `PLAN.md`. Every automated case becomes one test whose name starts with its ID (e.g. `RATE-07 joining with a pending rating fails`).
 
-**Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · Sim = Vitest simulation (`pnpm test:sim`, run by `sim.yml` only when the rating logic changes) · E2E = Playwright · Manual = a person on a real device.
+**Type:** DB = pgTAP (`supabase test db`) · Unit = Vitest · Sim = Vitest simulation (`pnpm test:sim`, run by `sim.yml` only when the rating logic changes) · E2E = Playwright · Stress = `tests/stress/` (`stress.yml`) · Manual = a person on a real device.
 **Priority:** P0 = blocks launch · P1 = must pass before real players use it · P2 = polish.
 
 **Shared fixtures** (from `supabase/fixtures.sql`): 12 players (Aman, Priya, Isha, Sachin, Neha, Karan, Rohan, Meera, Vikram, Arjun, Dev, Kabir), PIN `0000`, `test_mode = 'true'`, `min_players = 6` (10 before Phase 6b).
@@ -323,6 +323,25 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-17 | Over end and innings break | Fake score with no bowler; then innings 1 ended | "Who bowls next?" with last over's bowler disabled; the innings break shows the target and the second innings setup | Unit | P1 |
 | SCORE-18 | Live view | Score screen as a non-scorer | Read-only totals, target, this over, scorecard; Take over scoring for participants only | Unit | P1 |
 | SCORE-19 | Score a match end to end | Two phones: one starts scoring a 1-over game and scores both innings; the other watches | The watcher sees the score update and the result; the Match screen shows the final score after Match over | E2E | P0 |
+
+## STRESS — Stress test (Phase 6e)
+
+Run by `stress.yml` against the CI stack, except STRESS-12 (live, read-only, by hand). "At once" = all calls released together from separate database sessions.
+
+| ID | Case | Setup / steps | Expected | Type | P |
+|----|------|---------------|----------|------|---|
+| STRESS-01 | Everyone joins at once | 20 players tap I'm in on the same proposed match at the same instant, 3 of them twice | 20 participants, no duplicates, no errors | Stress | P0 |
+| STRESS-02 | Make teams together | 5 participants tap Make teams at once | One consistent split: everyone on A or B, captains on opposite sides, sides within one, `teams_set` | Stress | P0 |
+| STRESS-03 | Start and end together | 4 tap Start at once; later 4 tap End match at once, and one taps Undo start at the same moment | One start wins, the rest get INVALID_TRANSITION; captain counts rise once; final status is consistent | Stress | P0 |
+| STRESS-04 | Moves crossing | 3 people move players at once, 30 moves in all | Every participant on exactly one side; captains never moved; balance still computes | Stress | P1 |
+| STRESS-05 | Double-tapped ball | The scorer sends 2 balls at the same instant, 20 times; plus a take-over racing a ball | Ball numbers unique and gap-free; totals equal the sum of balls; strike and over state match a replay; one scorer at a time | Stress | P0 |
+| STRESS-06 | Everyone rates at once | 16 players submit all their ratings for the same match at once | Every rating stored once; queues complete; nothing pending that shouldn't be | Stress | P0 |
+| STRESS-07 | Join while teams are made | Joins, leaves and Make teams interleaved at once | No player lost or on two sides; the roster matches the participants | Stress | P1 |
+| STRESS-08 | 25 phones on a match day | 25 signed-in sessions for 2 minutes: Home, Match, Rankings, Profile, join/leave, through the API | No unexpected errors; p95 per RPC under 300 ms | Stress | P0 |
+| STRESS-09 | Live score watched by 24 | A scorer records a ball every second while 24 phones poll `get_score` every 3 s | Every watcher sees a consistent score; `get_score` p95 under 300 ms | Stress | P0 |
+| STRESS-10 | A season of history | 30 players, 60 closed matches with ratings | `tick()` and `recompute_ratings()` under 5 s; leaderboard and profile p95 under 300 ms | Stress | P0 |
+| STRESS-11 | A full 20-over match | Both innings scored ball by ball with extras and wickets | Totals, wickets and result match an independent tally; `get_score` with 240+ balls under 300 ms | Stress | P0 |
+| STRESS-12 | Live read-only check | `pnpm stress:live`: 25 virtual phones load the app and the public config for 2 minutes; Lighthouse on throttled 4G | No errors; first load under 2.5 s | Stress | P0 |
 
 ## E2E — Full journeys
 
