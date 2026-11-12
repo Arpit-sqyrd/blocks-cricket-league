@@ -92,6 +92,59 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
   expect(saved.rows.every((r) => r.tiers < others)).toBe(true)
 })
 
+// E2E-02: the whole Season 0 journey. Kabir rated through the screens above; everyone else rates
+// every teammate's three skills here (Dev gets tiers from only 3 people, so he stays
+// provisional). Before the reveal Rankings shows a countdown; once the reveal time passes and the
+// nightly tick() runs, the list appears. Provisional is never shown in the app (no jargon), so it
+// is checked in the published snapshot.
+test('E2E-02 Season 0: everyone rates, the reveal passes, tick() publishes the rankings', async ({
+  page,
+}) => {
+  await sql(`
+    insert into public.season0_ratings (rater_id, ratee_id, skill, tier)
+    select r.id, e.id, sk.skill,
+           case when e.display_name = 'Dev'
+                 and r.display_name not in ('Aman', 'Priya', 'Isha') then null
+                else 1 + abs(hashtext(r.display_name || e.display_name || sk.skill::text)) % 4
+           end::smallint
+      from public.players r
+      join public.players e on e.id <> r.id and e.active
+      cross join unnest(enum_range(null::public.skill)) sk(skill)
+     where r.active and r.display_name <> 'Kabir'
+    on conflict do nothing`)
+  await sql(`delete from public.app_config where key = 'season0_computed_at'`)
+
+  await signIn(page, 'Kabir')
+  await expectHome(page, 'Kabir')
+  await page.goto('/rankings')
+  await expect(page.getByText(/^Rankings come out/)).toBeVisible()
+
+  await sql(
+    `update public.app_config set value = (now() - interval '1 minute')::text
+      where key = 'season0_reveal_at'`,
+  )
+  await sql('select public.tick()')
+
+  await page.reload()
+  const list = page.getByRole('list', { name: 'Overall rankings' })
+  await expect(list).toHaveAttribute('aria-busy', 'false')
+  await expect(page.getByText(/^Rankings come out/)).toHaveCount(0)
+  // All 12 fixture players are ranked (other specs may have added more).
+  await expect(list.getByRole('link').first()).toBeVisible()
+  expect(await list.getByRole('link').count()).toBeGreaterThanOrEqual(12)
+
+  const { rows: provisional } = await sql(`
+    select p.display_name as name, s.provisional
+      from public.leaderboard_snapshots s join public.players p on p.id = s.player_id
+     where s.snapshot_at = (select max(snapshot_at) from public.leaderboard_snapshots)
+       and p.display_name in ('Dev', 'Aman')
+     order by p.display_name`)
+  expect(provisional).toEqual([
+    { name: 'Aman', provisional: false },
+    { name: 'Dev', provisional: true },
+  ])
+})
+
 // ---------------------------------------------------------------- Rankings and Profile (Task 12)
 
 /** The Task 9 fixture, committed to the CI database, then the reveal. */
@@ -247,6 +300,45 @@ test.describe('after the reveal', () => {
       await expect(page.getByText('Player 1 of 3')).toBeVisible()
       await page.getByRole('button', { name: 'Join now, rate later' }).click()
       await expect(page.getByText('Meera (you)')).toBeVisible()
+    } finally {
+      await sql('delete from public.matches where id = any($1)', [made])
+      await sql('select public.recompute_ratings()')
+    }
+  })
+
+  // A match that ended more than 48h ago can still be rated: the banner says so. One that ended
+  // an hour ago shows no banner.
+  test('RATE-18 rating after 48h shows the late banner', async ({ page }) => {
+    const made: string[] = []
+    try {
+      const { rows } = await sql(`
+        insert into public.matches (proposed_by, starts_at, venue, status, started_at, over_at, closed_at)
+        select id, now() - interval '50 hours', 'E2E late arena', 'closed', now() - interval '50 hours',
+               now() - interval '49 hours', now() - interval '1 hour'
+          from public.players where display_name = 'Meera'
+        returning id`)
+      made.push(rows[0].id)
+      await sql(
+        `insert into public.match_participants (match_id, player_id, team)
+         select $1, id, 'A' from public.players where display_name in ('Meera', 'Vikram', 'Rohan', 'Kabir')`,
+        [rows[0].id],
+      )
+      const late = 'Late ratings still count and unlock the latest rankings.'
+
+      await signIn(page, 'Meera')
+      await expectHome(page, 'Meera')
+      await page.goto('/rate')
+      await expect(page.getByText('Player 1 of 3')).toBeVisible()
+      await expect(page.getByText(late)).toBeVisible()
+
+      await sql(
+        `update public.matches set status = 'over', over_at = now() - interval '1 hour',
+                closed_at = null where id = $1`,
+        [rows[0].id],
+      )
+      await page.reload()
+      await expect(page.getByText('Player 1 of 3')).toBeVisible()
+      await expect(page.getByText(late)).toHaveCount(0)
     } finally {
       await sql('delete from public.matches where id = any($1)', [made])
       await sql('select public.recompute_ratings()')
