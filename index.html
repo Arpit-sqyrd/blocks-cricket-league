@@ -11,10 +11,23 @@
     <meta name="apple-mobile-web-app-title" content="OCL" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts load without holding up the first paint (STRESS-12: 0.8 s on slow 4G); text shows in
+         the fallback font for a moment, then swaps. -->
     <link
+      rel="preload"
+      as="style"
       href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
-      rel="stylesheet"
+      onload="
+        this.onload = null
+        this.rel = 'stylesheet'
+      "
     />
+    <noscript>
+      <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=DM+Sans:wght@400;500;600&display=swap"
+      />
+    </noscript>
     <title>Office Cricket League</title>
   </head>
   <body>

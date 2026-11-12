@@ -1,19 +1,16 @@
 import { Navigate, type RouteObject } from 'react-router'
 import { AppLayout, type RouteHandle } from './AppLayout.tsx'
-import Admin from './routes/Admin.tsx'
 import Home from './routes/Home.tsx'
-import Leaderboard from './routes/Leaderboard.tsx'
-import Match from './routes/Match.tsx'
-import Me from './routes/Me.tsx'
 import { TeamsLink, ToMatch } from './routes/OldMatchLinks.tsx'
-import Profile from './routes/Profile.tsx'
-import Propose from './routes/Propose.tsx'
-import Rate from './routes/Rate.tsx'
-import Score from './routes/Score.tsx'
-import Season0 from './routes/Season0.tsx'
 import SignIn from './routes/SignIn.tsx'
 
 const focused: RouteHandle = { hideNav: true }
+
+// Sign in and Home ship in the first download; every other screen loads when first opened, so a
+// phone on slow 4G paints the first screen sooner (STRESS-12).
+const screen = (load: () => Promise<{ default: React.ComponentType }>) => async () => ({
+  Component: (await load()).default,
+})
 
 export const routes: RouteObject[] = [
   {
@@ -21,18 +18,22 @@ export const routes: RouteObject[] = [
     children: [
       { index: true, element: <Home /> },
       { path: 'sign-in', element: <SignIn />, handle: focused },
-      { path: 'season0', element: <Season0 />, handle: focused },
-      { path: 'matches/new', element: <Propose /> },
-      { path: 'matches/:matchId', element: <Match /> },
-      { path: 'matches/:matchId/score', element: <Score />, handle: focused },
+      { path: 'season0', lazy: screen(() => import('./routes/Season0.tsx')), handle: focused },
+      { path: 'matches/new', lazy: screen(() => import('./routes/Propose.tsx')) },
+      { path: 'matches/:matchId', lazy: screen(() => import('./routes/Match.tsx')) },
+      {
+        path: 'matches/:matchId/score',
+        lazy: screen(() => import('./routes/Score.tsx')),
+        handle: focused,
+      },
       { path: 'matches/:matchId/captains', element: <ToMatch /> },
       { path: 'matches/:matchId/teams', element: <ToMatch /> },
       { path: 'teams', element: <TeamsLink /> },
-      { path: 'rate', element: <Rate />, handle: focused },
-      { path: 'rankings', element: <Leaderboard /> },
-      { path: 'me', element: <Me /> },
-      { path: 'players/:playerId', element: <Profile /> },
-      { path: 'admin', element: <Admin /> },
+      { path: 'rate', lazy: screen(() => import('./routes/Rate.tsx')), handle: focused },
+      { path: 'rankings', lazy: screen(() => import('./routes/Leaderboard.tsx')) },
+      { path: 'me', lazy: screen(() => import('./routes/Me.tsx')) },
+      { path: 'players/:playerId', lazy: screen(() => import('./routes/Profile.tsx')) },
+      { path: 'admin', lazy: screen(() => import('./routes/Admin.tsx')) },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },

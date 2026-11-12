@@ -26,6 +26,7 @@ vi.mock('../lib/api.ts', () => ({
     takeOverScoring: vi.fn(),
     listPlayers: vi.fn(),
     ensureSession: vi.fn(),
+    hasSession: vi.fn(async () => true),
   },
 }))
 

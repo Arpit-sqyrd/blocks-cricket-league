@@ -276,37 +276,64 @@ const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
 /** Statuses shown as upcoming on Home: being organised, being played, or just over. */
 const UPCOMING: MatchStatus[] = ['proposed', 'teams_set', 'live', 'over']
 
+// One anonymous sign-up at a time: screens asking together share it (STRESS-12 found every first
+// visit creating two anonymous users, which spends the free tier's hourly limit twice as fast).
+let starting: Promise<void> | null = null
+
 export const api = {
-  /** Start an anonymous session if this browser has none. */
-  async ensureSession() {
+  /** Whether this browser already has a session (read from storage, no network). */
+  async hasSession() {
     const { data } = await supabase().auth.getSession()
-    if (data.session) return
-    const { error } = await supabase().auth.signInAnonymously()
-    if (error) throw error
+    return !!data.session
+  },
+  /**
+   * Start an anonymous session if this browser has none. Called only when someone signs in,
+   * signs up or asks for a PIN reset, so opening the app costs no sign-up.
+   */
+  ensureSession() {
+    starting ??= (async () => {
+      const { data } = await supabase().auth.getSession()
+      if (data.session) return
+      const { error } = await supabase().auth.signInAnonymously()
+      if (error) throw toError(error)
+    })().finally(() => {
+      starting = null
+    })
+    return starting
   },
   myPlayerId: () => rpc<string | null>('my_player_id'),
   listPlayers: () => rpc<Player[]>('list_players'),
   /** Log in by name: an unknown name and a wrong PIN both come back as BAD_PIN. */
-  signIn: (name: string, pin: string) =>
-    rpc<ClaimResult>('sign_in', { p_display_name: name, p_pin: pin }),
+  signIn: async (name: string, pin: string) => {
+    await api.ensureSession()
+    return rpc<ClaimResult>('sign_in', { p_display_name: name, p_pin: pin })
+  },
   claimPlayer: (playerId: string, pin: string) =>
     rpc<ClaimResult>('claim_player', { p_player_id: playerId, p_pin: pin }),
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
   getMyAccess: () => rpc<Access>('get_my_access'),
   acknowledgeAccess: () => rpc<void>('acknowledge_access'),
-  requestJoin: (name: string, pin: string) =>
-    rpc<void>('request_join', { p_display_name: name, p_pin: pin }),
+  requestJoin: async (name: string, pin: string) => {
+    await api.ensureSession()
+    return rpc<void>('request_join', { p_display_name: name, p_pin: pin })
+  },
   cancelJoinRequest: () => rpc<void>('cancel_join_request'),
   /** code is null when a reset for that name is already approved. */
-  requestPinResetByName: (name: string) =>
-    rpc<{ code: string | null; player_id: string; display_name: string }>(
+  requestPinResetByName: async (name: string) => {
+    await api.ensureSession()
+    return rpc<{ code: string | null; player_id: string; display_name: string }>(
       'request_pin_reset_by_name',
       { p_display_name: name },
-    ),
-  requestPinReset: (playerId: string) =>
-    rpc<{ code: string }>('request_pin_reset', { p_player_id: playerId }),
-  setNewPin: (playerId: string, pin: string, code: string | null = null) =>
-    rpc<NewPinResult>('set_new_pin', { p_player_id: playerId, p_pin: pin, p_code: code }),
+    )
+  },
+  requestPinReset: async (playerId: string) => {
+    await api.ensureSession()
+    return rpc<{ code: string }>('request_pin_reset', { p_player_id: playerId })
+  },
+  setNewPin: async (playerId: string, pin: string, code: string | null = null) => {
+    await api.ensureSession()
+    return rpc<NewPinResult>('set_new_pin', { p_player_id: playerId, p_pin: pin, p_code: code })
+  },
   adminListRequests: () => rpc<AdminRequests>('admin_list_requests'),
   adminDecideJoin: (requestId: string, approve: boolean) =>
     rpc<void>('admin_decide_join', { p_request_id: requestId, p_approve: approve }),

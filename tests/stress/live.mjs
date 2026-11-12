@@ -120,7 +120,8 @@ async function main() {
       execFileSync(
         process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
         ['dlx', 'lighthouse', `${APP_URL}/`, '--only-categories=performance', '--form-factor=mobile',
-         '--output=json', `--output-path=${out}`, '--chrome-flags=--headless=new', '--quiet'], // prettier-ignore
+         // Relative path: on Windows the call goes through a shell, and the repo path has spaces.
+         '--output=json', '--output-path=stress-report/lighthouse.json', '--chrome-flags=--headless=new', '--quiet'], // prettier-ignore
         { stdio: 'inherit', shell: process.platform === 'win32' },
       )
       const audits = JSON.parse(fs.readFileSync(out, 'utf8')).audits

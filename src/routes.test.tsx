@@ -12,13 +12,19 @@ const SACHIN: Me = {
   config: { season0_reveal_at: null, min_players: 10 },
 }
 
-// The session is seeded into the cache, so rendering never touches Supabase.
-function render(path: string, me: Me | null = SACHIN) {
+// The session is seeded into the cache, so rendering never touches Supabase. Most screens load on
+// first use (routes.tsx), so the router is given time to load the screen before rendering.
+async function render(path: string, me: Me | null = SACHIN) {
   const queryClient = new QueryClient()
   queryClient.setQueryData(meQuery.queryKey, me)
+  const router = createMemoryRouter(routes, { initialEntries: [path] })
+  await new Promise<void>((resolve) => {
+    if (router.state.initialized) return resolve()
+    router.subscribe((state) => state.initialized && resolve())
+  })
   return renderToString(
     <QueryClientProvider client={queryClient}>
-      <RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />
+      <RouterProvider router={router} />
     </QueryClientProvider>,
   )
 }
@@ -31,8 +37,8 @@ describe('app shell', () => {
     ['/matches/new', 'Propose a match'],
     ['/rankings', 'Rankings'],
     ['/me', 'Sachin'],
-  ])('shows the bottom nav on %s', (path, title) => {
-    const html = render(path)
+  ])('shows the bottom nav on %s', async (path, title) => {
+    const html = await render(path)
     expect(html).toContain(title)
     expect(html).toContain(NAV)
   })
@@ -40,32 +46,32 @@ describe('app shell', () => {
   it.each([
     ['/season0', 'Season 0'],
     ['/rate', 'Rate a player'],
-  ])('hides the bottom nav on %s', (path, title) => {
-    const html = render(path)
+  ])('hides the bottom nav on %s', async (path, title) => {
+    const html = await render(path)
     expect(html).toContain(title)
     expect(html).not.toContain(NAV)
   })
 
-  it('AUTH-01 shows Sign in without the nav when no player is claimed', () => {
-    const html = render('/sign-in', null)
+  it('AUTH-01 shows Sign in without the nav when no player is claimed', async () => {
+    const html = await render('/sign-in', null)
     expect(html).toContain('Sign in')
     expect(html).not.toContain(NAV)
   })
 
-  it('AUTH-06 an unclaimed session sees no app screen', () => {
-    const html = render('/rankings', null)
+  it('AUTH-06 an unclaimed session sees no app screen', async () => {
+    const html = await render('/rankings', null)
     expect(html).not.toContain('Rankings')
     expect(html).not.toContain(NAV)
   })
 
-  it('UX-07 the bottom bar is Home, Rankings, Me', () => {
-    const nav = render('/').split(NAV)[1]
+  it('UX-07 the bottom bar is Home, Rankings, Me', async () => {
+    const nav = (await render('/')).split(NAV)[1]
     const links = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
     expect(links).toEqual(['/', '/rankings', '/me'])
   })
 
-  it('marks only the current tab active', () => {
-    const html = render('/rankings')
+  it('marks only the current tab active', async () => {
+    const html = await render('/rankings')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     expect(html.match(/<a[^>]*aria-current="page"[^>]*>/)?.[0]).toContain('href="/rankings"')
   })

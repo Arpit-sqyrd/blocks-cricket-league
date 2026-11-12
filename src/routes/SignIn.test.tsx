@@ -15,6 +15,7 @@ vi.mock('../lib/api.ts', async (importOriginal) => {
     RpcError: real.RpcError,
     api: {
       ensureSession: vi.fn(),
+      hasSession: vi.fn(),
       listPlayers: vi.fn(),
       signIn: vi.fn(),
       myPlayerId: vi.fn(),
@@ -57,6 +58,7 @@ async function typePin(user: ReturnType<typeof userEvent.setup>, pin: string) {
 
 beforeEach(() => {
   vi.mocked(api.ensureSession).mockResolvedValue(undefined)
+  vi.mocked(api.hasSession).mockResolvedValue(true)
   vi.mocked(api.myPlayerId).mockResolvedValue(null)
   vi.mocked(api.getMyAccess).mockResolvedValue(NOBODY)
 })

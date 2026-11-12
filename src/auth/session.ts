@@ -1,5 +1,5 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type ClaimResult, type PublicConfig } from '../lib/api.ts'
+import { api, type Access, type ClaimResult, type PublicConfig } from '../lib/api.ts'
 
 export type Me = { id: string; name: string; isAdmin: boolean; config: PublicConfig }
 
@@ -8,12 +8,14 @@ export type Me = { id: string; name: string; isAdmin: boolean; config: PublicCon
  * or nobody yet, plus any PIN reset it asked for (docs/PLAN.md → get_my_access). Refetched when
  * the app regains focus so a waiting screen notices the admin's answer.
  */
+/** A browser that has never signed in, signed up or asked for a reset: nobody yet. */
+const NOBODY: Access = { state: 'none', display_name: null, is_admin: false, reset: null }
+
 export const accessQuery = queryOptions({
   queryKey: ['access'],
-  queryFn: async () => {
-    await api.ensureSession()
-    return api.getMyAccess()
-  },
+  // No session yet means nobody: the Sign in screen shows at once, and the anonymous session is
+  // only made when someone actually signs in or up (api.ensureSession).
+  queryFn: async (): Promise<Access> => ((await api.hasSession()) ? api.getMyAccess() : NOBODY),
   refetchOnWindowFocus: true,
 })
 
@@ -21,7 +23,7 @@ export const accessQuery = queryOptions({
 export const meQuery = queryOptions({
   queryKey: ['me'],
   queryFn: async (): Promise<Me | null> => {
-    await api.ensureSession()
+    if (!(await api.hasSession())) return null
     const access = await api.getMyAccess()
     if (access.state !== 'player') return null
     const [id, config] = await Promise.all([api.myPlayerId(), api.getPublicConfig()])
@@ -40,10 +42,8 @@ export const adminRequestsQuery = queryOptions({
 
 export const playersQuery = queryOptions({
   queryKey: ['players'],
-  queryFn: async () => {
-    await api.ensureSession()
-    return api.listPlayers()
-  },
+  // Signed-in players only (list_players refuses anyone else), so a session already exists.
+  queryFn: () => api.listPlayers(),
 })
 
 export function useMe() {

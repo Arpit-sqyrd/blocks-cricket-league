@@ -393,6 +393,7 @@ const row = (matchId: string) => {
 }
 
 export const api = {
+  hasSession: () => wait(access.state !== 'none', 0),
   ensureSession: () => wait(undefined, 0),
   myPlayerId: () => wait(access.state === 'player' ? ME : null),
   listPlayers: () => wait(clone(players)),
