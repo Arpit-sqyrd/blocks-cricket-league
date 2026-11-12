@@ -179,9 +179,9 @@ describe('simultaneous taps', () => {
       matchId,
       'A',
       20,
-      names[0],
-      names[2],
-      bowlers[0],
+      ids[names[0]],
+      ids[names[2]],
+      ids[bowlers[0]],
     ])
     expect(started.error).toBeNull()
 
