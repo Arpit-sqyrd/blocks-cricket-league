@@ -100,7 +100,11 @@ test('S0-08 one card per teammate, three taps and Next each, and reload keeps th
 test('E2E-02 Season 0: everyone rates, the reveal passes, tick() publishes the rankings', async ({
   page,
 }) => {
-  await sql(`
+  // Everything this test publishes is taken back at the end, so the movement checks below
+  // (LB-03) still compare the fixture's own snapshots.
+  const { rows: started } = await sql('select now() as at')
+  try {
+    await sql(`
     insert into public.season0_ratings (rater_id, ratee_id, skill, tier)
     select r.id, e.id, sk.skill,
            case when e.display_name = 'Dev'
@@ -112,37 +116,45 @@ test('E2E-02 Season 0: everyone rates, the reveal passes, tick() publishes the r
       cross join unnest(enum_range(null::public.skill)) sk(skill)
      where r.active and r.display_name <> 'Kabir'
     on conflict do nothing`)
-  await sql(`delete from public.app_config where key = 'season0_computed_at'`)
+    await sql(`delete from public.app_config where key = 'season0_computed_at'`)
 
-  await signIn(page, 'Kabir')
-  await expectHome(page, 'Kabir')
-  await page.goto('/rankings')
-  await expect(page.getByText(/^Rankings come out/)).toBeVisible()
+    await signIn(page, 'Kabir')
+    await expectHome(page, 'Kabir')
+    await page.goto('/rankings')
+    await expect(page.getByText(/^Rankings come out/)).toBeVisible()
 
-  await sql(
-    `update public.app_config set value = (now() - interval '1 minute')::text
+    await sql(
+      `update public.app_config set value = (now() - interval '1 minute')::text
       where key = 'season0_reveal_at'`,
-  )
-  await sql('select public.tick()')
+    )
+    await sql('select public.tick()')
 
-  await page.reload()
-  const list = page.getByRole('list', { name: 'Overall rankings' })
-  await expect(list).toHaveAttribute('aria-busy', 'false')
-  await expect(page.getByText(/^Rankings come out/)).toHaveCount(0)
-  // All 12 fixture players are ranked (other specs may have added more).
-  await expect(list.getByRole('link').first()).toBeVisible()
-  expect(await list.getByRole('link').count()).toBeGreaterThanOrEqual(12)
+    await page.reload()
+    const list = page.getByRole('list', { name: 'Overall rankings' })
+    await expect(list).toHaveAttribute('aria-busy', 'false')
+    await expect(page.getByText(/^Rankings come out/)).toHaveCount(0)
+    // All 12 fixture players are ranked (other specs may have added more).
+    await expect(list.getByRole('link').first()).toBeVisible()
+    expect(await list.getByRole('link').count()).toBeGreaterThanOrEqual(12)
 
-  const { rows: provisional } = await sql(`
+    const { rows: provisional } = await sql(`
     select p.display_name as name, s.provisional
       from public.leaderboard_snapshots s join public.players p on p.id = s.player_id
      where s.snapshot_at = (select max(snapshot_at) from public.leaderboard_snapshots)
        and p.display_name in ('Dev', 'Aman')
      order by p.display_name`)
-  expect(provisional).toEqual([
-    { name: 'Aman', provisional: false },
-    { name: 'Dev', provisional: true },
-  ])
+    expect(provisional).toEqual([
+      { name: 'Aman', provisional: false },
+      { name: 'Dev', provisional: true },
+    ])
+  } finally {
+    await sql('delete from public.leaderboard_snapshots where snapshot_at >= $1', [started[0].at])
+    await sql(`delete from public.app_config where key = 'season0_computed_at'`)
+    await sql(
+      `update public.app_config set value = (now() + interval '7 days')::text
+        where key = 'season0_reveal_at'`,
+    )
+  }
 })
 
 // ---------------------------------------------------------------- Rankings and Profile (Task 12)
