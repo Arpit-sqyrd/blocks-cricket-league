@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(72);
+select plan(76);
 
 insert into auth.users (id, aud, role)
 select md5(display_name)::uuid, 'authenticated', 'authenticated' from public.players
@@ -264,6 +264,24 @@ select is((select count(*) from public.innings where match_id = pg_temp.m(3)), 0
 select pg_temp.act_as('Vikram');
 select ok(public.get_score(pg_temp.m(1))::text !~* '(rating|vote|rater|tier|overall|season0)',
   'SCORE-14 the score carries no rating, vote or rater data');
+
+-- ---------------------------------------------------------------- SCORE-20 match history shows the score
+-- M1: Team A 17/3, Team B 18/1 (B won). M2: Team A 6/0, Team B 5/0 (A won by 1).
+update public.matches set status = 'closed' where id in (pg_temp.m(1), pg_temp.m(2), pg_temp.m(3));
+create function pg_temp.hist(p_name text, p_match uuid) returns jsonb language sql as $$
+  select h.entry -> 'score' from private.profile_history(pg_temp.pid(p_name)) h
+   where (h.entry ->> 'match_id')::uuid = p_match
+$$;
+select is(pg_temp.hist('Aman', pg_temp.m(1)),
+  jsonb_build_object('runs', 17, 'wickets', 3, 'balls', 10, 'opp_runs', 18, 'opp_wickets', 1,
+                     'opp_balls', 4, 'result', 'lost'),
+  'SCORE-20 Aman''s history: Team A 17/3 lost to 18/1');
+select is(pg_temp.hist('Neha', pg_temp.m(1)) ->> 'result', 'won',
+  'SCORE-20 Neha''s history: the same match from Team B is a win');
+select is(pg_temp.hist('Priya', pg_temp.m(2)) ->> 'result', 'won',
+  'SCORE-20 a defended total is a win for the side batting first');
+select is(pg_temp.hist('Sachin', pg_temp.m(3)), null,
+  'SCORE-20 a match nobody scored has no score in history');
 
 select * from finish();
 rollback;

@@ -326,6 +326,7 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-16 | Scoring pad | Score screen as scorer with a fake api | The runs buttons call record_ball; Wide and No ball open their sheet; Wicket lists only allowed kinds (run out only on a free hit); Undo calls undo_ball | Unit | P0 |
 | SCORE-17 | Over end and innings break | Fake score with no bowler; then innings 1 ended | "Who bowls next?" with last over's bowler disabled; the innings break shows the target and the second innings setup | Unit | P1 |
 | SCORE-18 | Live view | Score screen as a non-scorer | Read-only totals, target, this over, scorecard; Take over scoring for participants only | Unit | P1 |
+| SCORE-20 | Match history shows the score | A scored match is closed | Each player's history row shows Won / Lost / Tied and "runs/wickets v runs/wickets" from their team's side; an unscored match shows "No score kept"; no per-match ratings in the list | DB + Unit | P1 |
 | SCORE-19 | Score a match end to end | Two phones: one starts scoring a 1-over game and scores both innings; the other watches | The watcher sees the score update and the result; the Match screen shows the final score after Match over | E2E | P0 |
 
 ## STRESS — Stress test (Phase 6e)

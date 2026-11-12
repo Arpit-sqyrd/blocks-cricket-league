@@ -328,6 +328,19 @@ const profile = (playerId: string): Profile => {
     played_at: iso(-(6 - i) * 7 * 1440),
     team: (i % 2 ? 'A' : 'B') as Team,
     captain: i % 2 ? 'Aman' : 'Priya',
+    score:
+      i === 2
+        ? null
+        : {
+            runs: 58 + i * 4,
+            wickets: 2 + (i % 4),
+            balls: 36,
+            opp_runs: 66 - i,
+            opp_wickets: 4,
+            opp_balls: 36,
+            result: (58 + i * 4 > 66 - i ? 'won' : 58 + i * 4 < 66 - i ? 'lost' : 'tie') as
+              'won' | 'lost' | 'tie',
+          },
     raters: 5 + (i % 3),
     bat: Math.round((o - 0.6 + i * 0.15) * 10) / 10,
     bowl: Math.round((o - 0.3 + (i % 2) * 0.4) * 10) / 10,

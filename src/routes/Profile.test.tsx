@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,6 +25,15 @@ const match = (
   played_at: `2026-10-${String(day).padStart(2, '0')}T02:00:00Z`,
   team: day % 2 ? 'A' : 'B',
   captain: day % 2 ? 'Aman' : 'Priya',
+  score: {
+    runs: 60 + day,
+    wickets: 3,
+    balls: 36,
+    opp_runs: 64,
+    opp_wickets: 5,
+    opp_balls: 36,
+    result: 60 + day > 64 ? 'won' : 60 + day < 64 ? 'lost' : 'tie',
+  },
   raters: 9,
   bat: scores[0],
   bowl: scores[1],
@@ -108,9 +117,23 @@ describe('Profile screen', () => {
     expect(bowling.getAttribute('data-points')).toBe('4') // one hidden score is a gap
   })
 
-  it('ANON-06 hidden match scores show as —', async () => {
+  it('SCORE-20 match history shows the result and the score, not ratings', async () => {
+    vi.mocked(api.getProfile).mockResolvedValue({
+      ...PROFILE,
+      history: [
+        { ...TREND[0], score: { ...TREND[0].score!, runs: 72, wickets: 4, result: 'won' } },
+        { ...TREND[1], score: null },
+      ],
+    })
     renderProfile()
-    expect(await screen.findByLabelText('Batting 7.2, bowling —, fielding 7.4')).toBeTruthy()
+    const history = within(
+      (await screen.findByRole('heading', { name: 'Match history' })).parentElement!,
+    )
+    expect(history.getByText('Won')).toBeTruthy()
+    expect(history.getByText('72/4 v 64/5')).toBeTruthy()
+    expect(history.getByText('No score kept')).toBeTruthy()
+    // The per-match ratings stay in the Form chart only.
+    expect(history.queryByText(/\d\.\d · \d\.\d/)).toBeNull()
   })
 
   it('LB-05 a player with no matches gets an empty history, not an error', async () => {

@@ -399,7 +399,7 @@ recompute_ratings() → void                                    # called by tick
 - **Stale:** when the caller is pending, a banner above the list reads "Rate your last match to see the latest rankings ›" and links to the Rate screen. Home's player card and Profile show the same banner.
 
 #### Profile
-- **Components:** the player card at the top (big overall in the tier colour, rank, BAT / BOWL / FIELD with the change since the last snapshot), trend chart (inline SVG, last 8 rated matches, skill toggle, Strava-like), match history (date, team, the 3 scores; matches with fewer than 4 raters show "—"; no "Rated by N"), and a "How ratings work" link.
+- **Components:** the player card at the top (big overall in the tier colour, rank, BAT / BOWL / FIELD with the change since the last snapshot), trend chart (inline SVG, last 8 rated matches, skill toggle, Strava-like), match history (date, Team <captain>, and the match result and score from the live score, e.g. "Won · 72/4 v 64/5", or "No score kept"; decision 2026-11-12, Jerry: history is about the match, not ratings, so per-match ratings appear only in the trend chart; no "Rated by N"), and a "How ratings work" link.
 
 ## Conventions
 
@@ -504,6 +504,9 @@ Decision 2026-11-12, Jerry: stress-test before colleagues use it. Scope he chose
 39. **Stress test.** `tests/stress/` (Node + `pg` against the CI stack, and supabase-js through the local API for the load run), run by a new `stress.yml` workflow on demand and whenever `supabase/migrations/`, `tests/stress/` or the workflow changes; each run uploads a timings report. Concurrency: many sessions call the same RPCs at the same instant and the data must stay consistent (STRESS-01..07). Load: 25 simulated phones for 2 minutes of a match day with live score polling every 3 s (STRESS-08, STRESS-09). Heavy: a season of history and a full 20-over match (STRESS-10, STRESS-11). Live check: `pnpm stress:live`, read-only, run by hand (STRESS-12). Thresholds: no errors other than the expected refusals; every RPC p95 under 300 ms in CI; `tick()` under 5 s on a season of data; live first load under 2.5 s on throttled 4G. Any failure is fixed in the database or app before launch, or reported to Jerry with a proposal. Acceptance: `stress.yml` green and the live check report in PROGRESS.md.
 
 ### Phase 6f — First-run onboarding
+
+Also in this phase (Jerry, 2026-11-12): Profile match history shows each match's result and score instead of per-match ratings. Migration `…_profile_scores.sql` adds `score` to each `get_profile` history entry (public match facts only; ANON-07 key list updated); SCORE-20.
+
 
 Decision 2026-11-12, Jerry, from his first testers: new people tapped Sign in by default when they needed Sign up, and after signing in they didn't know what to do. He chose two changes (not a Home checklist, not per-screen hints).
 

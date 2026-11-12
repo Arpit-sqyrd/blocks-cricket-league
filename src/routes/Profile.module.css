@@ -203,11 +203,39 @@
   font-weight: 600;
 }
 
+.matchResult {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
 .matchScores {
   font-family: var(--font-heading);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.won,
+.lost,
+.tie {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.won {
+  color: var(--color-gold);
+}
+
+.lost {
+  color: var(--color-text-muted);
+}
+
+.tie {
+  color: var(--color-secondary);
 }
 
 .status {

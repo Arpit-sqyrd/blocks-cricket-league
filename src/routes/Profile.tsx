@@ -6,7 +6,7 @@ import { HowRatingsWork } from '../components/HowRatingsWork.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { TrendChart } from '../components/TrendChart.tsx'
 import { api, type ProfileMatch, type Skill } from '../lib/api.ts'
-import { formatDate, formatDateTime, formatScore } from '../lib/format.ts'
+import { formatDate, formatDateTime } from '../lib/format.ts'
 import styles from './Profile.module.css'
 
 // Profile (docs/PLAN.md → Screens → Profile): the player card, form and match history. /me for yourself,
@@ -19,25 +19,31 @@ const SKILLS: { skill: Skill; label: string; short: string }[] = [
   { skill: 'field', label: 'Fielding', short: 'Field' },
 ]
 
+// Match history is about the match: the result and the score, from this player's team's side
+// (Jerry, 2026-11-12). Per-match ratings live only in the Form chart.
+const RESULT = { won: 'Won', lost: 'Lost', tie: 'Tied' } as const
+const total = (runs: number | null, wickets: number | null) =>
+  runs === null ? '–' : `${runs}/${wickets ?? 0}`
+
 function HistoryRow({ match }: { match: ProfileMatch }) {
-  const detail = [
-    match.raters !== null ? null : 'Too few ratings',
-    match.captain ? `Team ${match.captain}` : match.team ? `Team ${match.team}` : null,
-  ]
-    .filter(Boolean)
-    .join(' · ')
+  const team = match.captain ? `Team ${match.captain}` : match.team ? `Team ${match.team}` : null
+  const s = match.score
   return (
     <li className={styles.match}>
       <span className={styles.matchWhen}>
         <span className={styles.matchDate}>{formatDate(match.played_at)}</span>
-        <span className={styles.muted}>{detail}</span>
+        {team && <span className={styles.muted}>{team}</span>}
       </span>
-      <span
-        className={styles.matchScores}
-        aria-label={`Batting ${formatScore(match.bat)}, bowling ${formatScore(match.bowl)}, fielding ${formatScore(match.field)}`}
-      >
-        {formatScore(match.bat)} · {formatScore(match.bowl)} · {formatScore(match.field)}
-      </span>
+      {s ? (
+        <span className={styles.matchResult}>
+          {s.result && <span className={styles[s.result]}>{RESULT[s.result]}</span>}
+          <span className={styles.matchScores}>
+            {total(s.runs, s.wickets)} v {total(s.opp_runs, s.opp_wickets)}
+          </span>
+        </span>
+      ) : (
+        <span className={styles.muted}>No score kept</span>
+      )}
     </li>
   )
 }

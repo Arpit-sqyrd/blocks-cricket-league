@@ -99,12 +99,24 @@ export type LeaderboardRow = {
 }
 export type Leaderboard = { stale: boolean; rows: LeaderboardRow[] }
 
+/** A finished match's score for one team: theirs, then the other side's (null if it didn't bat). */
+export type MatchScoreLine = {
+  runs: number | null
+  wickets: number | null
+  balls: number | null
+  opp_runs: number | null
+  opp_wickets: number | null
+  opp_balls: number | null
+  result: 'won' | 'lost' | 'tie' | null
+}
 export type ProfileMatch = {
   match_id: string
   played_at: string
   team: 'A' | 'B' | null
   /** The captain of the player's team in that match ("Team Aman"). */
   captain: string | null
+  /** The live score from this player's team's side; null when nobody scored the match. */
+  score: MatchScoreLine | null
   /** Most raters any one skill had; null when the match produced no score. */
   raters: number | null
   /** Null when hidden (fewer than 4 raters) or not rated. */
