@@ -1,0 +1,68 @@
+name: stress
+
+# STRESS-01..11 (docs/TEST_CASES.md → STRESS): simultaneous taps, 25 phones on a match day, a
+# watched live score, a full 20-over match and a season of history, all on a throwaway local
+# Supabase stack. Runs on demand and whenever the database or the stress suite changes; ci.yml
+# still runs everything else on every push. STRESS-12 (the live app) is run by hand:
+# `pnpm stress:live`.
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'supabase/migrations/**'
+      - 'tests/stress/**'
+      - 'vitest.stress.config.mjs'
+      - '.github/workflows/stress.yml'
+
+concurrency:
+  group: stress-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Start Supabase
+        run: pnpm supabase start -x imgproxy,vector,supavisor
+
+      - name: Reset database (migrations + seed)
+        run: pnpm supabase db reset
+
+      # The API URL and anon key for the 25 API phones, and the DB URL for the pg phones.
+      # Local throwaway stack only.
+      - name: Point the suite at the local stack
+        run: |
+          pnpm supabase status -o env \
+            --override-name api.url=VITE_SUPABASE_URL \
+            --override-name auth.anon_key=VITE_SUPABASE_ANON_KEY \
+            | sed "s/^DB_URL=/SUPABASE_DB_URL=/" \
+            | grep -E '^(VITE_SUPABASE_(URL|ANON_KEY)|SUPABASE_DB_URL)=' | tr -d '"' >> "$GITHUB_ENV"
+
+      - name: Stress tests (STRESS-01..11)
+        run: pnpm test:stress
+
+      - name: Timings report
+        if: ${{ !cancelled() }}
+        run: pnpm stress:report
+
+      - name: Upload timings report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: stress-report
+          path: stress-report/
+          if-no-files-found: ignore
+          retention-days: 30
