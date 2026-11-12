@@ -1,13 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { adminRequestsQuery, playersQuery, useMe } from '../auth/session.ts'
 import { Avatar } from '../components/Avatar.tsx'
+import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
 import { api, type Participant } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime } from '../lib/format.ts'
 import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
+import { introSeen } from '../lib/intro.ts'
 import { playersIn, statusLine } from '../lib/match.ts'
 import styles from './Home.module.css'
 
@@ -77,6 +80,8 @@ export default function Home() {
     enabled: !!me && !season0Open,
   })
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
+  // "How it works", once per device after a first sign-in (Task 40).
+  const [showIntro, setShowIntro] = useState(() => !introSeen())
   // I'm in from the hero card, with the same soft rating gate as the Match screen.
   const join = useMutation({
     mutationFn: async (matchId: string) => {
@@ -255,6 +260,7 @@ export default function Home() {
           </Link>
         )}
       </section>
+      {showIntro && <Intro season0RevealAt={revealAt} onDone={() => setShowIntro(false)} />}
     </section>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { SIGNED_IN_STATE, typeName } from './helpers.ts'
+import { SIGN_IN_CHOICE, SIGNED_IN_STATE, typeName } from './helpers.ts'
 
 const APP_ROUTES = [
   '/',
@@ -49,7 +49,7 @@ for (const width of [320, 375, 430]) {
 
     test('UX-03 no horizontal scroll and 44px tap targets on /sign-in', async ({ page }) => {
       await page.goto('/sign-in')
-      await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
+      await expect(page.getByRole('button', { name: SIGN_IN_CHOICE })).toBeVisible()
       await expectFits(page)
 
       await typeName(page, 'Aman')

@@ -58,6 +58,8 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-26 | Sign in by name | Unclaimed session: `sign_in(' t7 new ', '4821')`; then a wrong PIN; then a name nobody has | Signed in (name matched ignoring case and spaces); `BAD_PIN` with no tries count both times, so a name's existence isn't revealed | DB + Unit | P0 |
 | AUTH-27 | Lockout through Sign in | 5 wrong PINs for a real name via `sign_in`, then the right one | `PIN_LOCKED`, the same lockout as `claim_player` | DB | P0 |
 | AUTH-28 | Forgot PIN by name | `request_pin_reset_by_name('kabir')`; then 'Nobody' | A 6-digit code and Kabir's id; `NOT_ON_ROSTER` | DB | P1 |
+| AUTH-29 | Welcome with two choices | Open the app on a new device | A welcome view: what the app is, then I’m new here – Sign up and I’ve played before – Sign in; no form until one is chosen; Back returns to it | Unit + E2E | P0 |
+| AUTH-30 | Wrong sign-in suggests Sign up | Sign in with an unknown name or a wrong PIN | The don’t-match message, plus New here? Sign up, which opens Sign up | Unit + E2E | P1 |
 
 ## TM — Test mode and reset
 
@@ -297,6 +299,8 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | UX-08 | No jargon | Search `src/` and open Rankings, Profile, Rate | No "Provisional", "Rated by", "Calibrated" or "Recent matches count more"; the How ratings work sheet carries the plain explanation | Unit | P2 |
 | UX-09 | What's next priority | Home with a pending rating, a `teams_set` match, an upcoming match and Season 0 open, removing one at a time | Hero card shows, in order: rate, "Teams are out ›", the next match with I'm in, Season 0, "Propose a match" | Unit | P1 |
 | UX-10 | Reduced motion | `prefers-reduced-motion: reduce` | Stage slides and pops don't animate | Manual | P2 |
+| UX-11 | How it works, once | First sign-in on a fresh device | A full-screen intro over Home: steps with dots, Back/Next, Skip and Escape; the last button opens Season 0 when teammates are left to rate, else Let’s go; it never shows again on that device; axe-clean on every step | Unit + E2E | P0 |
+| UX-12 | Intro after the reveal | Season 0 closed | No "Rate everyone once" step: Play, then Rate after you play, ending on Let’s go | Unit | P1 |
 
 ## SCORE — Live score (Phase 6d)
 

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { SIGNED_IN_STATE, sql } from './helpers.ts'
+import { enterPin, SIGN_IN_CHOICE, SIGN_UP_CHOICE, SIGNED_IN_STATE, sql } from './helpers.ts'
 
 // Task 22: accessibility. UX-01 runs axe-core on every route and fails on anything moderate or
 // worse; UX-02 completes Rate and moves a player between teams with the keyboard alone.
@@ -54,9 +54,35 @@ test.describe('UX-01 axe on every route', () => {
 
   test('UX-01 /sign-in Sign up', async ({ page }) => {
     await page.goto('/sign-in')
-    await page.getByRole('button', { name: 'Sign up' }).click()
+    await page.getByRole('button', { name: SIGN_UP_CHOICE }).click()
     await expect(page.getByRole('textbox', { name: 'Your name' })).toBeVisible()
     expect(await axe(page)).toEqual([])
+  })
+
+  // UX-11: a first sign-in on a fresh device shows "How it works" once, over Home. Walk it with
+  // axe on each step; it doesn't come back after a reload.
+  test('UX-11 UX-01 How it works after a first sign-in', async ({ page }) => {
+    await page.goto('/sign-in')
+    await page.getByRole('button', { name: SIGN_IN_CHOICE }).click()
+    await page.getByRole('textbox', { name: 'Your name' }).fill('Isha')
+    await page.getByRole('button', { name: 'Next' }).click()
+    await enterPin(page, '0000')
+
+    const intro = page.getByRole('dialog')
+    await expect(intro).toBeVisible()
+    await expect(intro.getByText('How it works')).toBeVisible()
+    expect(await axe(page)).toEqual([])
+    const steps = await intro.getByRole('listitem').count()
+    for (let i = 1; i < steps; i++) {
+      await intro.getByRole('button', { name: 'Next' }).click()
+      expect(await axe(page)).toEqual([])
+    }
+    await intro.getByRole('button', { name: /^(Let’s go|Rate your teammates)$/ }).click()
+    await expect(intro).toHaveCount(0)
+
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Hi, Isha' })).toBeVisible()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test.describe('signed in', () => {

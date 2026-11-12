@@ -9,8 +9,25 @@ export const FIXTURE_PLAYERS = [
   'Rohan', 'Meera', 'Vikram', 'Arjun', 'Dev', 'Kabir',
 ] // prettier-ignore
 
-/** Sign in: type the name and go on to the PIN pad (Task 34: no list of names). */
+/** The welcome view's two choices (Task 40). */
+export const SIGN_IN_CHOICE = 'I’ve played before – Sign in'
+export const SIGN_UP_CHOICE = 'I’m new here – Sign up'
+
+/**
+ * "How it works" shows once per device after a first sign-in (UX-11). Every other test marks it
+ * seen before signing in, so it never covers Home. Call it on a page already on the app.
+ */
+export async function skipIntro(page: Page) {
+  await page.evaluate(() => localStorage.setItem('ocl-intro-seen', '1'))
+}
+
+/**
+ * Sign in from the welcome view: pick Sign in, type the name and go on to the PIN pad (Task 34:
+ * no list of names).
+ */
 export async function typeName(page: Page, name: string) {
+  await skipIntro(page)
+  await page.getByRole('button', { name: SIGN_IN_CHOICE }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.getByText('Enter your PIN')).toBeVisible()

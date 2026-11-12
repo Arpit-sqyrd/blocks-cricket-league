@@ -1,5 +1,13 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { enterPin, expectHome, signIn, sql, typeName } from './helpers.ts'
+import {
+  enterPin,
+  expectHome,
+  SIGN_UP_CHOICE,
+  signIn,
+  skipIntro,
+  sql,
+  typeName,
+} from './helpers.ts'
 
 // Task 28: I'm new → admin approval, the Admin screen, and Forgot PIN. Aman is the CI admin;
 // each run uses fresh names so retries never collide with an earlier request.
@@ -24,7 +32,8 @@ async function adminPage(browser: Browser): Promise<Page> {
 test('AUTH-23 I’m new end to end: request, approval, Home', async ({ page, browser }) => {
   const name = `Rahul ${tag()}`
   await page.goto('/sign-in')
-  await page.getByRole('button', { name: 'Sign up' }).click()
+  await skipIntro(page)
+  await page.getByRole('button', { name: SIGN_UP_CHOICE }).click()
   await page.getByRole('textbox', { name: 'Your name' }).fill(name)
   await page.getByRole('button', { name: 'Choose a PIN' }).click()
   await enterPin(page, '4821')

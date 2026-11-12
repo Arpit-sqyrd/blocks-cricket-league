@@ -46,8 +46,17 @@ function renderSignIn() {
   return userEvent.setup()
 }
 
-/** Sign in: type a name, then Next. */
+const SIGN_IN = 'I’ve played before – Sign in'
+const SIGN_UP = 'I’m new here – Sign up'
+
+/** From the welcome view to one of the two forms. */
+async function choose(user: ReturnType<typeof userEvent.setup>, choice: string) {
+  await user.click(await screen.findByRole('button', { name: choice }))
+}
+
+/** Sign in: pick Sign in, type a name, then Next. */
 async function logIn(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await choose(user, SIGN_IN)
   await user.type(await screen.findByRole('textbox', { name: 'Your name' }), name)
   await user.click(screen.getByRole('button', { name: 'Next' }))
 }
@@ -68,23 +77,26 @@ afterEach(() => {
 })
 
 describe('Sign in screen', () => {
-  it('AUTH-01 opens on Sign in and Sign up, and lists nobody', async () => {
+  it('AUTH-01 AUTH-29 opens on a welcome with two choices, and lists nobody', async () => {
     const user = renderSignIn()
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Sign in' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
-    await user.click(screen.getByRole('button', { name: 'Sign up' }))
+    expect(await screen.findByRole('heading', { name: 'Our box cricket, sorted' })).toBeTruthy()
+    expect(screen.queryByRole('textbox')).toBeNull() // nothing is chosen for them
+    await choose(user, SIGN_UP)
     expect(screen.getByRole('heading', { name: 'Sign up' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    await choose(user, SIGN_IN)
+    expect(screen.getByRole('heading', { name: 'Sign in' })).toBeTruthy()
     expect(api.listPlayers).not.toHaveBeenCalled()
   })
 
   it('AUTH-03 AUTH-26 Sign in: the typed name, then its PIN', async () => {
     vi.mocked(api.signIn).mockResolvedValue(OK)
     const user = renderSignIn()
+    await choose(user, SIGN_IN)
     await user.click(await screen.findByRole('button', { name: 'Next' }))
     expect(screen.getByRole('alert').textContent).toBe('Enter your name.')
-    await logIn(user, ' Rohan ')
+    await user.type(screen.getByRole('textbox', { name: 'Your name' }), ' Rohan ')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('heading', { name: 'Rohan' })).toBeTruthy()
     expect(screen.getByText('Enter your PIN')).toBeTruthy()
     await typePin(user, '0000')
@@ -100,6 +112,16 @@ describe('Sign in screen', () => {
       'That name and PIN don’t match. Try again.',
     )
     expect(screen.getByRole('img', { name: '0 of 4 digits entered' })).toBeTruthy()
+  })
+
+  it('AUTH-30 after a wrong name or PIN, Sign in offers Sign up', async () => {
+    vi.mocked(api.signIn).mockResolvedValue({ ok: false, error: 'BAD_PIN', tries_left: null })
+    const user = renderSignIn()
+    await logIn(user, 'Rahul')
+    expect(screen.queryByRole('button', { name: 'New here? Sign up' })).toBeNull()
+    await typePin(user, '1111')
+    await user.click(await screen.findByRole('button', { name: 'New here? Sign up' }))
+    expect(screen.getByRole('heading', { name: 'Sign up' })).toBeTruthy()
   })
 
   it('AUTH-05 a locked name says to try again in an hour', async () => {
@@ -133,7 +155,7 @@ describe('Sign in screen', () => {
   it('AUTH-11 Sign up: name, PIN twice, then the request is sent', async () => {
     vi.mocked(api.requestJoin).mockResolvedValue(undefined)
     const user = renderSignIn()
-    await user.click(await screen.findByRole('button', { name: 'Sign up' }))
+    await choose(user, SIGN_UP)
     await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
     expect(screen.getByRole('alert').textContent).toContain('Use 2–20 letters')
 
@@ -151,7 +173,7 @@ describe('Sign in screen', () => {
   it('AUTH-12 a taken name sends the newcomer back to choose another', async () => {
     vi.mocked(api.requestJoin).mockRejectedValue(new RpcError('NAME_TAKEN'))
     const user = renderSignIn()
-    await user.click(await screen.findByRole('button', { name: 'Sign up' }))
+    await choose(user, SIGN_UP)
     await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Rohan')
     await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
     await typePin(user, '4821')
@@ -186,7 +208,7 @@ describe('Sign in screen', () => {
     vi.mocked(api.getMyAccess).mockResolvedValue(NOBODY)
     await user.click(screen.getByRole('button', { name: 'Back to sign in' }))
     expect(api.acknowledgeAccess).toHaveBeenCalled()
-    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Our box cricket, sorted' })).toBeTruthy()
   })
 
   it('AUTH-19 Forgot PIN shows the code to keep, then the pending request', async () => {

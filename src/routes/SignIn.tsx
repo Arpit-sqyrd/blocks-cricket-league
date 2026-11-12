@@ -8,12 +8,13 @@ import { errorMessage } from '../lib/errors.ts'
 import { cleanName } from '../lib/names.ts'
 import styles from './SignIn.module.css'
 
-// Sign in (docs/PLAN.md → Screens): Sign in (type your name, then your PIN) or Sign up (a join
-// request an admin approves); "Forgot PIN?" asks an admin for a reset. Nobody's name is listed
-// before sign-in. What this browser already asked for (get_my_access) decides which view comes
-// first.
+// Sign in (docs/PLAN.md → Screens): a welcome view first with two plain choices (Task 40: testers
+// tapped Sign in by default when they were new), then Sign in (type your name, then your PIN) or
+// Sign up (a join request an admin approves); "Forgot PIN?" asks an admin for a reset. Nobody's
+// name is listed before sign-in. What this browser already asked for (get_my_access) decides
+// which view comes first.
 
-type Tab = 'login' | 'signup'
+type Tab = 'welcome' | 'login' | 'signup'
 type Step =
   | { kind: 'start'; tab: Tab }
   | { kind: 'enter'; name: string }
@@ -30,12 +31,14 @@ export default function SignIn() {
   const access = useQuery(accessQuery)
   const identity = useIdentity()
   const queryClient = useQueryClient()
-  const [stored, setStep] = useState<Step>({ kind: 'start', tab: 'login' })
+  const [stored, setStep] = useState<Step>({ kind: 'start', tab: 'welcome' })
   const [pin, setPin] = useState('')
   const [text, setText] = useState('')
   const [message, setMessage] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [resetDismissed, setResetDismissed] = useState(false)
+  // A wrong name or PIN on Sign in: maybe they're new, so offer Sign up (AUTH-30).
+  const [signInFailed, setSignInFailed] = useState(false)
 
   // An admin approved this browser's join request while it waited: become that player.
   const approved = access.data?.state === 'player'
@@ -60,6 +63,7 @@ export default function SignIn() {
     setPin('')
     setText('')
     setMessage(note)
+    setSignInFailed(false)
   }
 
   async function run(action: () => Promise<void>) {
@@ -80,6 +84,7 @@ export default function SignIn() {
       if (error) {
         setMessage(error)
         setPin('')
+        setSignInFailed(true)
       }
     })
 
@@ -95,7 +100,7 @@ export default function SignIn() {
         throw error
       }
       await identity.refresh()
-      go({ kind: 'start', tab: 'login' })
+      go({ kind: 'start', tab: 'welcome' })
     })
 
   const askReset = (name: string) =>
@@ -136,7 +141,7 @@ export default function SignIn() {
     run(async () => {
       await api.acknowledgeAccess()
       await identity.refresh()
-      go({ kind: 'start', tab: 'login' })
+      go({ kind: 'start', tab: 'welcome' })
     })
 
   function onPin(next: string) {
@@ -243,7 +248,8 @@ export default function SignIn() {
     <Back
       onClick={() => {
         if (step.kind === 'reset-pin' && step.code === null) setResetDismissed(true)
-        go({ kind: 'start', tab: step.kind === 'enter' ? 'login' : 'signup' })
+        const signingUp = step.kind === 'new-pin' || step.kind === 'new-confirm'
+        go({ kind: 'start', tab: signingUp ? 'signup' : 'login' })
       }}
       label="Back"
     />
@@ -332,15 +338,69 @@ export default function SignIn() {
         <PinPad value={pin} onChange={onPin} disabled={busy} />
         <Message text={message} />
         {step.kind === 'enter' && (
+          <div className={styles.links}>
+            <button
+              type="button"
+              className={styles.link}
+              disabled={busy}
+              onClick={() => askReset(step.name)}
+            >
+              Forgot PIN?
+            </button>
+            {signInFailed && (
+              <button
+                type="button"
+                className={styles.link}
+                disabled={busy}
+                onClick={() => go({ kind: 'start', tab: 'signup' })}
+              >
+                New here? Sign up
+              </button>
+            )}
+          </div>
+        )}
+      </section>
+    )
+  }
+
+  // The welcome view and both name forms share one header, so moving between them never shifts the
+  // page: the top row holds Back on the forms and stays empty (same height) on the welcome view.
+  const top = (
+    <div className={styles.topRow}>
+      {step.tab !== 'welcome' && (
+        <Back onClick={() => go({ kind: 'start', tab: 'welcome' })} label="Back" />
+      )}
+    </div>
+  )
+
+  if (step.tab === 'welcome') {
+    return (
+      <section className={styles.screen}>
+        {top}
+        <header className={styles.header}>
+          <span className={styles.eyebrow}>Office Cricket League</span>
+          <h1 className={styles.title}>Our box cricket, sorted</h1>
+          <p className={`${styles.sub} ${styles.subFixed}`}>
+            Join matches, play on evenly matched teams, score live and see honest rankings.
+          </p>
+        </header>
+        <div className={styles.actions}>
           <button
             type="button"
-            className={styles.link}
-            disabled={busy}
-            onClick={() => askReset(step.name)}
+            className={`${styles.primary} ${styles.big}`}
+            onClick={() => go({ kind: 'start', tab: 'signup' })}
           >
-            Forgot PIN?
+            I’m new here – Sign up
           </button>
-        )}
+          <button
+            type="button"
+            className={`${styles.retry} ${styles.big}`}
+            onClick={() => go({ kind: 'start', tab: 'login' })}
+          >
+            I’ve played before – Sign in
+          </button>
+        </div>
+        <Message text={message} />
       </section>
     )
   }
@@ -359,6 +419,7 @@ export default function SignIn() {
 
   return (
     <section className={styles.screen}>
+      {top}
       <header className={styles.header}>
         <span className={styles.eyebrow}>Office Cricket League</span>
         <h1 className={styles.title}>{login ? 'Sign in' : 'Sign up'}</h1>
@@ -368,19 +429,6 @@ export default function SignIn() {
             : 'Choose the name your teammates know you by. An admin will let you in.'}
         </p>
       </header>
-      <div className={styles.choice} role="group" aria-label="Sign in or sign up">
-        {(['login', 'signup'] as const).map((tab) => (
-          <button
-            key={tab}
-            type="button"
-            aria-pressed={step.tab === tab}
-            className={step.tab === tab ? styles.choiceOn : styles.choiceOff}
-            onClick={() => go({ kind: 'start', tab })}
-          >
-            {tab === 'login' ? 'Sign in' : 'Sign up'}
-          </button>
-        ))}
-      </div>
       <form
         className={styles.form}
         onSubmit={(e) => {
@@ -398,6 +446,7 @@ export default function SignIn() {
             autoComplete={login ? 'username' : 'nickname'}
             autoCapitalize="words"
             maxLength={30}
+            autoFocus
           />
         </label>
         <button type="submit" className={styles.primary}>

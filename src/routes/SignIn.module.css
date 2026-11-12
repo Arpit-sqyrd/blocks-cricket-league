@@ -149,34 +149,23 @@
   color: var(--color-gold);
 }
 
-/* Log in / Sign up: two equal choices. */
-.choice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-}
-
-.choiceOn,
-.choiceOff {
+/* Welcome and the two name forms: the top row is always one tap-target tall (Back on the forms,
+   empty on the welcome view), so moving between them never shifts the page. */
+.topRow {
+  display: flex;
+  align-items: center;
   min-height: var(--tap-target);
-  border-radius: var(--radius-sm);
-  border: none;
-  font-family: var(--font-heading);
-  font-weight: 700;
-  font-size: 15px;
-  cursor: pointer;
+  margin: -12px 0 -8px;
 }
 
-.choiceOn {
-  background: var(--color-gold);
-  color: var(--color-ground);
+/* The welcome view's two choices: big, stacked, full width. */
+.big {
+  min-height: 56px;
+  font-size: 16px;
 }
 
-.choiceOff {
-  background: transparent;
-  color: var(--color-text);
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }

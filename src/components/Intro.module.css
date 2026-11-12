@@ -1,0 +1,166 @@
+/* "How it works" (Task 40): one full screen over the app, above the bottom bar. The column is
+   the app's own width, centred, so it reads the same on every phone. */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--color-ground);
+  animation: intro-in 0.22s ease-out;
+}
+
+.intro {
+  box-sizing: border-box;
+  height: 100%;
+  max-width: var(--column-max);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 20px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: var(--tap-target);
+}
+
+.eyebrow {
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+}
+
+.skip {
+  min-height: var(--tap-target);
+  padding: 0 4px 0 12px;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* The step's content sits in the middle of the screen; a new step slides in. */
+.step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  animation: step-in 0.22s ease-out;
+}
+
+.number {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: var(--card-border);
+  background: var(--color-panel-raised);
+  color: var(--color-gold);
+  font-family: var(--font-heading);
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.title {
+  margin: 0;
+  font-size: 28px;
+  outline: none;
+}
+
+.body {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.note {
+  margin: 0;
+  color: var(--color-gold-light);
+  font-weight: 600;
+}
+
+.bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dot,
+.dotOn {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-border-strong);
+  transition: width 0.2s ease;
+}
+
+.dotOn {
+  width: 22px;
+  background: var(--color-gold);
+}
+
+/* Back and Next: two equal buttons; Back keeps its place (dimmed) on the first step, so Next never
+   moves under the thumb. */
+.buttons {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 10px;
+}
+
+.back,
+.next {
+  min-height: 52px;
+  border-radius: var(--radius-md);
+  font: inherit;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.back {
+  border: 1px solid var(--color-border-strong);
+  background: none;
+  color: var(--color-text);
+}
+
+.back:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.next {
+  border: none;
+  background: var(--color-gold);
+  color: var(--color-ground);
+}
+
+@keyframes intro-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}

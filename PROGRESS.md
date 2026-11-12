@@ -75,6 +75,10 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 39. Stress test — `tests/stress/` + `stress.yml`: STRESS-01..11 green on stress #2 (CI stack). Simultaneous joins, Make teams, Start/End/Undo, crossing moves, double-tapped balls, take-over races, 16 raters at once: data consistent, no unexpected errors. 25 phones x 2 min: every RPC p95 under 10 ms; live score watched by 24: get_score p95 23 ms; 270-ball match matches an independent tally, get_score 4 ms; a season (60 matches, 16,200 ratings): tick() 0.12 s, recompute 0.12 s. Make teams tapped by 5 at once serialises (slowest 0.44 s), consistent. STRESS-12 live read-only (2026-11-12): 25 phones x 2 min, 3,727 requests, no errors, p95 130 ms; Lighthouse slow 4G LCP 3.4 s (over 2.5 s) and every first visit made 2 anonymous users. Fixed on dev (4c345ad): no sign-up until someone signs in (one, shared), fonts non-blocking, screens load on demand (first script 678 KB to 282 KB). ci #123 green. Deployed 2026-11-12 (main 788fcb4, ci #125, stress #3, deploy #12 green). Lighthouse slow 4G on the live app, 3 runs: LCP 2655 / 2173 / 2188 ms (median 2.19 s, was 3.4 s; the first run was right after the deploy), FCP median 0.82 s, score 0.99, CLS 0, no anonymous sign-up on opening the app.
 
+## Phase 6f — First-run onboarding
+
+- [ ] 40. First-run onboarding
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).
