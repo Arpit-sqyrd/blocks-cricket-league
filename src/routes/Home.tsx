@@ -278,7 +278,10 @@ export default function Home() {
           )}
           {standing.isPending && <Skeleton height={180} />}
           {standing.data && (
-            <Link to="/me" className={styles.cardLink} aria-label={`Your player card: ${me.name}`}>
+            // The link's name must contain the card's visible text (axe label-content-name-mismatch),
+            // so the "Your player card" prefix is visually hidden text rather than an aria-label.
+            <Link to="/me" className={styles.cardLink}>
+              <span className={styles.srOnly}>Your player card: </span>
               <PlayerCard id={me.id} name={me.name} ratings={r ?? null} />
             </Link>
           )}
