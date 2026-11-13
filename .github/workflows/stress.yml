@@ -41,6 +41,10 @@ jobs:
       - name: Reset database (migrations + seed)
         run: pnpm supabase db reset
 
+      # Phase 6g: production starts with ratings off; the existing suites test them on.
+      - name: Ratings on for the existing suites
+        run: node supabase/tests/ratings_on.mjs
+
       # The API URL and anon key for the 25 API phones, and the DB URL for the pg phones.
       # Local throwaway stack only.
       - name: Point the suite at the local stack

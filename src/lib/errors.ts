@@ -27,6 +27,8 @@ const MESSAGES: Record<string, string> = {
   PLAYER_IN_MATCH: 'They’re in a match that isn’t over. Try again after it ends.',
   RESET_NOT_APPROVED: 'This PIN reset isn’t approved or has expired. Ask again from Forgot PIN.',
   BAD_CODE: 'That code doesn’t match. Check the code from when you asked.',
+  RATINGS_OFF: 'Ratings aren’t switched on yet.',
+  PICKS_LEFT: 'Pick everyone first, then start.',
   NOT_SCORER: 'Someone else is scoring now. Tap “Take over scoring” to score.',
   BOWLER_NEEDED: 'New over. Pick who bowls next.',
   SAME_BOWLER: 'They bowled the last over. Pick someone else.',

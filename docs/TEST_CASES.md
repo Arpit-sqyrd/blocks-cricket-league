@@ -348,6 +348,48 @@ Run by `stress.yml` against the CI stack, except STRESS-12 (live, read-only, by 
 | STRESS-11 | A full 20-over match | Both innings scored ball by ball with extras and wickets | Totals, wickets and result match an independent tally; `get_score` with 240+ balls under 300 ms | Stress | P0 |
 | STRESS-12 | Live read-only check | `pnpm stress:live`: 25 virtual phones load the app and the public config for 2 minutes; Lighthouse on throttled 4G | No errors; first load under 2.5 s | Stress | P0 |
 
+## PLAY — Play first (Phase 6g)
+
+Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANON-* cases above describe behaviour **with ratings on** and keep running that way in CI (a step after the reset sets `ratings_enabled = 'true'`).
+
+| ID | Case | Setup / steps | Expected | Type | P |
+|----|------|---------------|----------|------|---|
+| OFF-01 | Config says off | `get_public_config()` | `ratings_enabled` false | DB | P0 |
+| OFF-02 | Nobody pending | A player who hasn't rated yesterday's match | `get_pending_rating` is null; turning ratings on makes it non-null | DB | P0 |
+| OFF-03 | Rating refused | `submit_match_ratings`, `submit_season0` | RATINGS_OFF | DB | P0 |
+| OFF-04 | Tick without ratings | An over match 49h old; the reveal time passed | The match closes; no reveal, no recompute, no rating pushes | DB | P0 |
+| OFF-05 | No gate | rating_gate = 'hard' and a pending player joins | Joins | DB | P1 |
+| OFF-06 | Stale rankings off | A pending player with ratings off | Not pending anywhere (`is_pending` false) | DB | P1 |
+| OFF-07 | Bottom bar | Ratings off | Home · Me; /rankings, /rate and /season0 go Home | Unit | P0 |
+| OFF-08 | Home without ratings | Ratings off, a pending rating in the data | No player card, no rate or Season 0 card; Recent results shows | Unit | P0 |
+| OFF-09 | Match without ratings | Teams screen and the Over stage | No balance meter, no overall numbers, no Rate card | Unit | P1 |
+| PICK-01 | Captains and toss | `make_teams` with two captains | teams_set; captains on A and B; everyone else unpicked; `first_pick` set; no teams_made push yet | DB | P0 |
+| PICK-02 | Turns | Pick, pick, pick | The first pick goes to `first_pick`'s side, then the smaller side each time | DB | P0 |
+| PICK-03 | Start waits for picks | Start with players unpicked | PICKS_LEFT | DB | P0 |
+| PICK-04 | No moves while picking | Move a picked player while others are unpicked | PICKS_LEFT; allowed once all are picked | DB | P1 |
+| PICK-05 | Undo pick | Undo, then pick again | The latest pick goes back to the pool | DB | P0 |
+| PICK-06 | Who may pick | Pick an already picked player; a non-participant picks | INVALID_TRANSITION; NOT_A_PARTICIPANT | DB | P0 |
+| PICK-07 | Late joiner | Someone joins while picking | Joins the pool, unpicked | DB | P1 |
+| PICK-08 | Odd numbers and the push | 7 players picked out | 4 v 3; teams_made to everyone once, even after an undo and a re-pick | DB | P0 |
+| PICK-09 | Captain leaves | A captain leaves mid-pick | New captains, picks cleared, new toss | DB | P1 |
+| PICK-10 | Play again | New teams; same teams | New teams picks again; same teams has nobody to pick | DB | P1 |
+| PICK-11 | Only while off | `pick_player` with ratings on | INVALID_TRANSITION | DB | P1 |
+| PICK-12 | Picking screen | A fake match mid-pick | "Aman’s pick", the pool, both sides, Undo pick; tapping calls pick_player; no Start | Unit | P0 |
+| PICK-13 | Picks done | A fake match fully picked | The normal board with moves and Start | Unit | P1 |
+| PICK-14 | Play-first journey | Ratings off: propose, 6 join, make teams, pick everyone, start, end with "Who won?", stats | Teams picked in turns; the result and stats show | E2E | P0 |
+| RES-01 | Who won, unscored | `mark_over(m, 'B')` with no live score | winner B; history says lost for Team A, won for Team B | DB | P0 |
+| RES-02 | The score wins | `mark_over(m, 'B')` on a scored match A won | winner stays null; history says A won | DB | P0 |
+| RES-03 | Skip | `mark_over(m)` | No result; "No score kept" | DB | P1 |
+| RES-04 | Bad answer | `mark_over(m, 'C')` | INVALID_TRANSITION | DB | P2 |
+| STAT-01 | Batting | A 1-over-a-side scored match | Runs, balls, 4s, 6s, outs, highest, average and strike rate match a hand count | DB | P0 |
+| STAT-02 | Bowling | Same | Legal balls, runs (extras included), wickets (not run outs), economy, best | DB | P0 |
+| STAT-03 | Fielding | Same | Catches, run outs, stumpings | DB | P1 |
+| STAT-04 | Results | Scored and unscored matches | played / won / lost / tied | DB | P0 |
+| STAT-05 | Who can read | Unclaimed session; unknown player | NOT_SIGNED_IN; null | DB | P0 |
+| STAT-06 | No ratings in stats | `get_player_stats` keys | No rating, rater, vote or overall field | DB | P0 |
+| STAT-07 | Stats page | Fake stats | Header, Batting, Bowling, Fielding, history with results | Unit | P0 |
+| STAT-08 | Who won at End match | An unscored live match | End match asks Team Aman / Team Priya / Tie / Skip and sends the answer | Unit | P0 |
+
 ## E2E — Full journeys
 
 | ID | Case | Steps | Expected | Type | P |

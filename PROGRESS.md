@@ -79,6 +79,13 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 40. First-run onboarding — welcome screen ("I’m new here – Sign up" / "I’ve played before – Sign in", wrong sign-in offers Sign up) and a one-time 3-step "How it works" intro; also Profile match history shows result and score (migration `20261118100000_profile_scores.sql`, SCORE-20). Deployed 2026-11-13: main efa4fde, ci #131, stress #5, deploy #13 green; migration applied; live /sign-in shows the welcome screen after the update toast.
 
+## Phase 6g — Play first
+
+- [ ] 41. Ratings switch
+- [ ] 42. Captains pick in turns
+- [ ] 43. Results and stats
+- [ ] 44. Copy and onboarding
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).

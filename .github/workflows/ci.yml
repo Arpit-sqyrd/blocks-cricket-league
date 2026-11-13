@@ -44,6 +44,10 @@ jobs:
       - name: Reset database (migrations + seed)
         run: pnpm supabase db reset
 
+      # Phase 6g: production starts with ratings off; the existing suites test them on.
+      - name: Ratings on for the existing suites
+        run: node supabase/tests/ratings_on.mjs
+
       - name: Database tests (pgTAP)
         run: pnpm supabase test db
 
