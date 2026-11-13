@@ -81,10 +81,10 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6g — Play first
 
-- [ ] 41. Ratings switch
-- [ ] 42. Captains pick in turns
-- [ ] 43. Results and stats
-- [ ] 44. Copy and onboarding
+- [x] 41. Ratings switch — ratings_enabled off in production; OFF-01..09. Deployed 2026-11-13 (main 4a03ae3 after ci #135 green): Vercel serves the play-first build; pick_player, get_player_stats and get_recent_results exist on the live project (refuse anon with 42501, an unknown function gives 404). Chrome was disconnected, so the deploy log was not read.
+- [x] 42. Captains pick in turns — toss, pick, undo, PICKS_LEFT; PICK-01..14.
+- [x] 43. Results and stats — Who won at End match, get_player_stats, stats page, Recent results; RES-01..04, STAT-01..08.
+- [x] 44. Copy and onboarding — welcome line, play-first intro, docs/group-message.md. CI flake fixed on the way: LB-03 now compares against a snapshot 1 s before the latest.
 
 ## Phase 7 — Ship
 
