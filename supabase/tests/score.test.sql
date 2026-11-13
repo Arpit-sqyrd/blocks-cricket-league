@@ -280,7 +280,7 @@ select is(pg_temp.hist('Neha', pg_temp.m(1)) ->> 'result', 'won',
   'SCORE-20 Neha''s history: the same match from Team B is a win');
 select is(pg_temp.hist('Priya', pg_temp.m(2)) ->> 'result', 'won',
   'SCORE-20 a defended total is a win for the side batting first');
-select is(pg_temp.hist('Sachin', pg_temp.m(3)), null,
+select is(pg_temp.hist('Sachin', pg_temp.m(3)), 'null'::jsonb,
   'SCORE-20 a match nobody scored has no score in history');
 
 select * from finish();
