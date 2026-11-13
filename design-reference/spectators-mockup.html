@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Spectators mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ground:#0b1e3d;--panel:#0f2550;--raised:#143063;--elev:#183a75;--deep:#060e1f;--gold:#c9a84c;--gold-l:#e2cc96;--sec:#99e5ef;--neg:#f0997b;--text:#fff;--muted:rgba(255,255,255,.68);--border:rgba(255,255,255,.12);--card-border:1px solid rgba(226,204,150,.22);--h:'Montserrat','Helvetica Neue',Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--deep);color:var(--text);font-family:'DM Sans','Helvetica Neue',Arial,sans-serif;padding:28px 16px 40px}
+.wrap{max-width:1340px;margin:0 auto}
+h1{font-family:var(--h);font-size:22px;margin:0 0 6px}
+.intro{color:var(--muted);margin:0 0 24px;max-width:780px;font-size:14px;line-height:1.5}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 22px;justify-items:center}
+.col{width:300px}
+.cap{font-family:var(--h);font-size:13px;color:var(--gold-l);margin:0 0 10px;font-weight:700}
+.note{font-size:12.5px;color:var(--muted);margin:10px 4px 0;line-height:1.5}
+.phone{position:relative;width:300px;height:620px;background:var(--ground);border:6px solid #1b2a44;border-radius:38px;padding:18px 14px 0;display:flex;flex-direction:column;gap:10px;overflow:hidden;box-shadow:0 14px 40px rgba(0,0,0,.45)}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);min-height:22px}
+.eyebrow{font-family:var(--h);font-size:10px;letter-spacing:.12em;color:var(--gold);font-weight:700;text-transform:uppercase}
+.title{font-family:var(--h);font-size:22px;font-weight:800;margin:0}
+.sub{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
+.card{background:var(--panel);border:var(--card-border);border-radius:16px;padding:12px 14px}
+.lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:700;margin-bottom:6px}
+.line{display:flex;justify-content:space-between;align-items:center;font-size:14px;padding:3px 0}
+.m{color:var(--muted);font-size:13px}
+.big{font-family:var(--h);font-size:30px;font-weight:800;line-height:1}
+.choice{border-radius:14px;padding:14px;border:1px solid var(--border);background:var(--raised);display:flex;gap:12px;align-items:center}
+.choice.on{border-color:var(--gold);background:rgba(201,168,76,.12)}
+.ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--elev);font-size:18px;flex:none}
+.ct{font-weight:700;font-size:15px}
+.cd{font-size:12.5px;color:var(--muted);margin-top:2px}
+.cta{height:48px;border-radius:14px;background:var(--gold);color:#111;display:grid;place-items:center;font-family:var(--h);font-weight:800;font-size:15px}
+.ghost{height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.24);display:grid;place-items:center;font-size:14px;font-weight:700}
+.tag{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;padding:3px 8px;border-radius:99px;text-transform:uppercase}
+.tag.watch{background:rgba(153,229,239,.15);color:var(--sec)}
+.tag.live{background:rgba(240,153,123,.16);color:var(--neg)}
+.need{margin-top:8px;background:var(--elev);border-radius:10px;padding:8px 10px;font-weight:700;font-size:13px;text-align:center}
+.need b{color:var(--gold-l)}
+.faces{display:flex;gap:-4px}
+.f{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;margin-right:-6px;border:2px solid var(--panel)}
+.nav{margin-top:auto;margin-left:-14px;margin-right:-14px;height:56px;background:var(--deep);display:grid;grid-template-columns:repeat(3,1fr);align-items:center;text-align:center;font-size:11px;color:var(--muted);font-weight:700}
+.nav .on{color:var(--gold)}
+.board{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.side{background:var(--panel);border-radius:14px;padding:10px;border-top:3px solid var(--gold)}
+.side.b{border-top-color:var(--sec)}
+.side h4{margin:0 0 6px;font-family:var(--h);font-size:12px}
+.p{font-size:13px;padding:3px 0;display:flex;justify-content:space-between}
+.hint{font-size:12px;color:var(--muted);text-align:center;padding:4px 0}
+.req{background:var(--panel);border-radius:14px;padding:12px;border:1px solid var(--border)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.pair .cta,.pair .ghost{height:40px;font-size:13px}
+.row2{display:flex;justify-content:space-between;align-items:center}
+.small{font-size:12px;color:var(--muted)}
+.rk{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:12px;padding:9px 12px;font-size:14px}
+.rk .n{font-family:var(--h);font-weight:800;width:18px;color:var(--gold-l)}
+.rk .s{margin-left:auto;font-family:var(--h);font-weight:800}
+</style></head><body><div class="wrap">
+<h1>Spectators: how it looks</h1>
+<p class="intro">Six phone screens for the spectators design. Teal marks spectator-only things. Spectators follow matches, the live score and the rankings, but can't join, make teams, score or rate. Sample names and numbers.</p>
+<div class="row">
+
+<div class="col">
+<p class="cap">1 · Sign up: play or watch</p>
+<div class="phone">
+  <div class="bar"><span>‹ Back</span><span></span></div>
+  <span class="eyebrow">Office Cricket League</span>
+  <p class="title">How will you join?</p>
+  <p class="sub">You can switch later. An admin approves the change.</p>
+  <div class="choice"><div class="ico">🏏</div><div><div class="ct">I’ll play</div><div class="cd">Join matches, get rated, appear in the rankings. An admin lets you in.</div></div></div>
+  <div class="choice on"><div class="ico">👀</div><div><div class="ct">I’ll just watch</div><div class="cd">Follow matches, live scores and rankings. You’re in straight away.</div></div></div>
+  <div style="margin-top:auto;margin-bottom:18px" class="cta">Next</div>
+</div>
+<p class="note">Comes right after “I’m new here – Sign up”. Then name and PIN as today. Watchers skip the approval wait.</p>
+</div>
+
+<div class="col">
+<p class="cap">2 · Home for a spectator</p>
+<div class="phone">
+  <div class="bar"><span class="eyebrow">Office Cricket League</span><span class="tag watch">Watching</span></div>
+  <p class="title">Hi, Rahul</p>
+  <div class="card" style="background:var(--elev)">
+    <div class="row2"><span class="lbl" style="margin:0">Match on</span><span class="tag live">Live</span></div>
+    <div class="line" style="margin-top:6px"><span>Team Aman</span><b>72/4 <span class="m">(6)</span></b></div>
+    <div class="line"><span>Team Priya</span><b>51/3 <span class="m">(3.4)</span></b></div>
+    <div class="need">Team Priya need <b>22</b> from <b>14</b></div>
+  </div>
+  <div class="lbl" style="margin-top:4px">Coming up</div>
+  <div class="card">
+    <div class="line"><b>Fri, 20 Nov · 7:00 PM</b></div>
+    <div class="m">Box cricket, M3M Urbana · 7 in</div>
+    <div class="line" style="margin-top:6px"><span class="m">Teams are out ›</span></div>
+  </div>
+  <div class="card"><div class="line"><span>Rankings</span><span class="m">Top: Aman 8.9 ›</span></div></div>
+  <div class="nav"><span class="on">Home</span><span>Rankings</span><span>Me</span></div>
+</div>
+<p class="note">No player card, no “I’m in”, no rate prompt, no Propose. The live match leads.</p>
+</div>
+
+<div class="col">
+<p class="cap">3 · Match, read only</p>
+<div class="phone">
+  <div class="bar"><span>‹ Home</span><span class="tag live">Live</span></div>
+  <span class="eyebrow">Match 1 today</span>
+  <p class="title">Fri, 13 Nov · 7:00 PM</p>
+  <p class="sub">Box cricket, M3M Urbana</p>
+  <div class="card"><div class="line"><span>Team Priya need 22 from 14</span><span class="m">Live score ›</span></div></div>
+  <div class="board">
+    <div class="side"><h4>Team Aman</h4><div class="p">Aman<span class="m">C</span></div><div class="p">Isha</div><div class="p">Neha</div><div class="p">Rohan</div></div>
+    <div class="side b"><h4>Team Priya</h4><div class="p">Priya<span class="m">C</span></div><div class="p">Sachin</div><div class="p">Karan</div><div class="p">Meera</div></div>
+  </div>
+  <div class="card"><div class="line"><span class="m">Balance</span><b>89% even</b></div></div>
+  <p class="hint">You’re watching. Players run the match.</p>
+  <div class="nav"><span>Home</span><span>Rankings</span><span>Me</span></div>
+</div>
+<p class="note">Same match screen, minus I’m in, Make teams, Start, End match, Undo, Rate and Play again. The live score view has no “Take over scoring”.</p>
+</div>
+
+<div class="col">
+<p class="cap">4 · Rankings, one step behind</p>
+<div class="phone">
+  <div class="bar"><span></span><span class="tag watch">Watching</span></div>
+  <p class="title">Rankings</p>
+  <p class="sub" style="color:var(--sec)">Updated after each match day’s ratings.</p>
+  <div class="rk"><span class="n">1</span>Aman<span class="s">8.9</span></div>
+  <div class="rk"><span class="n">2</span>Priya<span class="s">8.6</span></div>
+  <div class="rk"><span class="n">3</span>Isha<span class="s">8.3</span></div>
+  <div class="rk"><span class="n">4</span>Sachin<span class="s">8.1</span></div>
+  <div class="rk"><span class="n">5</span>Neha<span class="s">7.8</span></div>
+  <div class="nav"><span>Home</span><span class="on">Rankings</span><span>Me</span></div>
+</div>
+<p class="note">Spectators see the previous rankings, so a player can’t use a spectator account to peek before rating. Profiles follow the same rule.</p>
+</div>
+
+<div class="col">
+<p class="cap">5 · Me: ask to switch</p>
+<div class="phone">
+  <div class="bar"><span></span><span></span></div>
+  <p class="title">Rahul <span class="tag watch" style="vertical-align:middle">Spectator</span></p>
+  <div class="card">
+    <div class="lbl">Want to play?</div>
+    <p class="sub">Ask to join as a player. An admin approves it, then you can join matches and get rated.</p>
+    <div class="cta" style="margin-top:10px;height:42px;font-size:14px">Ask to play</div>
+  </div>
+  <div class="card"><div class="lbl">Settings</div><div class="line"><span>Match alerts</span><span class="tag watch">On</span></div><div class="small">New matches, teams out, match on, results.</div></div>
+  <div class="ghost">Sign out</div>
+  <div class="nav"><span>Home</span><span>Rankings</span><span class="on">Me</span></div>
+</div>
+<p class="note">Players see “Just watch instead” here. After asking: “Waiting for an admin”, with Cancel. The answer shows once.</p>
+</div>
+
+<div class="col">
+<p class="cap">6 · Admin: role requests</p>
+<div class="phone">
+  <div class="bar"><span>‹ Me</span><span></span></div>
+  <p class="title">Admin</p>
+  <div class="lbl">Waiting to join · 1</div>
+  <div class="req"><div class="row2"><b>Kiran</b><span class="small">to play · 2h ago</span></div><div class="pair"><div class="cta">Approve</div><div class="ghost">Reject</div></div></div>
+  <div class="lbl">Switching role · 1</div>
+  <div class="req"><div class="row2"><b>Rahul</b><span class="small">spectator → player</span></div><div class="pair"><div class="cta">Approve</div><div class="ghost">Reject</div></div></div>
+  <div class="lbl">Spectators · 6</div>
+  <div class="req"><div class="row2"><span>Rahul, Tanvi, Om +3</span><span class="small">Remove ›</span></div></div>
+  <div class="nav"><span>Home</span><span>Rankings</span><span class="on">Me</span></div>
+</div>
+<p class="note">New: the switching list and a spectators list (to remove anyone who shouldn’t be there). A player can’t switch to spectator mid-match.</p>
+</div>
+
+</div></div></body></html>
