@@ -77,7 +77,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6f — First-run onboarding
 
-- [ ] 40. First-run onboarding
+- [x] 40. First-run onboarding — welcome screen ("I’m new here – Sign up" / "I’ve played before – Sign in", wrong sign-in offers Sign up) and a one-time 3-step "How it works" intro; also Profile match history shows result and score (migration `20261118100000_profile_scores.sql`, SCORE-20). Deployed 2026-11-13: main efa4fde, ci #131, stress #5, deploy #13 green; migration applied; live /sign-in shows the welcome screen after the update toast.
 
 ## Phase 7 — Ship
 
