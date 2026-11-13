@@ -41,7 +41,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 21. Empty, error, and loading states — Home skeleton cards; network failures are now `NetworkError` (supabase-js returns them with an empty code, which had been shown as a server refusal) with "No connection" wording; a rating lost to the network keeps the answer and offers "Not saved · retry"; TanStack networkMode 'always' so offline requests fail visibly instead of pausing; unit guard that every code in PLAN.md is worded. e2e states.spec: empty data on every screen (route interception, screenshots attached), offline cold open → "Couldn't reach the server." → Try again recovers, offline rating retry. Note: screens already loaded keep their last data offline (by design). ci #62 green.
 - [x] 22. Accessibility pass — @axe-core/playwright on every route plus the open account sheet (a11y.spec, UX-01): one serious issue found and fixed (Season 0 tier buttons now say their visible text, WCAG 2.5.3). Keyboard-only rating and a captain trade pass with visible focus rings (UX-02). Lighthouse Accessibility ≥ 95 runs on the Vercel URL in Task 25. ci #66 green.
-- [ ] 23. Mobile QA (after Phase 6a)
+- [ ] 23. Mobile QA (after Phase 6a) — Jerry, 2026-11-13: done on real phones except live scoring, which he will check at the next real match. Leave unticked until then.
 
 ## Phase 6a — Sign-up and admins
 
@@ -69,7 +69,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - Copy and polish (Jerry, 2026-11-10): `docs/copy-plan.md` approved (Team <captain>, match, Sign in / Sign out) and applied to every screen, error and push; migration `20261117100000_profile_captain.sql` adds the captain to profile history. UI polish pass: no tap flicker or layout jumps, animated sheets that close on backdrop/Escape, in-app Admin confirms, even button pairs, steady Rankings tabs. `pnpm dev:mock` previews every screen with sample data. E2E now runs with reduced motion. ci #114 green. Deployed 2026-11-12: main fast-forwarded to e6b3aef, ci #116 and deploy #11 green; deploy applied `20261116100000_live_score.sql` and `20261117100000_profile_captain.sql`. Live site shows Sign in / Sign up after the "Update available · Reload" toast.
 
-- Test coverage check (2026-11-12): every automated case in TEST_CASES.md now has a test. Added BAL-09 (BalanceMeter Vitest), RATE-18 (late banner e2e) and E2E-02 (Season 0 journey e2e: rate, countdown, reveal via tick(), list, provisional in the snapshot). ci #118 green. Manual cases still open: SET-02 (Supabase email provider still on, Jerry to decide), SET-05 (push secrets never logged), SET-07/SET-10 (done in setup, not ticked), ANON-08, UX-05, UX-10, E2E-03, plus Task 23.
+- Test coverage check (2026-11-12): every automated case in TEST_CASES.md now has a test. Added BAL-09 (BalanceMeter Vitest), RATE-18 (late banner e2e) and E2E-02 (Season 0 journey e2e: rate, countdown, reveal via tick(), list, provisional in the snapshot). ci #118 green. Manual cases still open: SET-02 done 2026-11-13 (email provider off, see SETUP_LOG), SET-05 (push secrets never logged), SET-07/SET-10 (done in setup, not ticked), ANON-08, UX-05, UX-10, E2E-03, plus Task 23.
 
 ## Phase 6e — Stress test
 
