@@ -225,11 +225,12 @@ test.describe('after the reveal', () => {
   })
 
   test('LB-03 movement shows on the Overall tab only', async ({ page }) => {
-    // An earlier snapshot where the top two overall were the other way round.
+    // The snapshot just before the latest, with the top two overall the other way round. One
+    // second earlier so it is always the one compared, whatever other specs left behind.
     await sql(`
       insert into public.leaderboard_snapshots
         (snapshot_at, player_id, bat, bowl, field, overall, overall_rank, rated_matches, provisional)
-      select l.snapshot_at - interval '7 days', l.player_id, l.bat, l.bowl, l.field, l.overall,
+      select l.snapshot_at - interval '1 second', l.player_id, l.bat, l.bowl, l.field, l.overall,
              case l.overall_rank when 1 then 2 when 2 then 1 else l.overall_rank end,
              l.rated_matches, l.provisional
         from public.leaderboard_snapshots l
