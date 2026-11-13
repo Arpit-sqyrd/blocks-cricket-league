@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../lib/api.ts'
 import { formatDateTime } from '../lib/format.ts'
-import { introSteps, markIntroSeen } from '../lib/intro.ts'
+import { introSteps, markIntroSeen, PLAY_FIRST_STEPS } from '../lib/intro.ts'
 import styles from './Intro.module.css'
 
 // "How it works" (Task 40, UX-11/12): a full-screen, one-time walk through the app after a
@@ -12,14 +12,20 @@ import styles from './Intro.module.css'
 
 export function Intro({
   season0RevealAt,
+  ratingsOn = true,
   onDone,
 }: {
   season0RevealAt: string | null
+  /** Phase 6g: with ratings off the steps are play first (join, pick teams, score). */
+  ratingsOn?: boolean
   onDone: () => void
 }) {
   const navigate = useNavigate()
-  const season0Open = season0RevealAt !== null && new Date(season0RevealAt) > new Date()
-  const steps = introSteps(season0Open ? formatDateTime(season0RevealAt!) : null)
+  const season0Open =
+    ratingsOn && season0RevealAt !== null && new Date(season0RevealAt) > new Date()
+  const steps = ratingsOn
+    ? introSteps(season0Open ? formatDateTime(season0RevealAt!) : null)
+    : PLAY_FIRST_STEPS
   const [index, setIndex] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   // Teammates still to rate (the Season 0 cards are one per teammate, bat answered first).

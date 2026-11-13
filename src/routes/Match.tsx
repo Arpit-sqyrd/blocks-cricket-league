@@ -1,15 +1,23 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { playersQuery, useMe } from '../auth/session.ts'
+import { playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { Avatar } from '../components/Avatar.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
-import { api, type CaptainPair, type Match, type Participant } from '../lib/api.ts'
+import { api, type CaptainPair, type Match, type Participant, type Winner } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
 import { shouldOfferAlerts } from '../lib/push.ts'
-import { clock, isOpen, playersIn, playersOut, statusLine, undoLeft } from '../lib/match.ts'
+import {
+  clock,
+  isOpen,
+  pickTurn,
+  playersIn,
+  playersOut,
+  statusLine,
+  undoLeft,
+} from '../lib/match.ts'
 import styles from './Match.module.css'
 import { MatchScoreCard } from './Score.tsx'
 
@@ -51,6 +59,8 @@ const samePair = (p: CaptainPair, a: string | null, b: string | null) =>
 
 function MatchView({ matchId }: { matchId: string }) {
   const { data: me } = useMe()
+  // Phase 6g: with ratings off there's no balance meter, no overalls and nothing to rate.
+  const on = ratingsOn(me)
   const players = useQuery(playersQuery)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -129,6 +139,12 @@ function MatchView({ matchId }: { matchId: string }) {
     mutationFn: (playerId: string) => api.movePlayer(matchId, playerId),
     onSettled: refresh,
   })
+  // Ratings off (Phase 6g): captains pick in turns; anyone in the match taps the picks.
+  const pick = useMutation({
+    mutationFn: (playerId: string) => api.pickPlayer(matchId, playerId),
+    onSettled: refresh,
+  })
+  const undoPick = useMutation({ mutationFn: () => api.undoPick(matchId), onSettled: refresh })
   const start = useMutation({
     mutationFn: () => api.startMatch(matchId),
     onSuccess: () => setNow(Date.now()),
@@ -138,8 +154,9 @@ function MatchView({ matchId }: { matchId: string }) {
     },
   })
   const undo = useMutation({ mutationFn: () => api.undoStart(matchId), onSettled: refresh })
+  // With no live score, End match asks who won (Phase 6g); the answer is stored for the record.
   const over = useMutation({
-    mutationFn: () => api.markOver(matchId),
+    mutationFn: (winner: Winner | null) => api.markOver(matchId, winner),
     onSettled: () => {
       setConfirm(null)
       return refresh()
@@ -211,6 +228,8 @@ function MatchView({ matchId }: { matchId: string }) {
     answer.isPending ||
     make.isPending ||
     move.isPending ||
+    pick.isPending ||
+    undoPick.isPending ||
     start.isPending ||
     undo.isPending ||
     over.isPending ||
@@ -220,13 +239,20 @@ function MatchView({ matchId }: { matchId: string }) {
     answer.error ??
     make.error ??
     move.error ??
+    pick.error ??
+    undoPick.error ??
     start.error ??
     undo.error ??
     over.error ??
     cancel.error ??
     again.error
   const side = (team: 'A' | 'B') => inList.filter((p) => p.team === team)
-  const canMove = match.status === 'teams_set' && amIn
+  // Picking: ratings off, teams out, and players still without a side.
+  const pool = inList.filter((p) => !p.team)
+  const isPicking = !on && match.status === 'teams_set' && pool.length > 0
+  const turn = pickTurn(participants, match.first_pick)
+  const anyPicked = inList.some((p) => p.team && p.picked_at)
+  const canMove = match.status === 'teams_set' && amIn && !isPicking
 
   const answers = open && (
     <div className={styles.answers}>
@@ -269,7 +295,7 @@ function MatchView({ matchId }: { matchId: string }) {
             </span>
           )}
         </span>
-        <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>
+        {on && <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>}
       </>
     )
     return (
@@ -285,7 +311,9 @@ function MatchView({ matchId }: { matchId: string }) {
             <span className={styles.srOnly}> move to {teamName(team === 'A' ? 'B' : 'A')}</span>
           </button>
         ) : (
-          <div className={styles.playerStatic}>{body}</div>
+          <Link to={`/players/${p.player_id}`} className={styles.playerStatic}>
+            {body}
+          </Link>
         )}
       </li>
     )
@@ -375,6 +403,48 @@ function MatchView({ matchId }: { matchId: string }) {
     </div>
   )
 
+  const captainOf = (team: 'A' | 'B') => nameOf(team === 'A' ? match.captain_a : match.captain_b)
+  const tossLine = match.first_pick && (
+    <p className={styles.toss}>Toss: {captainOf(match.first_pick)} picks first</p>
+  )
+  const pickPanel = isPicking && (
+    <div className={styles.pickPanel} role="group" aria-label="Pick teams">
+      <p className={styles.pickTurn} aria-live="polite">
+        {captainOf(turn)}’s pick
+      </p>
+      {amIn ? (
+        <ul className={styles.pool}>
+          {pool.map((p) => (
+            <li key={p.player_id}>
+              <button
+                type="button"
+                className={styles.poolPlayer}
+                disabled={busy}
+                onClick={() => pick.mutate(p.player_id)}
+              >
+                <Avatar id={p.player_id} name={nameOf(p.player_id)} size={30} />
+                <span className={styles.nameLine}>{nameOf(p.player_id)}</span>
+                <span className={styles.srOnly}> to {teamName(turn)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className={styles.muted}>{pool.length} left to pick. Anyone who’s in can pick.</p>
+      )}
+      {amIn && anyPicked && (
+        <button
+          type="button"
+          className={styles.ghost}
+          disabled={busy}
+          onClick={() => undoPick.mutate()}
+        >
+          Undo pick
+        </button>
+      )}
+    </div>
+  )
+
   let stage
   if (match.status === 'proposed' || match.status === 'matchup_vote') {
     stage = (
@@ -410,12 +480,14 @@ function MatchView({ matchId }: { matchId: string }) {
           ) : (
             <ul className={styles.faces}>
               {inList.map((p) => (
-                <li key={p.player_id} className={styles.face}>
-                  <Avatar id={p.player_id} name={nameOf(p.player_id)} size={40} />
-                  <span className={styles.faceName}>
-                    {nameOf(p.player_id)}
-                    {p.player_id === me?.id ? ' (you)' : ''}
-                  </span>
+                <li key={p.player_id}>
+                  <Link to={`/players/${p.player_id}`} className={styles.face}>
+                    <Avatar id={p.player_id} name={nameOf(p.player_id)} size={40} />
+                    <span className={styles.faceName}>
+                      {nameOf(p.player_id)}
+                      {p.player_id === me?.id ? ' (you)' : ''}
+                    </span>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -428,9 +500,14 @@ function MatchView({ matchId }: { matchId: string }) {
     stage = (
       <>
         {captainsPanel}
+        {tossLine}
+        {pickPanel}
         {board}
-        <BalanceMeter balance={balance.data} sizeA={side('A').length} sizeB={side('B').length} />
+        {on && (
+          <BalanceMeter balance={balance.data} sizeA={side('A').length} sizeB={side('B').length} />
+        )}
         {amIn &&
+          !isPicking &&
           (confirm === 'start' ? (
             <div className={styles.confirm} role="group" aria-label="Start the match">
               <p className={styles.confirmText}>
@@ -482,24 +559,66 @@ function MatchView({ matchId }: { matchId: string }) {
         {board}
         {amIn &&
           (confirm === 'over' ? (
-            <div className={styles.confirm} role="group" aria-label="End the match">
-              <p className={styles.confirmText}>
-                End the match? Rating opens for everyone who played.
-              </p>
-              <div className={styles.pair}>
-                <button
-                  type="button"
-                  className={styles.primarySmall}
-                  disabled={busy}
-                  onClick={() => over.mutate()}
-                >
-                  End match
-                </button>
-                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+            score.data ? (
+              <div className={styles.confirm} role="group" aria-label="End the match">
+                <p className={styles.confirmText}>
+                  {on
+                    ? 'End the match? Rating opens for everyone who played.'
+                    : 'End the match? The live score decides the result.'}
+                </p>
+                <div className={styles.pair}>
+                  <button
+                    type="button"
+                    className={styles.primarySmall}
+                    disabled={busy}
+                    onClick={() => over.mutate(null)}
+                  >
+                    End match
+                  </button>
+                  <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+                    Keep playing
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className={styles.confirm} role="group" aria-label="Who won?">
+                <p className={styles.confirmText}>Who won?</p>
+                <div className={styles.pair}>
+                  {(['A', 'B'] as const).map((team) => (
+                    <button
+                      key={team}
+                      type="button"
+                      className={styles.primarySmall}
+                      disabled={busy}
+                      onClick={() => over.mutate(team)}
+                    >
+                      {teamName(team)}
+                    </button>
+                  ))}
+                </div>
+                <div className={styles.pair}>
+                  <button
+                    type="button"
+                    className={styles.ghost}
+                    disabled={busy}
+                    onClick={() => over.mutate('tie')}
+                  >
+                    Tie
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.ghost}
+                    disabled={busy}
+                    onClick={() => over.mutate(null)}
+                  >
+                    Skip
+                  </button>
+                </div>
+                <button type="button" className={styles.link} onClick={() => setConfirm(null)}>
                   Keep playing
                 </button>
               </div>
-            </div>
+            )
           ) : (
             <button
               type="button"
@@ -537,8 +656,13 @@ function MatchView({ matchId }: { matchId: string }) {
             amIn={amIn}
           />
         )}
+        {!score.data && match.winner && (
+          <p className={styles.result}>
+            {match.winner === 'tie' ? 'Tied' : `${teamName(match.winner)} won`}
+          </p>
+        )}
         {hasTeams && board}
-        {match.status === 'over' && amIn && (
+        {on && match.status === 'over' && amIn && (
           <Link to="/rate" className={styles.rateCard}>
             <span className={styles.rateTitle}>Rate your teammates ›</span>
             <span className={styles.muted}>

@@ -51,6 +51,16 @@ export function useMe() {
 }
 
 /**
+ * Phase 6g: whether ratings, Rankings and the rating Profile are switched on. Off in production for
+ * now; a config without the flag (older tests, the preview) counts as on, as before the switch.
+ */
+export const ratingsOn = (me: Me | null | undefined) => me?.config.ratings_enabled !== false
+
+export function useRatingsOn() {
+  return ratingsOn(useMe().data)
+}
+
+/**
  * Identity changes. Each one drops every cached query, because cached data belongs to the
  * previous player; the guard in AppLayout then routes to Home or Sign in.
  */

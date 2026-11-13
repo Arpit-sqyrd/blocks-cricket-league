@@ -73,6 +73,8 @@ export type ClaimResult = {
 export type PublicConfig = {
   season0_reveal_at: string | null
   min_players: number
+  /** Phase 6g: Season 0, post-match ratings, Rankings and the rating Profile. Off for now. */
+  ratings_enabled?: boolean
 }
 
 export type Skill = 'bat' | 'bowl' | 'field'
@@ -100,6 +102,52 @@ export type LeaderboardRow = {
 export type Leaderboard = { stale: boolean; rows: LeaderboardRow[] }
 
 /** A finished match's score for one team: theirs, then the other side's (null if it didn't bat). */
+/** Phase 6g: the answer to "Who won?" for a match nobody scored. */
+export type Winner = 'A' | 'B' | 'tie'
+/** A player's record from finished matches (get_player_stats): public match facts only. */
+export type PlayerStats = {
+  player_id: string
+  display_name: string
+  played: number
+  won: number
+  lost: number
+  tied: number
+  batting: {
+    innings: number
+    runs: number
+    balls: number
+    fours: number
+    sixes: number
+    outs: number
+    highest: number | null
+    average: number | null
+    strike_rate: number | null
+  }
+  bowling: {
+    balls: number
+    runs: number
+    wickets: number
+    economy: number | null
+    best: { wickets: number; runs: number } | null
+  }
+  fielding: { catches: number; run_outs: number; stumpings: number }
+  history: {
+    match_id: string
+    played_at: string
+    team: Team | null
+    captain: string | null
+    score: MatchScoreLine | null
+  }[]
+}
+/** A finished match for Home's Recent results; score from Team A's side. */
+export type RecentResult = {
+  match_id: string
+  starts_at: string
+  venue: string
+  captain_a: string | null
+  captain_b: string | null
+  score: MatchScoreLine | null
+}
 export type MatchScoreLine = {
   runs: number | null
   wickets: number | null
@@ -158,6 +206,10 @@ export type Match = {
   captain_b: string | null
   started_at: string | null
   over_at: string | null
+  /** Ratings off (Phase 6g): the side that won the toss and picks first. */
+  first_pick?: 'A' | 'B' | null
+  /** Phase 6g: who won when nobody kept score. */
+  winner?: Winner | null
 }
 /** One player's answer to a request: in (left_at null) or "can't make it" (left_at set). */
 export type Participant = {
@@ -166,6 +218,8 @@ export type Participant = {
   team: 'A' | 'B' | null
   joined_at: string
   left_at: string | null
+  /** Ratings off: when a captain picked this player (null for captains and the pool). */
+  picked_at?: string | null
 }
 /** A suggested captain pair (ids only; overalls come from get_team_balance). */
 export type CaptainPair = { captain_a: string; captain_b: string }
@@ -283,8 +337,8 @@ export type BallInput = {
 }
 
 const MATCH_COLUMNS =
-  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at'
-const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at'
+  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at, first_pick, winner'
+const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at, picked_at'
 /** Statuses shown as upcoming on Home: being organised, being played, or just over. */
 const UPCOMING: MatchStatus[] = ['proposed', 'teams_set', 'live', 'over']
 
@@ -413,11 +467,20 @@ export const api = {
       p_captain_a: captains?.captain_a ?? null,
       p_captain_b: captains?.captain_b ?? null,
     }),
+  /** Ratings off: pick a player for the side whose turn it is (Phase 6g). */
+  pickPlayer: (matchId: string, playerId: string) =>
+    rpc<void>('pick_player', { p_match_id: matchId, p_player_id: playerId }),
+  undoPick: (matchId: string) => rpc<void>('undo_pick', { p_match_id: matchId }),
   movePlayer: (matchId: string, playerId: string) =>
     rpc<Balance>('move_player', { p_match_id: matchId, p_player_id: playerId }),
   startMatch: (matchId: string) => rpc<void>('start_match', { p_match_id: matchId }),
   undoStart: (matchId: string) => rpc<void>('undo_start', { p_match_id: matchId }),
-  markOver: (matchId: string) => rpc<void>('mark_over', { p_match_id: matchId }),
+  /** winner: the answer to "Who won?" when nobody kept score (the score always wins). */
+  markOver: (matchId: string, winner: Winner | null = null) =>
+    rpc<void>('mark_over', { p_match_id: matchId, p_winner: winner }),
+  getPlayerStats: (playerId: string) =>
+    rpc<PlayerStats | null>('get_player_stats', { p_player_id: playerId }),
+  getRecentResults: (limit = 5) => rpc<RecentResult[]>('get_recent_results', { p_limit: limit }),
   playAgain: (matchId: string, newSides: boolean) =>
     rpc<string>('play_again', { p_match_id: matchId, p_new_sides: newSides }),
   getPendingRating: (forMatch?: string) =>

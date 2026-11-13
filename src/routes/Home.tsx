@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { adminRequestsQuery, playersQuery, useMe } from '../auth/session.ts'
+import { adminRequestsQuery, playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { Avatar } from '../components/Avatar.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
-import { api, type Participant } from '../lib/api.ts'
+import { api, type Participant, type RecentResult } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { formatDateTime } from '../lib/format.ts'
+import { formatDate, formatDateTime } from '../lib/format.ts'
 import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
 import { introSeen } from '../lib/intro.ts'
 import { playersIn, statusLine } from '../lib/match.ts'
@@ -65,21 +65,63 @@ function MatchCard(props: {
   )
 }
 
+// Phase 6g: a finished match, from Team A's side: the result, and the score when kept.
+function ResultCard({ item }: { item: RecentResult }) {
+  const a = item.captain_a ? `Team ${item.captain_a}` : 'Team A'
+  const b = item.captain_b ? `Team ${item.captain_b}` : 'Team B'
+  const s = item.score
+  const result =
+    s?.result === 'won'
+      ? `${a} won`
+      : s?.result === 'lost'
+        ? `${b} won`
+        : s?.result === 'tie'
+          ? 'Tied'
+          : 'No result'
+  const scored = !!s && (s.runs !== null || s.opp_runs !== null)
+  return (
+    <Link to={`/matches/${item.match_id}`} className={styles.result}>
+      <span className={styles.resultWhen}>
+        {formatDate(item.starts_at)} · {a} v {b}
+      </span>
+      <span className={styles.resultLine}>
+        <span className={styles.resultWinner}>{result}</span>
+        {scored && (
+          <span className={styles.resultScore}>
+            {s.runs ?? '–'}/{s.wickets ?? 0} v {s.opp_runs ?? '–'}/{s.opp_wickets ?? 0}
+          </span>
+        )}
+      </span>
+    </Link>
+  )
+}
+
 export default function Home() {
   const { data: me } = useMe()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
   const players = useQuery(playersQuery)
   const matches = useQuery({ queryKey: ['matches'], queryFn: api.listUpcomingMatches })
-  const pending = useQuery({ queryKey: ['pending', null], queryFn: () => api.getPendingRating() })
+  // Phase 6g: with ratings off there is nothing to rate, no Season 0 and no player card.
+  const on = ratingsOn(me)
+  const pending = useQuery({
+    queryKey: ['pending', null],
+    queryFn: () => api.getPendingRating(),
+    enabled: on,
+  })
   const revealAt = me?.config.season0_reveal_at ?? null
-  const season0Open = revealAt !== null && new Date(revealAt) > new Date()
+  const season0Open = on && revealAt !== null && new Date(revealAt) > new Date()
   const standing = useQuery({
     queryKey: ['profile', me?.id],
     queryFn: () => api.getProfile(me!.id),
-    enabled: !!me && !season0Open,
+    enabled: !!me && on && !season0Open,
   })
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
+  const recent = useQuery({
+    queryKey: ['recent'],
+    queryFn: () => api.getRecentResults(5),
+    enabled: !!me && !on,
+  })
   // "How it works", once per device after a first sign-in (Task 40).
   const [showIntro, setShowIntro] = useState(() => !introSeen())
   // I'm in from the hero card, with the same soft rating gate as the Match screen.
@@ -99,9 +141,14 @@ export default function Home() {
   const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
   const r = standing.data?.ratings
-  const ready = matches.isSuccess && !pending.isPending
+  const ready = matches.isSuccess && (!on || !pending.isPending)
   const next = ready
-    ? whatsNext({ meId: me.id, pending: pending.data, matches: matches.data, season0Open })
+    ? whatsNext({
+        meId: me.id,
+        pending: on ? pending.data : null,
+        matches: matches.data,
+        season0Open,
+      })
     : null
   const heroId = next?.kind === 'mine' || next?.kind === 'next' ? next.item.match.id : null
 
@@ -217,7 +264,7 @@ export default function Home() {
         </div>
       )}
 
-      {season0Open ? (
+      {!on ? null : season0Open ? (
         <div className={styles.reveal}>
           <span className={styles.matchLabel}>Your player card</span>
           <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
@@ -254,13 +301,23 @@ export default function Home() {
             names={names}
           />
         ))}
+        {!on && (recent.data?.length ?? 0) > 0 && (
+          <>
+            <h2 className={styles.h2}>Recent results</h2>
+            {recent.data!.map((item) => (
+              <ResultCard key={item.match_id} item={item} />
+            ))}
+          </>
+        )}
         {next && next.kind !== 'propose' && (
           <Link to="/matches/new" className={styles.propose}>
             Propose a match ›
           </Link>
         )}
       </section>
-      {showIntro && <Intro season0RevealAt={revealAt} onDone={() => setShowIntro(false)} />}
+      {showIntro && (
+        <Intro season0RevealAt={revealAt} ratingsOn={on} onDone={() => setShowIntro(false)} />
+      )}
     </section>
   )
 }

@@ -193,7 +193,10 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     )
     await ender.goto(`/matches/${game1}`)
     await ender.getByRole('button', { name: 'End match' }).click()
-    await ender.getByRole('button', { name: 'End match' }).click()
+    await ender
+      .getByRole('group', { name: 'Who won?' })
+      .getByRole('button', { name: 'Skip' })
+      .click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // LIFE-18: Play again with the same sides, start, over.
@@ -203,7 +206,10 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     expect(game2).not.toBe(game1)
     await start(ender)
     await ender.getByRole('button', { name: 'End match' }).click()
-    await ender.getByRole('button', { name: 'End match' }).click()
+    await ender
+      .getByRole('group', { name: 'Who won?' })
+      .getByRole('button', { name: 'Skip' })
+      .click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // RATE-28: Sachin rates both games in order, skipping one teammate as unseen.

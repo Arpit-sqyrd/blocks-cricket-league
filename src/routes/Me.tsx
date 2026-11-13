@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useIdentity, useMe } from '../auth/session.ts'
+import { ratingsOn, useIdentity, useMe } from '../auth/session.ts'
 import { MatchAlerts } from '../components/MatchAlerts.tsx'
 import sheet from '../components/Sheet.module.css'
+import PlayerStats from './PlayerStats.tsx'
 import Profile from './Profile.tsx'
 import styles from './Me.module.css'
 
-// Me (docs/PLAN.md → Screens → Me): your profile, then Settings (Match alerts), a separate
+// Me (docs/PLAN.md → Screens → Me): your profile (your stats while ratings are off, Phase 6g),
+// then Settings (Match alerts), a separate
 // Admin section (admins only) and Sign out. Replaces the avatar's account sheet.
 
 export default function Me() {
@@ -28,7 +30,7 @@ export default function Me() {
 
   return (
     <>
-      <Profile />
+      {ratingsOn(me) ? <Profile /> : me && <PlayerStats playerId={me.id} />}
       <section className={styles.settings} aria-labelledby="settings-title">
         <h2 id="settings-title" className={styles.h2}>
           Settings

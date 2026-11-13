@@ -45,3 +45,20 @@ export function introSteps(season0RevealLabel: string | null): IntroStep[] {
   )
   return steps
 }
+
+/** Phase 6g, ratings off: play first, nothing about rating or rankings. */
+export const PLAY_FIRST_STEPS: IntroStep[] = [
+  {
+    title: 'Join a match',
+    body: 'Propose a match or tap I’m in. From 6 players, the match is on.',
+  },
+  {
+    title: 'Pick teams',
+    body: 'Two captains pick their teams in turns, right in the app. One phone at the ground is enough.',
+  },
+  {
+    title: 'Score it live',
+    body: 'Score ball by ball, or just say who won. Every match adds to your stats.',
+    note: 'Tap any player to see their runs, wickets and wins.',
+  },
+]

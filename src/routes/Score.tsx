@@ -972,7 +972,9 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
           {innings.batters.map((b) => (
             <tr key={b.player_id}>
               <td>
-                {ctx.nameOf(b.player_id)}
+                <Link to={`/players/${b.player_id}`} className={styles.who}>
+                  {ctx.nameOf(b.player_id)}
+                </Link>
                 <span className={styles.how}>{howOutText(b, ctx.nameOf)}</span>
               </td>
               <td>{b.runs}</td>
@@ -1002,7 +1004,11 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
         <tbody>
           {innings.bowlers.map((b) => (
             <tr key={b.player_id}>
-              <td>{ctx.nameOf(b.player_id)}</td>
+              <td>
+                <Link to={`/players/${b.player_id}`} className={styles.who}>
+                  {ctx.nameOf(b.player_id)}
+                </Link>
+              </td>
               <td>{overLabel(b.legal_balls)}</td>
               <td>{b.runs}</td>
               <td>{b.wickets}</td>

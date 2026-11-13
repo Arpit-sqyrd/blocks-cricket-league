@@ -546,3 +546,104 @@
   justify-content: center;
   text-align: center;
 }
+
+/* Ratings off (Phase 6g): captains pick in turns. The toss line, then whose pick it is and the
+   players still to pick as full-width rows; the board below fills as picks land. */
+.toss {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.pickPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-gold);
+  background: var(--color-panel-raised);
+  animation: pick-in 0.18s ease-out;
+}
+
+.pickTurn {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--color-gold-light);
+}
+
+.pool {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.poolPlayer {
+  width: 100%;
+  min-height: var(--tap-target);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-panel);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.poolPlayer:disabled {
+  cursor: wait;
+}
+
+@keyframes pick-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.poolPlayer .nameLine {
+  flex: 1;
+  min-width: 0;
+}
+
+.link {
+  min-height: var(--tap-target);
+  align-self: center;
+  padding: 0 12px;
+  border: none;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Phase 6g: the answer to "Who won?" on a match nobody scored. */
+.result {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  border: var(--card-border);
+  background: var(--color-panel);
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--color-gold-light);
+}
+
+/* Names and faces open the player's stats (Phase 6g). */
+a.playerStatic,
+a.face {
+  color: var(--color-text);
+  text-decoration: none;
+}

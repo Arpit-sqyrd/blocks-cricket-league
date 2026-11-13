@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { NavLink } from 'react-router'
+import { useRatingsOn } from '../auth/session.ts'
 import styles from './BottomNav.module.css'
 
 type NavItem = { to: string; label: string; icon: ReactNode; end?: boolean }
@@ -32,9 +33,12 @@ const ITEMS: NavItem[] = [
 ]
 
 export function BottomNav() {
+  // Phase 6g: while ratings are off there are no Rankings, so the bar is Home · Me.
+  const ratingsOn = useRatingsOn()
+  const items = ratingsOn ? ITEMS : ITEMS.filter((item) => item.to !== '/rankings')
   return (
     <nav className={styles.nav} aria-label="Main">
-      {ITEMS.map((item) => (
+      {items.map((item) => (
         <NavLink
           key={item.to}
           to={item.to}

@@ -273,3 +273,45 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Phase 6g: Recent results, one compact card per finished match. */
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: var(--radius-lg);
+  background: var(--color-panel);
+  border: var(--card-border);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.resultWhen {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.72);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resultLine {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resultWinner {
+  font-family: var(--font-heading);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--color-gold-light);
+}
+
+.resultScore {
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}

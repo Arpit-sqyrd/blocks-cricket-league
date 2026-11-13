@@ -42,3 +42,14 @@ export function clock(ms: number): string {
   const s = Math.ceil(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
+
+/**
+ * Ratings off (Phase 6g): whose pick it is while captains pick teams. Mirrors the database rule
+ * (private.pick_turn): the smaller side picks; when the sides are level, the toss winner.
+ */
+export function pickTurn(participants: Participant[], firstPick: 'A' | 'B' | null | undefined) {
+  const inList = playersIn(participants)
+  const a = inList.filter((p) => p.team === 'A').length
+  const b = inList.filter((p) => p.team === 'B').length
+  return a < b ? 'A' : b < a ? 'B' : (firstPick ?? 'A')
+}

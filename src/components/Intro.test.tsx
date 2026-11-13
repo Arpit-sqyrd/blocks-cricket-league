@@ -14,11 +14,14 @@ const DAY = 864e5
 const future = new Date(Date.now() + 3 * DAY).toISOString()
 const past = new Date(Date.now() - DAY).toISOString()
 
-function show(revealAt: string | null) {
+function show(revealAt: string | null, ratingsOn = true) {
   const onDone = vi.fn()
   const router = createMemoryRouter(
     [
-      { path: '/', element: <Intro season0RevealAt={revealAt} onDone={onDone} /> },
+      {
+        path: '/',
+        element: <Intro season0RevealAt={revealAt} ratingsOn={ratingsOn} onDone={onDone} />,
+      },
       { path: '/season0', element: <h1>Season 0</h1> },
     ],
     { initialEntries: ['/'] },
@@ -98,5 +101,19 @@ describe('How it works', () => {
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(await screen.findByRole('button', { name: 'Let’s go' }))
     expect(router.state.location.pathname).toBe('/')
+  })
+
+  it('UX-11 ratings off: play-first steps with no rating, ending on Let’s go', async () => {
+    const { user, router } = show(future, false)
+    expect(screen.getByRole('heading', { name: 'Join a match' })).toBeTruthy()
+    expect(screen.getByRole('list', { name: 'Step 1 of 3' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Pick teams' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'Score it live' })).toBeTruthy()
+    expect(screen.queryByText(/rat(e|ing)/i)).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Let’s go' }))
+    expect(router.state.location.pathname).toBe('/')
+    expect(api.getSeason0Queue).not.toHaveBeenCalled()
   })
 })

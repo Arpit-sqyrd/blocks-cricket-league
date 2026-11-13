@@ -3,6 +3,9 @@
 // vite.config.ts swaps it in for lib/api.ts in `--mode mock` only; it never ships in a build.
 import type {
   Access,
+  PlayerStats,
+  RecentResult,
+  Winner,
   AdminPlayer,
   AdminRequests,
   Balance,
@@ -29,6 +32,13 @@ import { RpcError } from '../lib/api.ts'
 export * from '../lib/api.ts'
 
 const wait = <T>(value: T, ms = 220) => new Promise<T>((r) => setTimeout(() => r(value), ms))
+const RATINGS_ON = (() => {
+  try {
+    return localStorage.getItem('mock-ratings') === 'on'
+  } catch {
+    return false
+  }
+})()
 const clone = <T>(v: T): T => structuredClone(v)
 
 const NAMES = [
@@ -417,11 +427,13 @@ export const api = {
   },
   claimPlayer: () => wait({ ok: true, error: null, tries_left: null }),
   // localStorage 'mock-season0' = 'open' previews Season 0 before the reveal.
+  // localStorage 'mock-ratings' = 'on' previews the app with ratings switched on (Phase 6g: off).
   getPublicConfig: () =>
     wait({
       season0_reveal_at:
         localStorage.getItem('mock-season0') === 'open' ? iso(3 * 1440) : iso(-3 * 1440),
       min_players: 6,
+      ratings_enabled: RATINGS_ON,
     }),
   getMyAccess: () => wait(clone(access)),
   acknowledgeAccess: () => wait(undefined),
@@ -463,6 +475,91 @@ export const api = {
   },
   getLeaderboard: (tab: LeaderboardTab) => wait(leaderboard(tab)),
   getProfile: (playerId: string) => wait(profile(playerId === 'demo' ? ME : playerId)),
+  // Phase 6g: sample stats from the live-score shape; the numbers vary a little by player.
+  getPlayerStats: (playerId: string): Promise<PlayerStats | null> => {
+    const pid = playerId === 'demo' ? ME : playerId
+    const i = players.findIndex((p) => p.id === pid)
+    if (i < 0) return wait(null)
+    const runs = 120 - i * 7
+    const history = profile(pid).history.map((h) => ({
+      match_id: h.match_id,
+      played_at: h.played_at,
+      team: h.team,
+      captain: h.captain,
+      score: h.score,
+    }))
+    return wait({
+      player_id: pid,
+      display_name: players[i].display_name,
+      played: history.length,
+      won: history.filter((h) => h.score?.result === 'won').length,
+      lost: history.filter((h) => h.score?.result === 'lost').length,
+      tied: history.filter((h) => h.score?.result === 'tie').length,
+      batting: {
+        innings: 5,
+        runs,
+        balls: 80 - i,
+        fours: 9 - (i % 4),
+        sixes: 4 - (i % 3),
+        outs: 3,
+        highest: 38 - i,
+        average: Math.round((runs / 3) * 100) / 100,
+        strike_rate: Math.round(((runs * 100) / (80 - i)) * 100) / 100,
+      },
+      bowling: {
+        balls: 54,
+        runs: 70 + i,
+        wickets: 6 - (i % 4),
+        economy: Math.round((((70 + i) * 6) / 54) * 100) / 100,
+        best: { wickets: 2, runs: 9 + i },
+      },
+      fielding: { catches: 3 - (i % 3), run_outs: i % 2, stumpings: 0 },
+      history,
+    })
+  },
+  getRecentResults: (): Promise<RecentResult[]> =>
+    wait(
+      Object.values(matches)
+        .filter((m) => m.match.status === 'over' || m.match.status === 'closed')
+        .map((m) => {
+          const s = scores[m.match.id]
+          const w = m.match.winner ?? null
+          const name = (id: string | null) => players.find((p) => p.id === id)?.display_name ?? null
+          return {
+            match_id: m.match.id,
+            starts_at: m.match.starts_at,
+            venue: m.match.venue,
+            captain_a: name(m.match.captain_a),
+            captain_b: name(m.match.captain_b),
+            score: s
+              ? {
+                  runs: s.innings[0]?.runs ?? null,
+                  wickets: s.innings[0]?.wickets ?? null,
+                  balls: s.innings[0]?.legal_balls ?? null,
+                  opp_runs: s.innings[1]?.runs ?? null,
+                  opp_wickets: s.innings[1]?.wickets ?? null,
+                  opp_balls: s.innings[1]?.legal_balls ?? null,
+                  result: null,
+                }
+              : w
+                ? {
+                    runs: null,
+                    wickets: null,
+                    balls: null,
+                    opp_runs: null,
+                    opp_wickets: null,
+                    opp_balls: null,
+                    result:
+                      w === 'tie'
+                        ? ('tie' as const)
+                        : w === 'A'
+                          ? ('won' as const)
+                          : ('lost' as const),
+                  }
+                : null,
+          }
+        }),
+    ),
   proposeMatch: (startsAt: string, venue: string) => {
     const mid = `m${Object.keys(matches).length}`
     matches[mid] = {
@@ -528,7 +625,12 @@ export const api = {
   makeTeams: (matchId: string, captains?: CaptainPair) => {
     const r = row(matchId)
     const ins = r.participants.filter((p) => !p.left_at)
-    ins.forEach((p, i) => (p.team = AB[i % 2]))
+    // Ratings off (Phase 6g): captains on their sides, a toss, everyone else to pick.
+    ins.forEach((p, i) => {
+      p.team = RATINGS_ON ? AB[i % 2] : null
+      p.picked_at = null
+    })
+    r.match.first_pick = RATINGS_ON ? null : Math.random() < 0.5 ? 'A' : 'B'
     r.match.status = 'teams_set'
     r.match.captain_a = captains?.captain_a ?? ins[0].player_id
     r.match.captain_b = captains?.captain_b ?? ins[1].player_id
@@ -541,12 +643,36 @@ export const api = {
     }
     return wait(undefined, 400)
   },
+  pickPlayer: (matchId: string, playerId: string) => {
+    const r = row(matchId)
+    const ins = r.participants.filter((p) => !p.left_at)
+    const a = ins.filter((p) => p.team === 'A').length
+    const b = ins.filter((p) => p.team === 'B').length
+    const turn = a < b ? 'A' : b < a ? 'B' : (r.match.first_pick ?? 'A')
+    const p = ins.find((x) => x.player_id === playerId && !x.team)
+    if (!p) throw new RpcError('INVALID_TRANSITION')
+    p.team = turn
+    p.picked_at = new Date().toISOString()
+    return wait(undefined, 200)
+  },
+  undoPick: (matchId: string) => {
+    const picked = row(matchId)
+      .participants.filter((p) => !p.left_at && p.team && p.picked_at)
+      .sort((x, y) => y.picked_at!.localeCompare(x.picked_at!))
+    if (!picked[0]) throw new RpcError('INVALID_TRANSITION')
+    picked[0].team = null
+    picked[0].picked_at = null
+    return wait(undefined, 200)
+  },
   movePlayer: (matchId: string, playerId: string): Promise<Balance> => {
     const p = row(matchId).participants.find((x) => x.player_id === playerId)!
     p.team = p.team === 'A' ? 'B' : 'A'
     return wait(balance(matchId), 250)
   },
   startMatch: (matchId: string) => {
+    if (row(matchId).participants.some((p) => !p.left_at && !p.team)) {
+      throw new RpcError('PICKS_LEFT')
+    }
     Object.assign(row(matchId).match, { status: 'live', started_at: iso(0) })
     return wait(undefined, 400)
   },
@@ -555,8 +681,12 @@ export const api = {
     scores[matchId] = null
     return wait(undefined, 300)
   },
-  markOver: (matchId: string) => {
-    Object.assign(row(matchId).match, { status: 'over', over_at: iso(0) })
+  markOver: (matchId: string, winner: Winner | null = null) => {
+    Object.assign(row(matchId).match, {
+      status: 'over',
+      over_at: iso(0),
+      winner: scores[matchId] ? null : winner,
+    })
     return wait(undefined, 400)
   },
   playAgain: (matchId: string) => {
@@ -573,7 +703,7 @@ export const api = {
   },
   getPendingRating: (): Promise<PendingRating | null> =>
     wait(
-      queues.over.some((q) => !q.done)
+      RATINGS_ON && queues.over.some((q) => !q.done)
         ? {
             match_id: 'over',
             remaining: queues.over.filter((q) => !q.done).length,

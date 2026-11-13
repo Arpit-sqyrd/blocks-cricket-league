@@ -381,7 +381,7 @@ export default function SignIn() {
           <span className={styles.eyebrow}>Office Cricket League</span>
           <h1 className={styles.title}>Our box cricket, sorted</h1>
           <p className={`${styles.sub} ${styles.subFixed}`}>
-            Join matches, play on evenly matched teams, score live and see honest rankings.
+            Join matches, pick teams, score live and track your stats.
           </p>
         </header>
         <div className={styles.actions}>

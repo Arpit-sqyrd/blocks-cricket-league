@@ -70,6 +70,13 @@ describe('app shell', () => {
     expect(links).toEqual(['/', '/rankings', '/me'])
   })
 
+  it('OFF-07 with ratings off the bottom bar is Home, Me', async () => {
+    const off: Me = { ...SACHIN, config: { ...SACHIN.config, ratings_enabled: false } }
+    const nav = (await render('/', off)).split(NAV)[1]
+    const links = [...nav.matchAll(/href="([^"]+)"/g)].map((m) => m[1])
+    expect(links).toEqual(['/', '/me'])
+  })
+
   it('marks only the current tab active', async () => {
     const html = await render('/rankings')
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
