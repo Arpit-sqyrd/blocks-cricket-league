@@ -233,56 +233,71 @@ h1{font-size:22px;margin:0 0 6px}
 
 <!-- 6 WATCHING -->
 <style>
-.mini6{position:absolute;left:14px;right:14px;top:58px;height:118px;border:3px solid var(--chalk);border-radius:20px}
-.mini6 .pt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(90deg);width:30px;height:120px;background:var(--clay);border:2px solid #fff;border-radius:5px}
-.eq6{position:absolute;left:50%;top:186px;transform:translateX(-50%);background:#ffe27a;color:#1c1500;font:400 20px 'Bebas Neue';letter-spacing:.05em;padding:2px 14px;border-radius:99px;white-space:nowrap;box-shadow:0 4px 10px rgba(0,0,0,.3)}
-.card6{position:absolute;left:10px;right:10px;top:220px;bottom:58px;background:#fbf7ec;color:#1b1a16;border-radius:16px;padding:8px 10px;overflow:hidden;box-shadow:0 -6px 18px rgba(0,0,0,.25)}
-.card6 .tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid #1b1a16;margin:-2px -2px 4px}
-.card6 .tabs span{text-align:center;font:700 11px Inter;padding:5px 0 6px;color:#8a8473}
-.card6 .tabs .on{color:#1b1a16;border-bottom:3px solid #1f6b3a;margin-bottom:-2px}
-.sc{width:100%;border-collapse:collapse;font:500 11px Inter}
-.sc th{font:700 9.5px Inter;letter-spacing:.06em;color:#8a8473;text-align:right;padding:3px 0;border-bottom:1px solid #d8d0bd}
-.sc th:first-child,.sc td:first-child{text-align:left}
-.sc td{padding:3px 0;text-align:right;border-bottom:1px solid #ece5d3;vertical-align:top}
-.sc td:first-child b{font-weight:700}
-.sc td small{display:block;font-size:9.5px;color:#8a8473;font-weight:500}
-.sc .r{font-weight:800}
-.sc .live td{background:#eef8ee}
-.sc .sum td{font-weight:800;border-bottom:2px solid #1b1a16;background:transparent}
-.foot6{font:500 9.5px Inter;color:#6b6555;margin:4px 0;line-height:1.35}
-.foot6 b{color:#1b1a16}
+/* screen 6: square, sober, broadcast-scorecard style. No pills, no rounded cards. */
+.s6{position:absolute;inset:0;display:flex;flex-direction:column;background:#0b2412;font-family:Inter,sans-serif}
+.s6 .band{position:relative;height:150px;flex:none;background:repeating-linear-gradient(90deg,var(--grass-a) 0 38px,var(--grass-b) 38px 76px);border-bottom:3px solid #fff}
+.s6 .band .ln{position:absolute;left:14px;right:14px;top:14px;bottom:14px;border:2px solid rgba(255,255,255,.75)}
+.s6 .band .pt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:150px;height:26px;background:var(--clay);border:2px solid #fff}
+.s6 .band .who{position:absolute;font:700 10.5px Inter;letter-spacing:.06em;text-transform:uppercase;background:#0b2412;color:#fff;padding:3px 7px}
+.s6 .band .who b{font:400 15px 'Bebas Neue';letter-spacing:.04em;color:#ffe27a;margin-left:5px}
+.s6 .band .mark{position:absolute;width:12px;height:12px;border:2px solid #fff}
+.s6 .head{display:grid;grid-template-columns:1fr auto;align-items:end;padding:10px 14px 8px;border-bottom:1px solid rgba(255,255,255,.18)}
+.s6 .head .t{font:700 10px Inter;letter-spacing:.14em;color:rgba(255,255,255,.6);text-transform:uppercase}
+.s6 .head .tot{font:400 40px 'Bebas Neue';line-height:.9;letter-spacing:.01em}
+.s6 .head .tot small{font-size:20px;color:rgba(255,255,255,.6);margin-left:6px}
+.s6 .head .rq{text-align:right;font:600 11px Inter;color:rgba(255,255,255,.75);line-height:1.4}
+.s6 .head .rq b{display:block;font:400 22px 'Bebas Neue';color:#ffe27a;letter-spacing:.03em}
+.s6 .tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid rgba(255,255,255,.18)}
+.s6 .tabs span{padding:8px 14px;font:700 10.5px Inter;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.5)}
+.s6 .tabs .on{color:#fff;box-shadow:inset 0 -3px 0 #ffe27a}
+.s6 table{width:100%;border-collapse:collapse;font:500 11.5px Inter;font-variant-numeric:tabular-nums}
+.s6 th{font:700 9.5px Inter;letter-spacing:.08em;color:rgba(255,255,255,.5);text-align:right;padding:6px 6px 4px;border-bottom:1px solid rgba(255,255,255,.18)}
+.s6 td{padding:5px 6px;text-align:right;border-bottom:1px solid rgba(255,255,255,.08);vertical-align:top}
+.s6 th:first-child,.s6 td:first-child{text-align:left;padding-left:14px}
+.s6 th:last-child,.s6 td:last-child{padding-right:14px}
+.s6 td small{display:block;font-size:10px;color:rgba(255,255,255,.55);font-weight:500;margin-top:1px}
+.s6 .r{font-weight:800;color:#fff}
+.s6 .on td:first-child{box-shadow:inset 3px 0 0 #ffe27a}
+.s6 .sum td{font-weight:800;border-bottom:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04)}
+.s6 .fow{padding:6px 14px;font:500 10px Inter;color:rgba(255,255,255,.6);line-height:1.45;border-bottom:1px solid rgba(255,255,255,.18)}
+.s6 .fow b{color:#fff;font-weight:700}
+.s6 .nav6{position:absolute;left:0;right:0;bottom:0;background:#0b2412;height:52px;display:grid;grid-template-columns:1fr 1fr;align-items:center;text-align:center;font:400 16px 'Bebas Neue';letter-spacing:.12em;color:rgba(255,255,255,.55);border-top:1px solid rgba(255,255,255,.18)}
+.s6 .nav6 .on{color:#fff;box-shadow:inset 0 3px 0 #ffe27a;height:100%;display:grid;place-items:center}
+.s6 .live{color:var(--live);font:700 10px Inter;letter-spacing:.12em}
 </style>
 <div class="col">
 <p class="name">6 · Watching live, with the scorecard</p>
-<p class="tagline">The ground stays at the top, small: who's batting, who's bowling, and what's needed. Below it sits a traditional scorecard, like a printed scorebook page: batting with how each batter was out, extras, total, fall of wickets, then bowling.</p>
-<div class="phone">
-  <div class="pill" style="top:12px"><span>Aman <b style="font-size:20px">72/4</b> <span class="mut">(6)</span></span><span style="color:var(--live)">● LIVE</span><span>Priya <b style="font-size:20px;color:#ffe27a">51/3</b> <span class="mut">(3.4)</span></span></div>
-  <div class="mini6"><div class="pt"></div></div>
-  <div class="tok b s me" style="left:78px;top:100px">R</div><div class="tag" style="left:30px;top:142px">Rohan * <b>24</b></div>
-  <div class="tok b s" style="left:198px;top:100px">D</div><div class="tag" style="left:184px;top:142px">Dev <b>11</b></div>
-  <div class="tok a s" style="left:138px;top:66px">S</div><div class="tag" style="left:170px;top:68px">Sachin bowling</div>
-  <div class="eq6">Need 22 from 14 · RRR 9.4</div>
-  <div class="card6">
-    <div class="tabs"><span class="on">Team Priya · batting</span><span>Team Aman · 72/4</span></div>
-    <table class="sc">
-      <tr><th>BATTER</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
-      <tr><td><b>Isha</b><small>c Meera b Sachin</small></td><td class="r">8</td><td>6</td><td>1</td><td>0</td><td>133</td></tr>
-      <tr><td><b>Kiran</b><small>run out (Arjun)</small></td><td class="r">2</td><td>4</td><td>0</td><td>0</td><td>50</td></tr>
-      <tr class="live"><td><b>Rohan *</b><small>not out</small></td><td class="r">24</td><td>15</td><td>3</td><td>1</td><td>160</td></tr>
-      <tr><td><b>Meghna</b><small>b Neha</small></td><td class="r">4</td><td>5</td><td>0</td><td>0</td><td>80</td></tr>
-      <tr class="live"><td><b>Dev</b><small>not out</small></td><td class="r">11</td><td>9</td><td>1</td><td>0</td><td>122</td></tr>
-      <tr class="sum"><td>Total <small style="display:inline;font-weight:500">Extras 2 (wd 1, nb 1)</small></td><td colspan="5">51/3 · 3.4 ov</td></tr>
-    </table>
-    <p class="foot6"><b>Yet to bat:</b> Vikram &nbsp; <b>Fall of wickets:</b> 9-1 (Isha), 14-2 (Kiran), 26-3 (Meghna)</p>
-    <table class="sc">
-      <tr><th>BOWLER</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECON</th></tr>
-      <tr class="live"><td><b>Sachin</b></td><td>0.4</td><td>0</td><td>5</td><td class="r">1</td><td>7.5</td></tr>
-      <tr><td><b>Neha</b></td><td>2</td><td>0</td><td>28</td><td class="r">1</td><td>14.0</td></tr>
-      <tr><td><b>Aman</b></td><td>1</td><td>0</td><td>16</td><td class="r">0</td><td>16.0</td></tr>
-    </table>
+<p class="tagline">Square and sober, like a TV or newspaper scorecard: no rounded boxes or pills. The ground is a thin strip across the top showing who's at the crease; the rest is a proper scorecard with hairline rules and aligned numbers.</p>
+<div class="phone"><div class="s6">
+  <div class="band"><div class="ln"></div><div class="pt"></div>
+    <span class="mark" style="left:75px;top:62px;background:var(--b)"></span><span class="who" style="left:22px;top:24px">Rohan * <b>24 (15)</b></span>
+    <span class="mark" style="left:221px;top:62px;background:var(--b)"></span><span class="who" style="right:22px;top:24px">Dev <b>11 (9)</b></span>
+    <span class="who" style="left:50%;transform:translateX(-50%);bottom:22px">Sachin <b>0.4 – 5 – 1</b></span>
+    <span class="who" style="right:22px;bottom:22px;background:transparent;padding:0"><span class="live">● LIVE</span></span>
   </div>
-  <div class="sheet" style="padding-top:0;height:58px;border-radius:0"><div class="nav" style="margin-top:0;border-top:none"><span class="on">Home</span><span>Me</span></div></div>
-</div>
+  <div class="head">
+    <div><div class="t">Team Priya · 2nd innings</div><div class="tot">51/3<small>3.4 ov</small></div></div>
+    <div class="rq">Target 73<b>22 off 14</b>Req. rate 9.4</div>
+  </div>
+  <div class="tabs"><span class="on">Team Priya 51/3</span><span>Team Aman 72/4</span></div>
+  <table>
+    <tr><th>BATTER</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
+    <tr><td>Isha<small>c Meera b Sachin</small></td><td class="r">8</td><td>6</td><td>1</td><td>0</td><td>133.3</td></tr>
+    <tr><td>Kiran<small>run out (Arjun)</small></td><td class="r">2</td><td>4</td><td>0</td><td>0</td><td>50.0</td></tr>
+    <tr class="on"><td>Rohan *<small>not out</small></td><td class="r">24</td><td>15</td><td>3</td><td>1</td><td>160.0</td></tr>
+    <tr><td>Meghna<small>b Neha</small></td><td class="r">4</td><td>5</td><td>0</td><td>0</td><td>80.0</td></tr>
+    <tr class="on"><td>Dev<small>not out</small></td><td class="r">11</td><td>9</td><td>1</td><td>0</td><td>122.2</td></tr>
+    <tr class="sum"><td>Extras <small style="display:inline;margin-left:4px">wd 1, nb 1</small></td><td>2</td><td colspan="4" style="text-align:right">Total 51/3 (3.4)</td></tr>
+  </table>
+  <div class="fow"><b>Yet to bat</b> Vikram · <b>Fall of wickets</b> 9-1 Isha, 14-2 Kiran, 26-3 Meghna</div>
+  <table>
+    <tr><th>BOWLER</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECON</th></tr>
+    <tr class="on"><td>Sachin</td><td>0.4</td><td>0</td><td>5</td><td class="r">1</td><td>7.50</td></tr>
+    <tr><td>Neha</td><td>2.0</td><td>0</td><td>28</td><td class="r">1</td><td>14.00</td></tr>
+    <tr><td>Aman</td><td>1.0</td><td>0</td><td>16</td><td class="r">0</td><td>16.00</td></tr>
+  </table>
+  <div class="nav6"><span class="on">HOME</span><span>ME</span></div>
+</div></div>
 </div>
 
 <!-- 7 RESULT -->
