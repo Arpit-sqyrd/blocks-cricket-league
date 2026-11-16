@@ -1,6 +1,7 @@
-/* Home (docs/PLAN.md → Screens → Home, "Visual system"). */
+/* Home (The Ground, screen 2): a top pill, the next match as a small ground with who's in, then
+   upcoming matches and recent results on the bench. */
 .screen {
-  padding: 28px var(--gutter) var(--gutter);
+  padding: 14px var(--gutter) var(--gutter);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -11,6 +12,10 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 99px;
+  background: var(--color-board);
+  border: 1px solid var(--color-border);
 }
 
 .greeting {
@@ -22,7 +27,7 @@
 
 .eyebrow {
   font-family: var(--font-heading);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -31,7 +36,7 @@
 
 .title {
   margin: 0;
-  font-size: 26px;
+  font-size: 30px;
   overflow-wrap: anywhere;
 }
 
@@ -49,16 +54,35 @@
 .hero {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 18px;
-  border-radius: 20px;
-  border: 1px solid rgba(201, 168, 76, 0.6);
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(201, 168, 76, 0.22), transparent 55%),
-    linear-gradient(160deg, var(--color-panel-elevated), var(--color-panel));
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
   box-shadow: var(--card-shadow);
   color: var(--color-text);
   text-decoration: none;
+}
+
+.heroHead {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.heroCourt {
+  min-height: 150px;
+  padding: 22px 16px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.heroTag {
+  align-self: flex-end;
 }
 
 .heroEyebrow {
@@ -72,9 +96,11 @@
 
 .heroTitle,
 .heroTitleLink {
-  font-family: var(--font-heading);
-  font-size: 22px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1.05;
   color: var(--color-text);
   text-decoration: none;
 }
@@ -115,12 +141,13 @@
 }
 
 .imIn {
+  flex: 1;
   min-height: var(--tap-target);
   padding: 0 22px;
   border-radius: var(--radius-md);
   border: none;
-  background: var(--color-gold);
-  color: var(--color-ground);
+  background: var(--color-cta);
+  color: var(--color-cta-ink);
   font-family: var(--font-heading);
   font-weight: 800;
   font-size: 15px;
@@ -169,10 +196,10 @@
 }
 
 .h2 {
-  margin: 4px 0 0;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 400;
+  margin: 8px 0 0;
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
@@ -194,9 +221,10 @@
 }
 
 .matchWhen {
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  line-height: 1;
 }
 
 .matchSub {
@@ -243,7 +271,7 @@
   min-height: var(--tap-target);
   padding: 0 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-gold);
+  border: 2px solid var(--color-border-strong);
   background: none;
   color: var(--color-gold);
   font: inherit;
@@ -300,6 +328,8 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
+  border-top: 1px dashed var(--color-border-strong);
+  padding-top: 6px;
 }
 
 .resultWinner {
@@ -310,8 +340,9 @@
 }
 
 .resultScore {
-  font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  line-height: 1;
   white-space: nowrap;
 }

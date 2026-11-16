@@ -44,7 +44,7 @@
 .progress span {
   display: block;
   height: 6px;
-  background: var(--color-gold);
+  background: var(--color-cta);
 }
 
 .completion {
@@ -93,8 +93,8 @@
 
 .title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 30px;
+  font-weight: 400;
 }
 
 .muted {
@@ -192,7 +192,7 @@
 }
 
 .numOn {
-  background: var(--color-gold);
+  background: var(--color-cta);
   border-color: var(--color-gold);
   color: var(--color-ground);
 }
@@ -232,7 +232,7 @@
   min-height: 52px;
   border-radius: var(--radius-md);
   border: none;
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
   font-family: var(--font-heading);
   font-weight: 700;

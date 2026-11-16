@@ -4,13 +4,20 @@ import {
   allowedWickets,
   ballLabel,
   ballWords,
+  economy,
   howOutText,
   lastWicket,
   needText,
   nextBatters,
+  outBatters,
   overLabel,
+  requiredRate,
   resultText,
+  runRate,
+  strikeRate,
   teamLabel,
+  topPerformers,
+  yetToBat,
 } from './score.ts'
 
 const names: Record<string, string> = { a: 'Aman', r: 'Rohan', m: 'Meera', s: 'Sachin' }
@@ -130,5 +137,76 @@ describe('SCORE-15 score helpers', () => {
       'b Sachin',
     )
     expect(howOutText(batter({ out: true, how_out: 'run_out' }), nameOf)).toBe('run out')
+  })
+
+  it('SCORE-21 run rate, required rate, strike rate and economy', () => {
+    expect(runRate(innings())).toBeNull()
+    expect(runRate(innings({ runs: 51, legal_balls: 22 }))).toBe('13.9')
+    const score: Score = {
+      scorer_id: 's',
+      target: 73,
+      result: null,
+      innings: [
+        innings({ ended: true, runs: 72 }),
+        innings({ number: 2, runs: 51, legal_balls: 22 }),
+      ],
+    }
+    // 22 needed from 14 balls.
+    expect(requiredRate(score)).toBe('9.4')
+    expect(requiredRate({ ...score, innings: [score.innings[0]] })).toBeNull()
+    expect(
+      requiredRate({ ...score, innings: [score.innings[0], { ...score.innings[1], ended: true }] }),
+    ).toBeNull()
+    expect(strikeRate(batter({ runs: 8, balls: 5 }))).toBe('160.0')
+    expect(strikeRate(batter({}))).toBe('–')
+    expect(economy({ runs: 15, legal_balls: 12 })).toBe('7.50')
+    expect(economy({ runs: 1, legal_balls: 0 })).toBe('–')
+  })
+
+  it('SCORE-21 yet to bat and the batters out', () => {
+    const ps = [...['a', 'r', 'm', 's'].map((id) => part(id, 'A')), part('x', 'B')]
+    const inn = innings({
+      batters: [
+        batter({ player_id: 'a', runs: 4, out: true, how_out: 'bowled' }),
+        batter({ player_id: 'r', runs: 9 }),
+        batter({ player_id: 'm', runs: 2 }),
+      ],
+    })
+    expect(yetToBat(inn, ps)).toEqual(['s'])
+    expect(outBatters(inn).map((b) => [b.player_id, b.runs])).toEqual([['a', 4]])
+  })
+
+  it('SCORE-21 top performers: most runs (fewer balls wins a tie), most wickets (fewer runs)', () => {
+    const bowl = (player_id: string, wickets: number, runs: number) => ({
+      player_id,
+      wickets,
+      runs,
+      legal_balls: 6,
+    })
+    const score: Score = {
+      scorer_id: 's',
+      target: 30,
+      result: null,
+      innings: [
+        innings({
+          batters: [
+            batter({ player_id: 'a', runs: 12, balls: 9 }),
+            batter({ player_id: 'r', runs: 12, balls: 7 }),
+          ],
+          bowlers: [bowl('m', 2, 14), bowl('s', 1, 3)],
+        }),
+        innings({
+          number: 2,
+          batting_team: 'B',
+          batters: [batter({ player_id: 'm', runs: 5, balls: 4 })],
+          bowlers: [bowl('a', 2, 9)],
+        }),
+      ],
+    }
+    expect(topPerformers(score)).toEqual({
+      bat: { player_id: 'r', runs: 12, balls: 7 },
+      bowl: { player_id: 'a', wickets: 2, runs: 9 },
+    })
+    expect(topPerformers({ ...score, innings: [innings()] })).toEqual({ bat: null, bowl: null })
   })
 })

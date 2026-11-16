@@ -85,6 +85,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 42. Captains pick in turns — toss, pick, undo, PICKS_LEFT; PICK-01..14.
 - [x] 43. Results and stats — Who won at End match, get_player_stats, stats page, Recent results; RES-01..04, STAT-01..08.
 - [x] 44. Copy and onboarding — welcome line, play-first intro, docs/group-message.md. CI flake fixed on the way: LB-03 now compares against a snapshot 1 s before the latest.
+- [ ] 45. The Ground redesign
 
 ## Phase 7 — Ship
 

@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
-import { Avatar } from '../components/Avatar.tsx'
+import { Counter, Counters, Court, Half, Tag } from '../components/Ground.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
-import { api, type CaptainPair, type Match, type Participant } from '../lib/api.ts'
+import { api, type CaptainPair, type Match, type Participant, type Score } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
+import { overLabel, resultText, topPerformers, total } from '../lib/score.ts'
 import { shouldOfferAlerts } from '../lib/push.ts'
 import {
   clock,
@@ -277,26 +278,35 @@ function MatchView({ matchId }: { matchId: string }) {
     </div>
   )
 
+  // A player is a counter on their team's half (The Ground): C for the captain, a ring for you,
+  // and a small note for You, New, or the overall when ratings are on.
   const playerRow = (p: Participant, team: 'A' | 'B') => {
     const captain = isCaptain(p.player_id)
     const isNew =
       match.status === 'teams_set' && !captain && now - new Date(p.joined_at).getTime() < NEW_FOR_MS
+    const notes = [
+      captain ? 'Captain' : null,
+      p.player_id === me?.id ? 'You' : null,
+      isNew ? 'New' : null,
+      on ? formatScore(overall.get(p.player_id)) : null,
+    ].filter(Boolean)
     const body = (
-      <>
-        <Avatar id={p.player_id} name={nameOf(p.player_id)} size={30} />
-        {/* Name on one line; captain, you and New as small tags below, so nothing is cut off. */}
-        <span className={styles.playerName}>
-          <span className={styles.nameLine}>{nameOf(p.player_id)}</span>
-          {(captain || p.player_id === me?.id || isNew) && (
-            <span className={styles.tags}>
-              {captain && <span className={styles.tagCaptain}>Captain</span>}
-              {p.player_id === me?.id && <span className={styles.you}>You</span>}
-              {isNew && <span className={styles.new}>New</span>}
-            </span>
-          )}
-        </span>
-        {on && <span className={styles.ovr}>{formatScore(overall.get(p.player_id))}</span>}
-      </>
+      <Counter
+        name={nameOf(p.player_id)}
+        side={team}
+        captain={captain}
+        me={p.player_id === me?.id}
+        note={
+          notes.length > 0
+            ? notes.map((n, i) => (
+                <span key={i}>
+                  {i > 0 && ' · '}
+                  <span>{n}</span>
+                </span>
+              ))
+            : undefined
+        }
+      />
     )
     return (
       <li key={p.player_id}>
@@ -319,15 +329,29 @@ function MatchView({ matchId }: { matchId: string }) {
     )
   }
 
+  // The two teams on the court. While captains pick, the half whose turn it is glows.
   const board = (
-    <div className={styles.board}>
+    <Court halves pitch className={styles.boardCourt}>
       {(['A', 'B'] as const).map((team) => (
-        <div key={team} className={team === 'A' ? styles.sideA : styles.sideB}>
-          <h2 className={styles.sideTitle}>{teamName(team)}</h2>
-          <ul className={styles.players}>{side(team).map((p) => playerRow(p, team))}</ul>
-        </div>
+        <Half
+          key={team}
+          side={team}
+          lit={isPicking && turn === team}
+          label={
+            <Tag as="h2" className={styles.sideTitle}>
+              {teamName(team)}
+            </Tag>
+          }
+        >
+          <Counters>{side(team).map((p) => playerRow(p, team))}</Counters>
+        </Half>
       ))}
-    </div>
+      {isPicking && !anyPicked && match.first_pick && (
+        <span className={styles.coin} aria-hidden="true">
+          Toss
+        </span>
+      )}
+    </Court>
   )
 
   const captainsPanel = amIn && (
@@ -422,8 +446,7 @@ function MatchView({ matchId }: { matchId: string }) {
                 disabled={busy}
                 onClick={() => pick.mutate(p.player_id)}
               >
-                <Avatar id={p.player_id} name={nameOf(p.player_id)} size={30} />
-                <span className={styles.nameLine}>{nameOf(p.player_id)}</span>
+                <Counter name={nameOf(p.player_id)} />
                 <span className={styles.srOnly}> to {teamName(turn)}</span>
               </button>
             </li>
@@ -478,19 +501,21 @@ function MatchView({ matchId }: { matchId: string }) {
           {inList.length === 0 ? (
             <p className={styles.muted}>Nobody yet. Be the first.</p>
           ) : (
-            <ul className={styles.faces}>
-              {inList.map((p) => (
-                <li key={p.player_id}>
-                  <Link to={`/players/${p.player_id}`} className={styles.face}>
-                    <Avatar id={p.player_id} name={nameOf(p.player_id)} size={40} />
-                    <span className={styles.faceName}>
-                      {nameOf(p.player_id)}
-                      {p.player_id === me?.id ? ' (you)' : ''}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <Court pitch className={styles.whoCourt}>
+              <Counters>
+                {inList.map((p) => (
+                  <li key={p.player_id}>
+                    <Link to={`/players/${p.player_id}`} className={styles.face}>
+                      <Counter
+                        name={nameOf(p.player_id)}
+                        label={`${nameOf(p.player_id)}${p.player_id === me?.id ? ' (you)' : ''}`}
+                        me={p.player_id === me?.id}
+                      />
+                    </Link>
+                  </li>
+                ))}
+              </Counters>
+            </Court>
           )}
           <p className={styles.muted}>{outList.length} can’t make it</p>
         </div>
@@ -609,17 +634,31 @@ function MatchView({ matchId }: { matchId: string }) {
   } else {
     stage = (
       <>
-        {score.data && (
-          <MatchScoreCard
-            score={score.data}
-            match={match}
-            nameOf={nameOf}
-            meId={me?.id}
-            amIn={amIn}
+        {hasTeams && (
+          <ResultGround
+            score={score.data ?? null}
+            teamName={teamName}
+            players={(team) =>
+              side(team).map((p) => (
+                <li key={p.player_id}>
+                  <Link to={`/players/${p.player_id}`} className={styles.face}>
+                    <Counter
+                      name={nameOf(p.player_id)}
+                      side={team}
+                      size="s"
+                      captain={isCaptain(p.player_id)}
+                    />
+                  </Link>
+                </li>
+              ))
+            }
           />
         )}
-        {!score.data && <p className={styles.muted}>No score kept</p>}
-        {hasTeams && board}
+        {score.data ? (
+          <TopPerformers score={score.data} nameOf={nameOf} matchId={match.id} />
+        ) : (
+          !hasTeams && <p className={styles.muted}>No score kept</p>
+        )}
         {on && match.status === 'over' && amIn && (
           <Link to="/rate" className={styles.rateCard}>
             <span className={styles.rateTitle}>Rate your teammates ›</span>
@@ -708,5 +747,95 @@ function MatchView({ matchId }: { matchId: string }) {
         ))}
       <AlertsPrompt open={offerAlerts} onClose={() => setOfferAlerts(false)} />
     </section>
+  )
+}
+
+// ---------------------------------------------------------------- the result (The Ground, screen 7)
+
+// Each team's total painted on its own half; the winning half glows gold, the other dims. The
+// result comes only from the live score, so a match nobody scored shows both halves plain.
+function ResultGround({
+  score,
+  teamName,
+  players,
+}: {
+  score: Score | null
+  teamName: (team: 'A' | 'B') => string
+  players: (team: 'A' | 'B') => ReactNode
+}) {
+  const result = score?.result ?? null
+  const winner = result && !result.tie ? result.winner : null
+  return (
+    <>
+      <Court halves className={styles.resultCourt}>
+        {(['A', 'B'] as const).map((team) => {
+          const inn = score?.innings.find((i) => i.batting_team === team)
+          return (
+            <Half
+              key={team}
+              side={team}
+              lit={winner === team}
+              dim={!!winner && winner !== team}
+              label={
+                <Tag as="h2" className={styles.sideTitle}>
+                  {teamName(team)}
+                </Tag>
+              }
+            >
+              {inn && (
+                <p className={styles.painted}>
+                  {total(inn)}
+                  <span className={styles.paintedOvers}> ({overLabel(inn.legal_balls)} ov)</span>
+                </p>
+              )}
+              <Counters>{players(team)}</Counters>
+            </Half>
+          )
+        })}
+      </Court>
+      <p className={styles.resultLine} aria-live="polite">
+        {!score
+          ? 'No score kept'
+          : result
+            ? resultText(result, teamName)
+            : 'The score wasn’t finished'}
+      </p>
+    </>
+  )
+}
+
+function TopPerformers({
+  score,
+  nameOf,
+  matchId,
+}: {
+  score: Score
+  nameOf: (id: string) => string
+  matchId: string
+}) {
+  const top = topPerformers(score)
+  return (
+    <div className={styles.performers}>
+      {(top.bat || top.bowl) && <h2 className={styles.h2}>Top performers</h2>}
+      {top.bat && (
+        <p className={styles.perfLine}>
+          <span>Bat · {nameOf(top.bat.player_id)}</span>
+          <span className={styles.perfNum}>
+            {top.bat.runs} ({top.bat.balls})
+          </span>
+        </p>
+      )}
+      {top.bowl && (
+        <p className={styles.perfLine}>
+          <span>Bowl · {nameOf(top.bowl.player_id)}</span>
+          <span className={styles.perfNum}>
+            {top.bowl.wickets}–{top.bowl.runs}
+          </span>
+        </p>
+      )}
+      <Link to={`/matches/${matchId}/score`} className={styles.ghostLink}>
+        Scorecard ›
+      </Link>
+    </div>
   )
 }

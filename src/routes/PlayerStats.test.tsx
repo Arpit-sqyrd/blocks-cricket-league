@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { meQuery, type Me } from '../auth/session.ts'
@@ -87,9 +87,13 @@ describe('Player stats (ratings off)', () => {
     renderPlayer()
     expect(await screen.findByRole('heading', { level: 1, name: 'Priya' })).toBeTruthy()
     expect(screen.getByText('3 matches · 2 won · 1 lost')).toBeTruthy()
-    const tile = (section: string, label: string) =>
-      within(screen.getByRole('region', { name: section })).getByText(label).nextSibling
+    // The Ground: batting, bowling and fielding sit behind Bat / Bowl / Field tabs.
+    const TAB = { Batting: 'Bat', Bowling: 'Bowl', Fielding: 'Field' } as const
+    const tile = (section: keyof typeof TAB, label: string) => {
+      fireEvent.click(screen.getByRole('button', { name: TAB[section] }))
+      return within(screen.getByRole('region', { name: section })).getByText(label).nextSibling
         ?.textContent
+    }
     expect(tile('Batting', 'Runs')).toBe('31')
     expect(tile('Batting', 'Strike rate')).toBe('155.0')
     expect(tile('Batting', '4s / 6s')).toBe('3 / 2')

@@ -317,7 +317,8 @@ describe('SCORE-18 live view', () => {
     )
     const user = renderAs('Aman')
     expect(await screen.findByText('Team Aman need 10 from 9 balls')).toBeTruthy()
-    expect(screen.getByText('15/0')).toBeTruthy()
+    // The first innings total is on its innings tab.
+    expect(screen.getByRole('button', { name: 'Team Sachin 15/0' })).toBeTruthy()
     expect(screen.getByText('6/0')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '4 runs' })).toBeNull()
     expect(screen.getByText('Full scorecard')).toBeTruthy()

@@ -140,3 +140,66 @@ export const total = (innings: Pick<Innings, 'runs' | 'wickets'>) =>
 
 /** The innings being played or just finished. */
 export const currentInnings = (score: Score) => score.innings[score.innings.length - 1]
+
+// ---------------------------------------------------------------- scorecard extras (Phase 6h)
+// Worked out from get_score on the phone (no database change): run rates, who's yet to bat, the
+// batters out so far, and the match's top performers.
+
+const rate = (runs: number, legalBalls: number) => (legalBalls > 0 ? (runs * 6) / legalBalls : null)
+
+/** Runs per over so far: "13.9", or null before the first legal ball. */
+export function runRate(innings: Pick<Innings, 'runs' | 'legal_balls'>) {
+  const r = rate(innings.runs, innings.legal_balls)
+  return r === null ? null : r.toFixed(1)
+}
+
+/** Runs per over the chasing side needs: "9.4", or null when there's no chase on. */
+export function requiredRate(score: Score) {
+  const second = score.innings[1]
+  if (!second || second.ended || score.target == null) return null
+  const left = ballsLeft(second)
+  if (left === 0) return null
+  return ((Math.max(0, score.target - second.runs) * 6) / left).toFixed(1)
+}
+
+/** Strike rate: runs per 100 balls faced, "160.0"; "–" before a ball is faced. */
+export const strikeRate = (b: Pick<BatterLine, 'runs' | 'balls'>) =>
+  b.balls > 0 ? ((b.runs * 100) / b.balls).toFixed(1) : '–'
+
+/** Economy: runs per over, "7.50"; "–" before a legal ball. */
+export const economy = (b: { runs: number; legal_balls: number }) => {
+  const r = rate(b.runs, b.legal_balls)
+  return r === null ? '–' : r.toFixed(2)
+}
+
+/** Players on the batting side who haven't batted yet. */
+export const yetToBat = (innings: Innings, participants: Participant[]) =>
+  nextBatters(innings, participants)
+
+/** The batters out so far, in batting order. */
+export const outBatters = (innings: Innings) => innings.batters.filter((b) => b.out)
+
+export type TopPerformers = {
+  bat: { player_id: string; runs: number; balls: number } | null
+  bowl: { player_id: string; wickets: number; runs: number } | null
+}
+
+/** The match's best batting (most runs, fewer balls breaks a tie) and bowling (most wickets, fewer runs). */
+export function topPerformers(score: Score): TopPerformers {
+  let bat: TopPerformers['bat'] = null
+  let bowl: TopPerformers['bowl'] = null
+  for (const inn of score.innings) {
+    for (const b of inn.batters) {
+      if (b.runs > 0 && (!bat || b.runs > bat.runs || (b.runs === bat.runs && b.balls < bat.balls)))
+        bat = { player_id: b.player_id, runs: b.runs, balls: b.balls }
+    }
+    for (const b of inn.bowlers) {
+      if (
+        b.wickets > 0 &&
+        (!bowl || b.wickets > bowl.wickets || (b.wickets === bowl.wickets && b.runs < bowl.runs))
+      )
+        bowl = { player_id: b.player_id, wickets: b.wickets, runs: b.runs }
+    }
+  }
+  return { bat, bowl }
+}

@@ -10,8 +10,8 @@ test('PWA-01 manifest, icons and service worker are in place', async ({ page, re
     name: 'Office Cricket League',
     short_name: 'OCL',
     display: 'standalone',
-    theme_color: '#0B1E3D',
-    background_color: '#0B1E3D',
+    theme_color: '#0B2412',
+    background_color: '#0B2412',
   })
   const sizes = manifest.icons.map(
     (i: { sizes: string; purpose: string }) => `${i.sizes} ${i.purpose}`,

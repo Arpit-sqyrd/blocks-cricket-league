@@ -1,42 +1,71 @@
-/* Design tokens from docs/PLAN.md → "UI / UX direction". Components use these, never raw hex. */
+/* Design tokens: "The Ground" (Phase 6h, design-reference/the-ground.html, approved by Jerry
+   2026-11-16). Components use these, never raw hex. The page is the dark "bench"; the grass, chalk
+   lines and clay pitch appear where the screen shows the court. Text always sits on a solid
+   surface so it stays readable outdoors. */
 :root {
-  /* Surfaces */
-  --color-ground: #0b1e3d;
-  --color-panel: #0f2550;
-  --color-panel-raised: #143063;
-  --color-deep: #060e1f;
+  /* Surfaces: the bench (page), its panels, and deeper wells */
+  --color-ground: #0b2412;
+  --color-panel: #12301b;
+  --color-panel-raised: #183c22;
+  --color-panel-elevated: #1e4a2a;
+  --color-deep: #071a0d;
+  --color-board: rgba(8, 28, 14, 0.9); /* labels and pills floating on the grass */
+
+  /* The ground */
+  --grass-a: #2f8f4a;
+  --grass-b: #2a8444;
+  --grass: repeating-linear-gradient(90deg, var(--grass-a) 0 38px, var(--grass-b) 38px 76px);
+  --chalk: rgba(255, 255, 255, 0.88);
+  --chalk-soft: rgba(255, 255, 255, 0.45);
+  --clay: #d9c08a;
+
+  /* Teams: counters are yellow for Team A, blue for Team B */
+  --team-a: #ffc93c;
+  --team-a-ink: #1c1500;
+  --team-b: #2bb3ff;
+  --team-b-ink: #001a2b;
+  --lit-a: rgba(255, 201, 60, 0.26);
+  --lit-b: rgba(43, 179, 255, 0.2);
 
   /* Accents */
-  --color-gold: #c9a84c;
-  --color-gold-light: #e2cc96;
-  --color-secondary: #99e5ef;
-  --color-negative: #f0997b;
+  --color-gold: #ffe27a; /* highlights: the score that matters, the active tab */
+  --color-gold-light: #fff1b8;
+  --color-secondary: #7cc8ff;
+  --color-negative: #ff8f85;
+  --color-win: #7dffa1;
+  --color-loss: #ffb3ad;
+  --color-cta: #ffffff; /* main buttons: white with bench-green text */
+  --color-cta-ink: #0b2412;
+  --ball-red: radial-gradient(circle at 35% 30%, #ff8a7a, #c8231a 60%, #8e140e);
+  --ball-blue: radial-gradient(circle at 35% 30%, #8fd0ff, #1f6fd1 60%, #0d3f86);
+  --ball-gold: radial-gradient(circle at 35% 30%, #fff3b8, #e2b53c 60%, #a87c14);
 
-  /* Phase 6b visual system: an elevated card, and tier colours by overall rating */
-  --color-panel-elevated: #183a75;
-  --card-border: 1px solid rgba(226, 204, 150, 0.22);
-  --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  /* Kept for the ratings screens (Phase 6b), now on the ground palette */
+  --card-border: 1px solid rgba(255, 255, 255, 0.12);
+  --card-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
   --tier-bronze: #d9a06b;
   --tier-silver: #d5dde8;
   --tier-gold: #f0cd63;
 
   /* Text and lines */
   --color-text: #ffffff;
-  --color-text-muted: rgba(255, 255, 255, 0.68); /* minimum for 4.5:1 on ground */
+  --color-text-muted: rgba(255, 255, 255, 0.7); /* 4.5:1 or better on every bench surface */
   --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-strong: rgba(255, 255, 255, 0.24);
+  --color-border-strong: rgba(255, 255, 255, 0.26);
 
-  /* Type */
-  --font-heading: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'DM Sans', 'Helvetica Neue', Arial, sans-serif;
+  /* Type: Bebas Neue for scores, titles and labels; Inter for everything you read */
+  --font-display: 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
+  --font-heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
 
   /* Shape and layout */
   --radius-sm: 10px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-court: 24px;
   --tap-target: 44px;
   --column-max: 480px;
-  --gutter: 20px;
-  --nav-height: 60px;
+  --gutter: 16px;
+  --nav-height: 56px;
   --focus-ring: 2px solid var(--color-gold);
 }

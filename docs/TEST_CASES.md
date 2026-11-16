@@ -301,6 +301,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | UX-10 | Reduced motion | `prefers-reduced-motion: reduce` | Stage slides and pops don't animate | Manual | P2 |
 | UX-11 | How it works, once | First sign-in on a fresh device | A full-screen intro over Home: steps with dots, Back/Next, Skip and Escape; the last button opens Season 0 when teammates are left to rate, else Let’s go; it never shows again on that device; axe-clean on every step | Unit + E2E | P0 |
 | UX-12 | Intro after the reveal | Season 0 closed | No "Rate everyone once" step: Play, then Rate after you play, ending on Let’s go | Unit | P1 |
+| UX-13 | The Ground on every route | Open every route at 320, 375 and 430px | Bench-green page, grass courts with text on board labels, Bebas titles, white primary buttons; no horizontal scroll, 44px tap targets, axe clean | E2E | P1 |
 
 ## SCORE — Live score (Phase 6d)
 
@@ -327,6 +328,7 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-17 | Over end and innings break | Fake score with no bowler; then innings 1 ended | "Who bowls next?" with last over's bowler disabled; the innings break shows the target and the second innings setup | Unit | P1 |
 | SCORE-18 | Live view | Score screen as a non-scorer | Read-only totals, target, this over, scorecard; Take over scoring for participants only | Unit | P1 |
 | SCORE-20 | Match history shows the score | A scored match is closed | Each player's history row shows Won / Lost / Tied and "runs/wickets v runs/wickets" from their team's side; an unscored match shows "No score kept"; no per-match ratings in the list | DB + Unit | P1 |
+| SCORE-21 | Scorecard extras | A live or finished score | The scorecard shows yet to bat, who's out (name and runs, not fall-of-wicket scores), run rate or target and required rate, SR and economy; match over shows top performers; all worked out on the phone from `get_score` | Unit | P1 |
 | SCORE-19 | Score a match end to end | Two phones: one starts scoring a 1-over game and scores both innings; the other watches | The watcher sees the score update and the result; the Match screen shows the final score after Match over | E2E | P0 |
 
 ## STRESS — Stress test (Phase 6e)

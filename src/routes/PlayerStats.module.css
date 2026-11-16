@@ -1,30 +1,120 @@
+/* Player stats (The Ground, screen 8). */
 .screen {
-  padding: 28px var(--gutter) var(--gutter);
+  padding: 14px var(--gutter) var(--gutter);
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
 
-.header {
+.court {
+  min-height: 250px;
+  padding: 18px 14px 20px;
   display: flex;
+  flex-direction: column;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  min-height: 52px;
+}
+
+.who {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: auto;
 }
 
 .title {
   margin: 0;
-  font-size: 22px;
-  font-weight: 800;
+  padding: 2px 12px;
+  border-radius: 8px;
+  background: var(--color-board);
+  font-size: 34px;
+  font-weight: 400;
+  text-align: center;
   overflow-wrap: anywhere;
 }
 
 .record {
   margin: 0;
-  font-family: var(--font-heading);
-  font-size: 15px;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: var(--color-board);
+  font-size: 13px;
   font-weight: 700;
-  color: var(--color-gold-light);
+  color: #fff;
+}
+
+/* The last scored results along the top boundary: W, L or T counters. */
+.form {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 8px;
+}
+
+.form li {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.won {
+  background: var(--color-win);
+  color: var(--color-cta-ink);
+}
+
+.lost {
+  background: var(--color-loss);
+  color: #3a0c08;
+}
+
+.tie {
+  background: #fff;
+  color: var(--color-cta-ink);
+}
+
+.bench {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 3px;
+  border-radius: 99px;
+  background: var(--color-panel);
+  border: 1px solid var(--color-border);
+}
+
+.tab,
+.tabOn {
+  min-height: var(--tap-target);
+  border: none;
+  border-radius: 99px;
+  background: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-display);
+  font-size: 19px;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+
+.tabOn {
+  background: var(--color-cta);
+  color: var(--color-cta-ink);
 }
 
 .block {
@@ -33,12 +123,8 @@
   gap: 8px;
 }
 
-.h2 {
-  margin: 0;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.72);
+.block[hidden] {
+  display: none;
 }
 
 .tiles {
@@ -60,9 +146,9 @@
 }
 
 .tileLabel {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-text-muted);
   white-space: nowrap;
@@ -72,15 +158,16 @@
 
 .tileValue {
   margin: 0;
-  font-family: var(--font-heading);
-  font-size: 20px;
-  font-weight: 800;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  letter-spacing: 0.02em;
 }
 
 .note {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--color-text-muted);
 }
 
 .status {
@@ -94,10 +181,19 @@
   min-height: var(--tap-target);
   padding: 0 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-gold);
+  border: 2px solid var(--color-border-strong);
   background: none;
-  color: var(--color-gold);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

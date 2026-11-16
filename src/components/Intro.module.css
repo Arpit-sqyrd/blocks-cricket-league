@@ -72,7 +72,7 @@
 
 .title {
   margin: 0;
-  font-size: 28px;
+  font-size: 36px;
   outline: none;
 }
 
@@ -114,7 +114,7 @@
 
 .dotOn {
   width: 22px;
-  background: var(--color-gold);
+  background: var(--color-cta);
 }
 
 /* Back and Next: two equal buttons; Back keeps its place (dimmed) on the first step, so Next never
@@ -148,7 +148,7 @@
 
 .next {
   border: none;
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
 }
 

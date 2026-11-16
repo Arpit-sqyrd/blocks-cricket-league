@@ -29,8 +29,8 @@
 
 .title {
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 34px;
+  font-weight: 400;
 }
 
 .muted {
@@ -125,7 +125,7 @@
   min-height: 52px;
   border-radius: var(--radius-md);
   border: none;
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
   font-family: var(--font-heading);
   font-weight: 800;

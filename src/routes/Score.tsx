@@ -18,23 +18,28 @@ import { errorMessage } from '../lib/errors.ts'
 import {
   allowedWickets,
   ballLabel,
-  ballNumber,
-  ballWords,
   ballsLeft,
   currentInnings,
+  economy,
   howOutText,
   lastWicket,
   needText,
   nextBatters,
   other,
+  outBatters,
   overLabel,
   PENALTY,
+  requiredRate,
   resultText,
+  runRate,
   sideOf,
+  strikeRate,
   teamLabel,
   total,
   WICKET_NAMES,
+  yetToBat,
 } from '../lib/score.ts'
+import { Counter } from '../components/Ground.tsx'
 import styles from './Score.module.css'
 
 // Live score (docs/superpowers/specs/2026-11-10-live-score-design.md): the scorer's setup, pad,
@@ -834,22 +839,34 @@ function ThisOver({ innings }: { innings: Innings }) {
   )
 }
 
+// The pitch, zoomed in (The Ground, screen 5): the batters at their creases with their scores, the
+// bowler running in, and this over's balls lined up beside the pitch as cricket balls.
 function BattersCard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
+  const fielding = other(innings.batting_team)
   const line = (id: string | null, onStrike: boolean) => {
     if (!id) return null
     const b = innings.batters.find((x) => x.player_id === id)
     return (
-      <div className={styles.line} key={id}>
-        <span className={onStrike ? styles.strike : undefined}>
-          {ctx.nameOf(id)}
-          {onStrike ? (
-            <>
-              <span aria-hidden="true"> ●</span>
-              <span className={styles.srOnly}> (on strike)</span>
-            </>
-          ) : null}
+      <div className={`${styles.line} ${styles.atCrease}`} key={id}>
+        <span className={styles.creaseWho}>
+          <Counter
+            name={ctx.nameOf(id)}
+            side={innings.batting_team}
+            size="s"
+            showName={false}
+            me={onStrike}
+          />
+          <span className={onStrike ? styles.strike : undefined}>
+            {ctx.nameOf(id)}
+            {onStrike ? (
+              <>
+                <span aria-hidden="true"> ●</span>
+                <span className={styles.srOnly}> (on strike)</span>
+              </>
+            ) : null}
+          </span>
         </span>
-        <span>
+        <span className={styles.creaseScore}>
           {b?.runs ?? 0} <span className={styles.dim}>({b?.balls ?? 0})</span>
         </span>
       </div>
@@ -857,20 +874,32 @@ function BattersCard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
   }
   const bowler = innings.bowlers.find((b) => b.player_id === innings.bowler_id)
   return (
-    <div className={styles.card}>
-      {line(innings.striker_id, true)}
-      {line(innings.non_striker_id, false)}
-      <hr className={styles.sep} />
-      <div className={styles.line}>
-        <span>
-          {innings.bowler_id ? ctx.nameOf(innings.bowler_id) : 'New bowler'}{' '}
-          <span className={styles.dim}>bowling</span>
-        </span>
-        {bowler && (
-          <span className={styles.dim}>
-            {overLabel(bowler.legal_balls)}-{bowler.runs}-{bowler.wickets}
+    <div className={styles.pitchCard}>
+      <div className={styles.pitchZoom}>
+        <span className={styles.pitchStrip} aria-hidden="true" />
+        {line(innings.striker_id, true)}
+        {line(innings.non_striker_id, false)}
+        <div className={`${styles.line} ${styles.atCrease} ${styles.bowlerLine}`}>
+          <span className={styles.creaseWho}>
+            {innings.bowler_id && (
+              <Counter
+                name={ctx.nameOf(innings.bowler_id)}
+                side={fielding}
+                size="s"
+                showName={false}
+              />
+            )}
+            <span>
+              {innings.bowler_id ? ctx.nameOf(innings.bowler_id) : 'New bowler'}{' '}
+              <span className={styles.dim}>bowling</span>
+            </span>
           </span>
-        )}
+          {bowler && (
+            <span className={styles.creaseScore}>
+              {overLabel(bowler.legal_balls)}-{bowler.runs}-{bowler.wickets}
+            </span>
+          )}
+        </div>
       </div>
       <ThisOver innings={innings} />
     </div>
@@ -879,10 +908,16 @@ function BattersCard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
 
 // ---------------------------------------------------------------- everyone else
 
+// Everyone else (The Ground, screen 6, approved 2026-11-16): square and sober like a TV or
+// newspaper scorecard. A thin strip of ground shows who's at the crease; under it the total, the
+// target, innings tabs, and proper batting and bowling tables with hairline rules.
 function LiveView({ ctx, score }: { ctx: Ctx; score: Score }) {
   const cur = currentInnings(score)
-  const first = score.innings[0]
+  const [shown, setShown] = useState<number | null>(null)
+  const inn = score.innings.find((i) => i.number === shown) ?? cur
   const need = needText(score)
+  const rrr = requiredRate(score)
+  const crr = runRate(cur)
   const headline = score.result
     ? resultText(score.result, ctx.teamName)
     : (need &&
@@ -890,75 +925,104 @@ function LiveView({ ctx, score }: { ctx: Ctx; score: Score }) {
       (cur.ended && cur.number === 1
         ? `Innings break · ${ctx.teamName(other(cur.batting_team))} need ${score.target ?? cur.runs + 1}`
         : `${ctx.teamName(cur.batting_team)} batting`)
-  const sides: Team[] = [first.batting_team, other(first.batting_team)]
+  const atCrease = !cur.ended && !score.result
+  const striker = cur.batters.find((b) => b.player_id === cur.striker_id)
+  const nonStriker = cur.batters.find((b) => b.player_id === cur.non_striker_id)
+  const bowler = cur.bowlers.find((b) => b.player_id === cur.bowler_id)
 
   return (
-    <>
-      <div className={`${styles.card} ${styles.raised}`}>
-        <p className={styles.headline} aria-live="polite">
-          {headline}
-        </p>
-      </div>
-      <div className={styles.card}>
-        {sides.map((team) => {
-          const inn = score.innings.find((i) => i.batting_team === team)
-          return (
-            <div key={team} className={styles.line}>
-              <span className={inn && inn === cur && !cur.ended ? styles.strike : undefined}>
-                {ctx.teamName(team)}
-              </span>
-              <span>
-                {inn ? (
-                  <>
-                    <strong>{total(inn)}</strong>{' '}
-                    <span className={styles.dim}>({overLabel(inn.legal_balls)})</span>
-                  </>
-                ) : (
-                  <span className={styles.dim}>Yet to bat</span>
-                )}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-      {!cur.ended && (
-        <>
-          <BattersCard ctx={ctx} innings={cur} />
-          {cur.free_hit && <p className={styles.tag}>Free hit</p>}
-        </>
+    <div className={styles.bcast}>
+      {atCrease && (
+        <div className={styles.bStrip} aria-label="At the crease" role="group">
+          <span className={styles.bStripPitch} aria-hidden="true" />
+          {striker && (
+            <span className={`${styles.bWho} ${styles.bWhoL}`}>
+              {ctx.nameOf(striker.player_id)} *{' '}
+              <b>
+                {striker.runs} ({striker.balls})
+              </b>
+            </span>
+          )}
+          {nonStriker && (
+            <span className={`${styles.bWho} ${styles.bWhoR}`}>
+              {ctx.nameOf(nonStriker.player_id)}{' '}
+              <b>
+                {nonStriker.runs} ({nonStriker.balls})
+              </b>
+            </span>
+          )}
+          {bowler && (
+            <span className={`${styles.bWho} ${styles.bWhoB}`}>
+              {ctx.nameOf(bowler.player_id)}{' '}
+              <b>
+                {overLabel(bowler.legal_balls)}–{bowler.runs}–{bowler.wickets}
+              </b>
+            </span>
+          )}
+        </div>
       )}
-      {cur.recent.length > 0 && (
-        <div className={styles.card}>
-          <p className={styles.label}>Last balls</p>
-          {cur.recent.map((b) => (
-            <div key={b.seq} className={styles.line}>
-              <span>
-                <span className={styles.dim}>{ballNumber(b)}</span>{' '}
-                {b.wicket ? ctx.nameOf(b.out_id ?? b.batter_id) : ctx.nameOf(b.batter_id)}
+      <div className={styles.bHead}>
+        <div>
+          <p className={styles.bLabel}>
+            {ctx.teamName(cur.batting_team)} · {cur.number === 1 ? '1st' : '2nd'} innings
+          </p>
+          <p className={styles.bTotalRow}>
+            <span className={styles.bTotal}>{total(cur)}</span>
+            <span className={styles.bOvers}>{overLabel(cur.legal_balls)} ov</span>
+          </p>
+        </div>
+        <div className={styles.bReq}>
+          {score.target != null && !score.result && cur.number === 2 ? (
+            <>
+              <span>Target {score.target}</span>
+              <span className={styles.bReqBig}>
+                {Math.max(0, score.target - cur.runs)} off {ballsLeft(cur)}
               </span>
-              <span>{ballWords(b)}</span>
-            </div>
+              {rrr && <span>Req. rate {rrr}</span>}
+            </>
+          ) : (
+            crr && <span>Run rate {crr}</span>
+          )}
+        </div>
+      </div>
+      <p className={styles.bHeadline} aria-live="polite">
+        {headline}
+      </p>
+      {atCrease && cur.free_hit && <p className={styles.tag}>Free hit</p>}
+      {atCrease && (
+        <div className={styles.bOver}>
+          <span className={styles.bSmall}>This over</span>
+          <ThisOver innings={cur} />
+        </div>
+      )}
+      <h2 className={styles.srOnly}>Full scorecard</h2>
+      {score.innings.length > 1 && (
+        <div className={styles.bTabs} role="group" aria-label="Innings">
+          {score.innings.map((i) => (
+            <button
+              key={i.number}
+              type="button"
+              aria-pressed={i === inn}
+              className={i === inn ? styles.bTabOn : styles.bTab}
+              onClick={() => setShown(i.number)}
+            >
+              {`${ctx.teamName(i.batting_team)} ${total(i)}`}
+            </button>
           ))}
         </div>
       )}
-      <details className={`${styles.card} ${styles.details}`}>
-        <summary>Full scorecard</summary>
-        {score.innings.map((inn) => (
-          <Scorecard key={inn.number} ctx={ctx} innings={inn} />
-        ))}
-      </details>
-    </>
+      <Scorecard ctx={ctx} innings={inn} />
+    </div>
   )
 }
 
 function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
+  const toBat = yetToBat(innings, ctx.participants)
+  const out = outBatters(innings)
   return (
     <div className={styles.group}>
-      <p className={styles.label}>
-        {ctx.teamName(innings.batting_team)} · {total(innings)} ({overLabel(innings.legal_balls)}{' '}
-        ov)
-      </p>
       <table className={styles.table}>
+        <caption className={styles.srOnly}>Batting: {ctx.teamName(innings.batting_team)}</caption>
         <thead>
           <tr>
             <th scope="col">Batter</th>
@@ -966,44 +1030,74 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
             <th scope="col">B</th>
             <th scope="col">4s</th>
             <th scope="col">6s</th>
+            <th scope="col">SR</th>
           </tr>
         </thead>
         <tbody>
-          {innings.batters.map((b) => (
-            <tr key={b.player_id}>
-              <td>
-                <Link to={`/players/${b.player_id}`} className={styles.who}>
-                  {ctx.nameOf(b.player_id)}
-                </Link>
-                <span className={styles.how}>{howOutText(b, ctx.nameOf)}</span>
-              </td>
-              <td>{b.runs}</td>
-              <td>{b.balls}</td>
-              <td>{b.fours}</td>
-              <td>{b.sixes}</td>
-            </tr>
-          ))}
-          <tr>
+          {innings.batters.map((b) => {
+            const here =
+              !innings.ended &&
+              (b.player_id === innings.striker_id || b.player_id === innings.non_striker_id)
+            return (
+              <tr key={b.player_id} className={here ? styles.rowOn : undefined}>
+                <td>
+                  <Link to={`/players/${b.player_id}`} className={styles.who}>
+                    {ctx.nameOf(b.player_id)}
+                    {b.player_id === innings.striker_id && !innings.ended ? ' *' : ''}
+                  </Link>
+                  <span className={styles.how}>{howOutText(b, ctx.nameOf)}</span>
+                </td>
+                <td className={styles.num}>{b.runs}</td>
+                <td>{b.balls}</td>
+                <td>{b.fours}</td>
+                <td>{b.sixes}</td>
+                <td>{strikeRate(b)}</td>
+              </tr>
+            )
+          })}
+          <tr className={styles.rowSum}>
             <td>Extras</td>
             <td>{innings.extras}</td>
-            <td />
-            <td />
-            <td />
+            <td colSpan={4} className={styles.sumTotal}>
+              {`Total ${total(innings)} (${overLabel(innings.legal_balls)} ov)`}
+            </td>
           </tr>
         </tbody>
       </table>
+      {(toBat.length > 0 || out.length > 0) && (
+        <p className={styles.fow}>
+          {toBat.length > 0 && (
+            <>
+              <b>Yet to bat</b> {toBat.map((id) => ctx.nameOf(id)).join(', ')}
+            </>
+          )}
+          {toBat.length > 0 && out.length > 0 && ' · '}
+          {out.length > 0 && (
+            <>
+              <b>Out</b> {out.map((b) => `${ctx.nameOf(b.player_id)} ${b.runs}`).join(', ')}
+            </>
+          )}
+        </p>
+      )}
       <table className={styles.table}>
+        <caption className={styles.srOnly}>Bowling</caption>
         <thead>
           <tr>
             <th scope="col">Bowler</th>
             <th scope="col">O</th>
             <th scope="col">R</th>
             <th scope="col">W</th>
+            <th scope="col">Econ</th>
           </tr>
         </thead>
         <tbody>
           {innings.bowlers.map((b) => (
-            <tr key={b.player_id}>
+            <tr
+              key={b.player_id}
+              className={
+                !innings.ended && b.player_id === innings.bowler_id ? styles.rowOn : undefined
+              }
+            >
               <td>
                 <Link to={`/players/${b.player_id}`} className={styles.who}>
                   {ctx.nameOf(b.player_id)}
@@ -1011,7 +1105,8 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
               </td>
               <td>{overLabel(b.legal_balls)}</td>
               <td>{b.runs}</td>
-              <td>{b.wickets}</td>
+              <td className={styles.num}>{b.wickets}</td>
+              <td>{economy(b)}</td>
             </tr>
           ))}
         </tbody>

@@ -7,7 +7,7 @@
   padding: 8px 8px 8px 16px;
   border-radius: var(--radius-md);
   background: var(--color-panel-raised);
-  border: 1px solid var(--color-gold);
+  border: 2px solid var(--color-border-strong);
   color: var(--color-text);
   display: flex;
   align-items: center;
@@ -21,7 +21,7 @@
   padding: 0 16px;
   border-radius: var(--radius-sm);
   border: none;
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
   font-family: var(--font-heading);
   font-weight: 700;

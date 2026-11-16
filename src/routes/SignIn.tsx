@@ -6,6 +6,7 @@ import { PIN_LENGTH, PinPad } from '../components/PinPad.tsx'
 import { api, RpcError, type Player } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { cleanName } from '../lib/names.ts'
+import { Court } from '../components/Ground.tsx'
 import styles from './SignIn.module.css'
 
 // Sign in (docs/PLAN.md → Screens): a welcome view first with two plain choices (Task 40: testers
@@ -375,10 +376,15 @@ export default function SignIn() {
 
   if (step.tab === 'welcome') {
     return (
-      <section className={styles.screen}>
-        {top}
+      <section className={`${styles.screen} ${styles.welcome}`}>
+        {/* The empty ground before anyone arrives (The Ground, screen 1). */}
+        <Court pitch className={styles.welcomeCourt}>
+          <span className={styles.welcomeBoard} aria-hidden="true">
+            <span>Office Cricket</span>
+            <span className={styles.welcomeLeague}>League</span>
+          </span>
+        </Court>
         <header className={styles.header}>
-          <span className={styles.eyebrow}>Office Cricket League</span>
           <h1 className={styles.title}>Our box cricket, sorted</h1>
           <p className={`${styles.sub} ${styles.subFixed}`}>
             Join matches, pick teams, score live and track your stats.

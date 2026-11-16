@@ -293,6 +293,37 @@ for (const runs of [1, 4, 0, 6, 2]) record('live', { runs })
 record('live', { runs: 0, extra: 'wide', extraRuns: 0 })
 history.live = []
 
+// localStorage 'mock-over' = 'scored' gives the finished match a score (Match over with the
+// painted totals and top performers, and the full scorecard); otherwise it shows "No score kept".
+if (localStorage.getItem('mock-over') === 'scored') {
+  scores.over = {
+    scorer_id: ME,
+    target: null,
+    result: null,
+    innings: [newInnings(1, 'A', 1, ME, id('Isha'), id('Priya'))],
+  }
+  for (const b of [
+    { runs: 4 },
+    { runs: 1 },
+    { runs: 6 },
+    { runs: 0, wicket: 'caught', fielderId: id('Sachin'), nextBatter: id('Neha') },
+    { runs: 2 },
+    { runs: 1 },
+  ] as BallInput[])
+    record('over', b)
+  scores.over!.innings.push(newInnings(2, 'B', 1, id('Priya'), id('Sachin'), ME))
+  for (const b of [
+    { runs: 1 },
+    { runs: 0 },
+    { runs: 4 },
+    { runs: 0, wicket: 'bowled', nextBatter: id('Karan') },
+    { runs: 2 },
+    { runs: 1 },
+  ] as BallInput[])
+    record('over', b)
+  history.over = []
+}
+
 // ---------------------------------------------------------------- ratings and profiles
 const queues: Record<string, QueuePlayer[]> = {
   over: EIGHT.filter((n) => n !== 'Aman').map((n, i) => ({

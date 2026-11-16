@@ -29,13 +29,29 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Titles and section labels in Bebas Neue (a single-weight display face, set at normal weight so
+   browsers never fake a bold); h3 and everything you read in Inter. */
 h1,
-h2,
+h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  line-height: 1;
+  margin: 0;
+  text-wrap: balance;
+}
+
 h3 {
   font-family: var(--font-heading);
   font-weight: 800;
   margin: 0;
   text-wrap: balance;
+}
+
+/* Numbers line up in tables and score lines. */
+table,
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* No single word (or a lone "AM") left on the last line of a sentence. */

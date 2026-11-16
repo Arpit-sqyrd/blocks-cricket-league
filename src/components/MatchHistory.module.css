@@ -6,16 +6,16 @@
 
 .h2 {
   margin: 0;
-  font-family: var(--font-body);
-  font-size: 14px;
-  font-weight: 400;
-  color: rgba(255, 255, 255, 0.72);
+  font-size: 18px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
 }
 
 .muted {
   margin: 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+  color: var(--color-text-muted);
 }
 
 .matches {
@@ -59,9 +59,10 @@
 }
 
 .matchScores {
-  font-family: var(--font-heading);
-  font-size: 15px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 22px;
+  letter-spacing: 0.03em;
+  line-height: 1;
   white-space: nowrap;
 }
 
@@ -75,7 +76,7 @@
 }
 
 .won {
-  color: var(--color-gold);
+  color: var(--color-win);
 }
 
 .lost {

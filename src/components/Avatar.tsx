@@ -4,14 +4,14 @@ import styles from './Avatar.module.css'
 // (docs/PLAN.md → "Visual system").
 
 const TINTS = [
-  '#1a3a78',
-  '#3a2a6e',
-  '#14506a',
-  '#5a2e4a',
-  '#2c4f2c',
+  '#1f5a33',
+  '#2a4d6e',
   '#5a4320',
-  '#24426e',
-  '#4a2f2f',
+  '#4a2f4a',
+  '#1d4f4a',
+  '#5a2e2e',
+  '#33503a',
+  '#3c3a6a',
 ]
 
 function tintFor(id: string) {

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { adminRequestsQuery, playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { Avatar } from '../components/Avatar.tsx'
+import { Counter, Counters, Court, Tag } from '../components/Ground.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
@@ -35,6 +36,38 @@ function Faces({
         <span className={styles.more}>+{inList.length - shown.length}</span>
       )}
     </span>
+  )
+}
+
+// The next match as a small ground with everyone who's in standing on it (The Ground, screen 2).
+function WhoGround({
+  participants,
+  names,
+  meId,
+  tag,
+}: {
+  participants: Participant[]
+  names: Map<string, string>
+  meId: string
+  tag: string
+}) {
+  const inList = playersIn(participants)
+  return (
+    <Court pitch compact className={styles.heroCourt}>
+      <Counters label="Who’s in">
+        {inList.map((p) => (
+          <li key={p.player_id}>
+            <Counter
+              name={names.get(p.player_id) ?? 'Someone'}
+              side={p.team}
+              me={p.player_id === meId}
+              size="s"
+            />
+          </li>
+        ))}
+      </Counters>
+      <Tag className={styles.heroTag}>{tag}</Tag>
+    </Court>
   )
 }
 
@@ -171,16 +204,23 @@ export default function Home() {
   } else if (next?.kind === 'mine') {
     const { match, participants } = next.item
     hero = (
-      <Link to={`/matches/${match.id}`} className={styles.hero}>
-        <span className={styles.heroEyebrow}>What’s next · {formatDateTime(match.starts_at)}</span>
-        <span className={styles.heroTitle}>
-          {match.status === 'live' ? 'Match on ›' : 'Teams are out ›'}
-        </span>
-        <span className={styles.heroFoot}>
-          <Faces participants={participants} names={names} />
+      <div className={styles.hero}>
+        <Link to={`/matches/${match.id}`} className={styles.heroHead}>
+          <span className={styles.heroEyebrow}>
+            What’s next · {formatDateTime(match.starts_at)}
+          </span>
+          <span className={styles.heroTitle}>
+            {match.status === 'live' ? 'Match on ›' : 'Teams are out ›'}
+          </span>
           <span className={styles.heroSub}>{match.venue}</span>
-        </span>
-      </Link>
+        </Link>
+        <WhoGround
+          participants={participants}
+          names={names}
+          meId={me.id}
+          tag={`${playersIn(participants).length} in`}
+        />
+      </div>
     )
   } else if (next?.kind === 'next') {
     const { match, participants } = next.item
@@ -195,8 +235,13 @@ export default function Home() {
         <span className={styles.heroSub}>
           {match.venue} · {inCount} in
         </span>
+        <WhoGround
+          participants={participants}
+          names={names}
+          meId={me.id}
+          tag={`${inCount} in · ${statusLine(match.status, inCount, me.config.min_players)}`}
+        />
         <span className={styles.heroFoot}>
-          <Faces participants={participants} names={names} />
           {amIn ? (
             <span className={styles.inTag}>You’re in</span>
           ) : (

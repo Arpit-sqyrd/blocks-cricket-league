@@ -14,8 +14,8 @@
 
 .title {
   margin: 0;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 34px;
+  font-weight: 400;
 }
 
 .sub {
@@ -47,7 +47,7 @@
 }
 
 .tabOn {
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
 }
 
@@ -76,7 +76,7 @@
 
 .you {
   background: linear-gradient(100deg, var(--color-panel-elevated), var(--color-panel-raised));
-  border: 1px solid var(--color-gold);
+  border: 2px solid var(--color-border-strong);
   box-shadow: var(--card-shadow);
 }
 
@@ -123,7 +123,7 @@
   text-transform: uppercase;
   padding: 1px 6px;
   border-radius: 4px;
-  background: var(--color-gold);
+  background: var(--color-cta);
   color: var(--color-ground);
 }
 
@@ -195,7 +195,7 @@
   min-height: var(--tap-target);
   padding: 0 16px;
   border-radius: var(--radius-md);
-  border: 1px solid var(--color-gold);
+  border: 2px solid var(--color-border-strong);
   background: none;
   color: var(--color-gold);
   font: inherit;
