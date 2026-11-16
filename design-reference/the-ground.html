@@ -232,23 +232,42 @@ h1{font-size:22px;margin:0 0 6px}
 </div>
 
 <!-- 6 WATCHING -->
+<style>
+.rope6{position:absolute;left:14px;top:62px}
+.chase6{position:absolute;left:50%;transform:translateX(-50%);background:rgba(8,28,14,.9);border-radius:18px;padding:8px 16px;text-align:center;border:1px solid rgba(255,226,122,.5);box-shadow:0 8px 18px rgba(0,0,0,.35)}
+.chase6 b{display:block;font:400 34px 'Bebas Neue';line-height:.95;letter-spacing:.02em;color:#ffe27a}
+.chase6 span{font:600 10.5px Inter;letter-spacing:.08em;color:#fff}
+.flash6{position:absolute;font:400 22px 'Bebas Neue';letter-spacing:.06em;color:#1c1500;background:#ffe27a;padding:2px 10px;border-radius:8px;transform:rotate(-6deg);box-shadow:0 4px 10px rgba(0,0,0,.35)}
+.dug{position:absolute;display:flex;gap:4px;align-items:center;background:rgba(8,28,14,.78);padding:4px 8px;border-radius:99px;font:600 10px Inter}
+.dug i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 8.5px Inter;font-style:normal;border:1.5px solid #fff}
+.dug .in{background:var(--b);color:var(--b-ink)}.dug .out{background:#1d3d27;color:rgba(255,255,255,.55);border-color:rgba(255,255,255,.4);text-decoration:line-through}
+.rr{display:grid;grid-template-columns:repeat(3,1fr);text-align:center;margin:6px 0 2px}
+.rr b{display:block;font:400 22px 'Bebas Neue';line-height:1}.rr span{font:600 9.5px Inter;color:var(--muted);letter-spacing:.06em}
+</style>
 <div class="col">
 <p class="name">6 · Watching live</p>
-<p class="tagline">The chase is the ground itself: a gold ring around the pitch fills as runs come in, and the boundary rope counts down the balls left. One look tells you who's winning.</p>
+<p class="tagline">The court's boundary rope is the chase: it fills gold as runs come in, all the way round to the target. The real match plays out inside: batters at the pitch, the bowler running in, the last ball flashing up.</p>
 <div class="phone">
-  <div class="pill" style="top:14px"><span>Team Priya chasing 73</span><span style="color:var(--live)">● LIVE</span></div>
-  <div class="ring" style="top:84px;width:250px;height:250px;background:conic-gradient(#ffe27a 0 251deg,rgba(255,255,255,.14) 251deg 360deg);-webkit-mask:radial-gradient(circle,transparent 104px,#000 105px);mask:radial-gradient(circle,transparent 104px,#000 105px)"></div>
-  <div class="ring" style="top:104px;width:210px;height:210px;background:rgba(8,28,14,.78)"></div>
-  <div class="bigtotal" style="top:150px">51<span style="font-size:34px;color:var(--muted)">/3</span><small style="color:#ffe27a">NEED 22 FROM 14</small></div>
-  <div class="tag" style="left:110px;top:262px">3.4 of 6 overs</div>
-  <div style="position:absolute;left:30px;right:30px;top:356px;display:flex;justify-content:center;gap:5px;flex-wrap:wrap">
-    <span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span><span class="cb e" style="width:16px;height:16px"></span>
-  </div>
-  <div class="tag" style="left:104px;top:384px">14 balls left</div>
+  <div class="pill" style="top:14px"><span>Aman <b style="font-size:20px">72/4</b></span><span style="color:var(--live)">● LIVE</span><span>Priya <b style="font-size:20px;color:#ffe27a">51/3</b></span></div>
+  <!-- rope: full lap = target 73 runs; gold = 51 scored -->
+  <svg class="rope6" width="268" height="330" viewBox="0 0 268 330">
+    <rect x="3" y="3" width="262" height="324" rx="26" fill="none" stroke="rgba(255,255,255,.28)" stroke-width="6"/>
+    <rect x="3" y="3" width="262" height="324" rx="26" fill="none" stroke="#ffe27a" stroke-width="6" stroke-linecap="round" pathLength="73" stroke-dasharray="51 22"/>
+    <circle cx="29" cy="3" r="7" fill="#fff" stroke="#0b2412" stroke-width="2"/>
+  </svg>
+  <div class="tag" style="left:52px;top:44px;background:#fff;color:#0b2412">START · ROUND TO <b style="color:#0b2412">73</b></div>
+  <div class="strip" style="top:228px;height:130px"></div>
+  <div class="tok b me" style="left:126px;top:152px">R</div><div class="tag" style="left:176px;top:160px">Rohan * <b>24 (15)</b></div>
+  <div class="tok b" style="left:126px;top:262px">D</div><div class="tag" style="left:176px;top:270px">Dev <b>11 (9)</b></div>
+  <div class="tok a s" style="left:84px;top:288px">S</div><div class="tag" style="left:36px;top:250px">Sachin <b>1–13</b></div>
+  <div class="field" style="left:44px;top:120px;background:var(--a)"></div><div class="field" style="left:240px;top:110px;background:var(--a)"></div>
+  <div class="field" style="left:36px;top:240px;background:var(--a)"></div><div class="field" style="left:250px;top:300px;background:var(--a)"></div>
+  <div class="flash6" style="left:30px;top:196px">FOUR!</div>
+  <div class="chase6" style="top:78px"><b>22 off 14</b><span>TEAM PRIYA NEED</span></div>
+  <div class="dug" style="left:40px;top:348px">Batting order <i class="out">I</i><i class="out">K</i><i class="out">M</i><i class="in">R</i><i class="in">D</i><i class="in" style="opacity:.6">V</i></div>
   <div class="sheet" style="padding-bottom:0">
-    <div class="t" style="margin-bottom:4px"><span>This over · Sachin</span><span style="display:flex;gap:4px"><span class="cb" style="width:22px;height:22px;font-size:13px">1</span><span class="cb f" style="width:22px;height:22px;font-size:13px">4</span><span class="cb w" style="width:22px;height:22px;font-size:13px">W</span><span class="cb" style="width:22px;height:22px;font-size:13px">0</span></span></div>
-    <div class="hist"><span><span class="tok b s" style="position:static;display:inline-grid;width:24px;height:24px;font-size:10px;margin-right:6px;vertical-align:middle">R</span>Rohan *</span><b>24 (15)</b></div>
-    <div class="hist"><span><span class="tok b s" style="position:static;display:inline-grid;width:24px;height:24px;font-size:10px;margin-right:6px;vertical-align:middle">D</span>Dev</span><b>11 (9)</b></div>
+    <div class="t"><span>This over · Sachin</span><span style="display:flex;gap:4px"><span class="cb" style="width:22px;height:22px;font-size:13px">1</span><span class="cb f" style="width:22px;height:22px;font-size:13px">4</span><span class="cb w" style="width:22px;height:22px;font-size:13px">W</span><span class="cb" style="width:22px;height:22px;font-size:13px">0</span><span class="cb e" style="width:22px;height:22px"></span><span class="cb e" style="width:22px;height:22px"></span></span></div>
+    <div class="rr"><div><b>13.9</b><span>RUNS / OVER</span></div><div><b style="color:#ffe27a">9.4</b><span>NEEDED / OVER</span></div><div><b>3</b><span>WICKETS LEFT</span></div></div>
     <div class="nav"><span class="on">Home</span><span>Me</span></div>
   </div>
 </div>
