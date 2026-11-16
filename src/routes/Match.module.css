@@ -616,31 +616,6 @@
   min-width: 0;
 }
 
-.link {
-  min-height: var(--tap-target);
-  align-self: center;
-  padding: 0 12px;
-  border: none;
-  background: none;
-  color: var(--color-text-muted);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-/* Phase 6g: the answer to "Who won?" on a match nobody scored. */
-.result {
-  margin: 0;
-  padding: 12px 14px;
-  border-radius: var(--radius-lg);
-  border: var(--card-border);
-  background: var(--color-panel);
-  font-family: var(--font-heading);
-  font-size: 17px;
-  font-weight: 800;
-  color: var(--color-gold-light);
-}
-
 /* Names and faces open the player's stats (Phase 6g). */
 a.playerStatic,
 a.face {

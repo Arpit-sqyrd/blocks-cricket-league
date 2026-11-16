@@ -102,8 +102,6 @@ export type LeaderboardRow = {
 export type Leaderboard = { stale: boolean; rows: LeaderboardRow[] }
 
 /** A finished match's score for one team: theirs, then the other side's (null if it didn't bat). */
-/** Phase 6g: the answer to "Who won?" for a match nobody scored. */
-export type Winner = 'A' | 'B' | 'tie'
 /** A player's record from finished matches (get_player_stats): public match facts only. */
 export type PlayerStats = {
   player_id: string
@@ -208,8 +206,6 @@ export type Match = {
   over_at: string | null
   /** Ratings off (Phase 6g): the side that won the toss and picks first. */
   first_pick?: 'A' | 'B' | null
-  /** Phase 6g: who won when nobody kept score. */
-  winner?: Winner | null
 }
 /** One player's answer to a request: in (left_at null) or "can't make it" (left_at set). */
 export type Participant = {
@@ -337,7 +333,7 @@ export type BallInput = {
 }
 
 const MATCH_COLUMNS =
-  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at, first_pick, winner'
+  'id, proposed_by, starts_at, venue, status, captain_a, captain_b, started_at, over_at, first_pick'
 const PARTICIPANT_COLUMNS = 'match_id, player_id, team, joined_at, left_at, picked_at'
 /** Statuses shown as upcoming on Home: being organised, being played, or just over. */
 const UPCOMING: MatchStatus[] = ['proposed', 'teams_set', 'live', 'over']
@@ -475,9 +471,8 @@ export const api = {
     rpc<Balance>('move_player', { p_match_id: matchId, p_player_id: playerId }),
   startMatch: (matchId: string) => rpc<void>('start_match', { p_match_id: matchId }),
   undoStart: (matchId: string) => rpc<void>('undo_start', { p_match_id: matchId }),
-  /** winner: the answer to "Who won?" when nobody kept score (the score always wins). */
-  markOver: (matchId: string, winner: Winner | null = null) =>
-    rpc<void>('mark_over', { p_match_id: matchId, p_winner: winner }),
+  /** The result comes only from the live score; nobody declares a winner. */
+  markOver: (matchId: string) => rpc<void>('mark_over', { p_match_id: matchId }),
   getPlayerStats: (playerId: string) =>
     rpc<PlayerStats | null>('get_player_stats', { p_player_id: playerId }),
   getRecentResults: (limit = 5) => rpc<RecentResult[]>('get_recent_results', { p_limit: limit }),

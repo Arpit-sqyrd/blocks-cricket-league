@@ -1,10 +1,11 @@
 -- RES and STAT: results for every match and player stats from the live score (Task 43,
 -- Phase 6g). A 1-over-a-side scored match, counted by hand, plus two unscored matches.
+-- Results come only from the live score (Jerry, 2026-11-16), so the unscored ones have none.
 -- Sessions: auth uid = md5(name).
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, aud, role)
 select md5(display_name)::uuid, 'authenticated', 'authenticated' from public.players
@@ -69,30 +70,28 @@ select public.record_ball(pg_temp.s(), 1);
 -- ---------------------------------------------------------------- RES-02, RES-01, RES-04, RES-03
 select public.mark_over(pg_temp.s(), 'B');
 select is((select winner from public.matches where id = pg_temp.s()), null,
-  'RES-02 a scored match ignores the "Who won?" answer');
+  'RES-02 a winner sent with End match is never stored');
 select is(pg_temp.result('Aman', pg_temp.s()) ->> 'result', 'won',
   'RES-02 the score decides: Team A 14/1 beat 6/1');
 
 select public.mark_over(pg_temp.u1(), 'B');
-select is((select winner from public.matches where id = pg_temp.u1()), 'B',
-  'RES-01 with no score the answer is stored');
-select is(pg_temp.result('Aman', pg_temp.u1()),
-  jsonb_build_object('runs', null, 'wickets', null, 'balls', null, 'opp_runs', null,
-                     'opp_wickets', null, 'opp_balls', null, 'result', 'lost'),
-  'RES-01 Team A lost, with no score');
-select is(pg_temp.result('Neha', pg_temp.u1()) ->> 'result', 'won', 'RES-01 Team B won');
+select is((select winner from public.matches where id = pg_temp.u1()), null,
+  'RES-01 an unscored match stores no winner, whatever is sent');
+select is(pg_temp.result('Aman', pg_temp.u1()), 'null'::jsonb, 'RES-01 no score: no result for Team A');
+select is(pg_temp.result('Neha', pg_temp.u1()), 'null'::jsonb, 'RES-01 no score: no result for Team B');
 
-select throws_ok($$ select public.mark_over(pg_temp.u2(), 'C') $$, 'P0001', 'INVALID_TRANSITION',
-  'RES-04 an answer other than A, B or tie is refused');
-select public.mark_over(pg_temp.u2());
-select is(pg_temp.result('Aman', pg_temp.u2()), 'null'::jsonb, 'RES-03 skipped: no result');
+select lives_ok($$ select public.mark_over(pg_temp.u2(), 'C') $$,
+  'RES-04 an older app sending any winner still ends the match');
+select is((select winner from public.matches where id = pg_temp.u2()), null,
+  'RES-04 and nothing is stored');
+select is(pg_temp.result('Aman', pg_temp.u2()), 'null'::jsonb, 'RES-03 unscored: no result');
 
 -- ---------------------------------------------------------------- STAT-04 results
 select is(pg_temp.st('Aman') ->> 'played', '3', 'STAT-04 Aman played 3');
 select is(array[pg_temp.st('Aman') ->> 'won', pg_temp.st('Aman') ->> 'lost', pg_temp.st('Aman') ->> 'tied'],
-  array['1', '1', '0'], 'STAT-04 Aman won 1, lost 1 (one has no result)');
+  array['1', '0', '0'], 'STAT-04 Aman won 1: only the scored match has a result');
 select is(array[pg_temp.st('Neha') ->> 'won', pg_temp.st('Neha') ->> 'lost'],
-  array['1', '1'], 'STAT-04 Neha won 1, lost 1');
+  array['0', '1'], 'STAT-04 Neha lost the scored match; a manual winner counts for nothing');
 
 -- ---------------------------------------------------------------- STAT-01 batting
 select is(pg_temp.st('Aman') -> 'batting',

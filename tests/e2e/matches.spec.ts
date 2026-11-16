@@ -84,9 +84,12 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
     // LIFE-05: anyone in the match ends it (Aman, after a reload).
     await aman.reload()
     await aman.getByRole('button', { name: 'End match' }).click()
-    // RES-01: nobody kept score, so End match asks who won.
-    await aman.getByRole('group', { name: 'Who won?' }).getByRole('button', { name: 'Tie' }).click()
-    await expect(aman.getByText('Tied', { exact: true })).toBeVisible()
+    // RES-01: End match only confirms; nobody kept score, so there's no result.
+    await aman
+      .getByRole('group', { name: 'End the match' })
+      .getByRole('button', { name: 'End match' })
+      .click()
+    await expect(aman.getByText('No score kept', { exact: true })).toBeVisible()
     await expect(aman.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
     // LIFE-18: Play again with the same sides opens game 2, teams already out.

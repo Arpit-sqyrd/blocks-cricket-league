@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectHome, signIn, sql } from './helpers.ts'
 
 // PICK-14 (Phase 6g, play first): with ratings switched off, a match goes from propose to
-// captains picking in turns, start, "Who won?" and the stats page. CI runs the other specs with
+// captains picking in turns, start, end (no score, so no result) and the stats page. CI runs the other specs with
 // ratings on; this one turns them off and puts them back.
 
 const VENUE = 'E2E play first'
@@ -17,7 +17,7 @@ test.afterAll(async () => {
   await sql('delete from public.matches where venue = $1', [VENUE])
 })
 
-test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, who won, stats', async ({
+test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, end with no score, stats', async ({
   page,
 }) => {
   await signIn(page, 'Sachin')
@@ -73,22 +73,28 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, wh
     ['B', 3],
   ])
 
-  // Start, then end with nobody scoring: Who won?
+  // Start, then end with nobody scoring. RES-01: End match only confirms; nobody declares a
+  // winner, so the match has no result (Jerry, 2026-11-16).
   await page.getByRole('button', { name: 'Start match' }).click()
   await page
     .getByRole('group', { name: 'Start the match' })
     .getByRole('button', { name: 'Start' })
     .click()
   await page.getByRole('button', { name: 'End match' }).click()
-  const ask = page.getByRole('group', { name: 'Who won?' })
-  const first = ask.getByRole('button').first()
-  const winner = (await first.textContent())!.trim() // "Team <captain A>"
-  await first.click()
-  await expect(page.getByText(`${winner} won`, { exact: true })).toBeVisible()
+  const confirm = page.getByRole('group', { name: 'End the match' })
+  await expect(confirm.getByRole('button', { name: 'Tie' })).toHaveCount(0)
+  await confirm.getByRole('button', { name: 'End match' }).click()
+  await expect(page.getByText('No score kept', { exact: true })).toBeVisible()
+  await expect(page.getByText(/ won$/)).toHaveCount(0)
   await expect(page.getByText(/Rate your teammates/)).toHaveCount(0)
 
-  // STAT-07: tapping a player opens their stats with the result counted.
-  const captainA = winner.replace(/^Team /, '')
+  // STAT-07: tapping a player opens their stats; the unscored match shows no result.
+  const { rows: cap } = await sql(
+    `select p.display_name as name from public.matches m join public.players p on p.id = m.captain_a
+      where m.id = $1`,
+    [matchId],
+  )
+  const captainA: string = cap[0].name
   await page
     .getByRole('link', { name: new RegExp(`^${captainA}`) })
     .first()
@@ -97,6 +103,6 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, wh
   // Other specs leave matches for the fixture players, so check this match's own history row.
   await expect(page.getByText(/^\d+ match(es)? · \d+ won · \d+ lost/)).toBeVisible()
   const row = page.locator(`a[href="/matches/${matchId}"]`)
-  await expect(row.getByText('Won', { exact: true })).toBeVisible()
   await expect(row.getByText('No score kept')).toBeVisible()
+  await expect(row.getByText(/^(Won|Lost|Tied)$/)).toHaveCount(0)
 })

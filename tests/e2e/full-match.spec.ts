@@ -194,8 +194,8 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     await ender.goto(`/matches/${game1}`)
     await ender.getByRole('button', { name: 'End match' }).click()
     await ender
-      .getByRole('group', { name: 'Who won?' })
-      .getByRole('button', { name: 'Skip' })
+      .getByRole('group', { name: 'End the match' })
+      .getByRole('button', { name: 'End match' })
       .click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 
@@ -207,8 +207,8 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     await start(ender)
     await ender.getByRole('button', { name: 'End match' }).click()
     await ender
-      .getByRole('group', { name: 'Who won?' })
-      .getByRole('button', { name: 'Skip' })
+      .getByRole('group', { name: 'End the match' })
+      .getByRole('button', { name: 'End match' })
       .click()
     await expect(ender.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
 

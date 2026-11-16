@@ -5,7 +5,7 @@ import styles from './MatchHistory.module.css'
 
 // Match history is about the match: the result and the score, from this player's team's side
 // (Jerry, 2026-11-12). Shared by Profile (ratings on) and Player stats (ratings off, Phase 6g).
-// An unscored match with an answer to "Who won?" shows the result and "No score kept".
+// A match nobody scored has no result (Jerry, 2026-11-16): it shows "No score kept".
 
 export type HistoryItem = {
   match_id: string

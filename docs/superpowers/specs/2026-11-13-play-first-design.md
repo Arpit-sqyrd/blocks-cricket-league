@@ -13,7 +13,7 @@ Jerry wants colleagues to start by just playing: organise a match, make teams, k
 | Membership: sign up, approval, sign-in, Forgot PIN, admins | **On**, unchanged |
 | Organising a match: propose, I'm in / Can't make it, cancel | **On**, unchanged |
 | Live match: teams, Start / Undo / End, Play again, live score | **On**. Teams are now **picked by captains in turns** |
-| Records and stats: results, scorecards, player stats | **On**, with **new player stats** and a **winner for every match** |
+| Records and stats: results, scorecards, player stats | **On**, with **new player stats**; results come from the live score |
 | Notifications | **On**, minus the rating reminders |
 | Ratings: Season 0 and post-match | **Hidden**, behind an admin switch |
 | Rankings and Profile (rating card, form chart) | **Hidden**, behind the same switch |
@@ -27,7 +27,7 @@ Nothing is deleted. Ratings, rankings and their data stay in the database, switc
 - Teams: two captains pick players in turns.
   - Anyone in the match can tap the picks, so one phone at the ground is enough.
   - The app tosses for first pick, then the captains alternate: A, B, A, B.
-- End match asks "Who won?" when there's no live score, so every match has a result.
+- ~~End match asks "Who won?" when there's no live score.~~ Reversed 2026-11-16 (Jerry: "Win/Loss is decided by match result, not by someone"): results come only from the live score; a match nobody scored has no result.
 - Tapping a player shows their stats. There are no ratings on that page.
 
 ## Design
@@ -75,17 +75,17 @@ Nothing is deleted. Ratings, rankings and their data stay in the database, switc
 - `undo_pick(match)`.
 - `make_teams` gains a picking mode while ratings are off.
 
-### A result for every match
+### Results come from the score
 
-- If the match was live-scored, the result comes from the score, as today.
-- If it wasn't, **End match** asks "Who won?": Team Aman, Team Priya, Tie, or Skip. Skip means no result.
-- **In the database:** `matches.winner`, which is `'A'`, `'B'`, `'tie'` or null. `mark_over(match, winner)` sets it when there's no score; a score always wins over a manual answer.
+- If the match was live-scored, the result comes from the score.
+- If it wasn't, the match has no result and shows "No score kept". **End match** is a plain confirm; nobody declares a winner (Jerry, 2026-11-16).
+- **In the database:** `mark_over(match, winner)` keeps its signature for older clients but ignores the winner. `matches.winner` stays, unused.
 
 ### Player stats
 
 `/players/:id` becomes a **stats page** while ratings are off. You can reach it by tapping any player's name or face in a match, in Who's in, on the teams board or in a scorecard. Me shows your own stats in the same layout.
 
-- **Header:** the name and matches played, plus **won / lost / tied**, counting every match with a result.
+- **Header:** the name and matches played, plus **won / lost / tied**, counting every match with a result (only scored matches have one).
 - **Batting** (scored matches only): innings, runs, highest, average, strike rate, 4s and 6s.
 - **Bowling:** overs, wickets, runs, economy and best figures.
 - **Fielding:** catches, run outs and stumpings.
@@ -119,7 +119,7 @@ Nothing is deleted. Ratings, rankings and their data stay in the database, switc
 
 - **41. Ratings switch:** the config, guards, gate, tick and push behaviour, and hiding things in the app (bottom bar, routes, cards, meter). Tests: an "off" version of the RATE-, S0- and LB- cases, plus the new `RATINGS_OFF` cases.
 - **42. Captains pick in turns:** toss, picking, undo, joins and leaves, Start rule, Play again. Tests in pgTAP and Vitest, and the matches e2e rewritten for picking.
-- **43. Results and stats:** "Who won?" at End match, `get_player_stats`, the stats page, Me, and Recent results on Home. pgTAP checks the stats against a hand count on a scored match.
+- **43. Results and stats:** results from the live score only, `get_player_stats`, the stats page, Me, and Recent results on Home. pgTAP checks the stats against a hand count on a scored match.
 - **44. Copy and onboarding:** welcome line, intro steps, group message, and docs (PLAN.md and TEST_CASES.md).
 
 ## Kept for later

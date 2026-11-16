@@ -5,7 +5,6 @@ import type {
   Access,
   PlayerStats,
   RecentResult,
-  Winner,
   AdminPlayer,
   AdminRequests,
   Balance,
@@ -523,7 +522,6 @@ export const api = {
         .filter((m) => m.match.status === 'over' || m.match.status === 'closed')
         .map((m) => {
           const s = scores[m.match.id]
-          const w = m.match.winner ?? null
           const name = (id: string | null) => players.find((p) => p.id === id)?.display_name ?? null
           return {
             match_id: m.match.id,
@@ -541,22 +539,7 @@ export const api = {
                   opp_balls: s.innings[1]?.legal_balls ?? null,
                   result: null,
                 }
-              : w
-                ? {
-                    runs: null,
-                    wickets: null,
-                    balls: null,
-                    opp_runs: null,
-                    opp_wickets: null,
-                    opp_balls: null,
-                    result:
-                      w === 'tie'
-                        ? ('tie' as const)
-                        : w === 'A'
-                          ? ('won' as const)
-                          : ('lost' as const),
-                  }
-                : null,
+              : null,
           }
         }),
     ),
@@ -681,12 +664,8 @@ export const api = {
     scores[matchId] = null
     return wait(undefined, 300)
   },
-  markOver: (matchId: string, winner: Winner | null = null) => {
-    Object.assign(row(matchId).match, {
-      status: 'over',
-      over_at: iso(0),
-      winner: scores[matchId] ? null : winner,
-    })
+  markOver: (matchId: string) => {
+    Object.assign(row(matchId).match, { status: 'over', over_at: iso(0) })
     return wait(undefined, 400)
   },
   playAgain: (matchId: string) => {

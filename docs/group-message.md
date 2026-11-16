@@ -10,7 +10,7 @@ https://office-cricket-league-ten.vercel.app
 
 - **Organise:** propose a match; everyone taps I’m in.
 - **Pick teams:** two captains pick in turns, right in the app.
-- **Score live:** ball by ball, on everyone’s phone. Or just say who won.
+- **Score live:** ball by ball, on everyone’s phone. The score decides who won.
 - **Your stats:** runs, wickets, catches and wins, for every player.
 
 **Join (1 min):** open the link → **I’m new here – Sign up** → wait for an admin to let you in.

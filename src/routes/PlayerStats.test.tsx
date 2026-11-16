@@ -57,15 +57,7 @@ const STATS: Stats = {
       played_at: '2026-11-12T13:30:00Z',
       team: 'B',
       captain: 'Neha',
-      score: {
-        runs: null,
-        wickets: null,
-        balls: null,
-        opp_runs: null,
-        opp_wickets: null,
-        opp_balls: null,
-        result: 'lost',
-      },
+      score: null,
     },
   ],
 }
@@ -106,8 +98,8 @@ describe('Player stats (ratings off)', () => {
     expect(tile('Fielding', 'Catches')).toBe('2')
     expect(screen.getByText('72/4 v 64/5')).toBeTruthy()
     expect(screen.getByText('Won')).toBeTruthy()
-    // An unscored match with an answer to "Who won?": the result, and no score.
-    expect(screen.getByText('Lost')).toBeTruthy()
+    // An unscored match has no result (results come only from the live score).
+    expect(screen.queryByText('Lost')).toBeNull()
     expect(screen.getByText('No score kept')).toBeTruthy()
     expect(api.getProfile).not.toHaveBeenCalled()
   })

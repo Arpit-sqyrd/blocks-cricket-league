@@ -376,11 +376,11 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | PICK-11 | Only while off | `pick_player` with ratings on | INVALID_TRANSITION | DB | P1 |
 | PICK-12 | Picking screen | A fake match mid-pick | "Aman’s pick", the pool, both sides, Undo pick; tapping calls pick_player; no Start | Unit | P0 |
 | PICK-13 | Picks done | A fake match fully picked | The normal board with moves and Start | Unit | P1 |
-| PICK-14 | Play-first journey | Ratings off: propose, 6 join, make teams, pick everyone, start, end with "Who won?", stats | Teams picked in turns; the result and stats show | E2E | P0 |
-| RES-01 | Who won, unscored | `mark_over(m, 'B')` with no live score | winner B; history says lost for Team A, won for Team B | DB | P0 |
-| RES-02 | The score wins | `mark_over(m, 'B')` on a scored match A won | winner stays null; history says A won | DB | P0 |
-| RES-03 | Skip | `mark_over(m)` | No result; "No score kept" | DB | P1 |
-| RES-04 | Bad answer | `mark_over(m, 'C')` | INVALID_TRANSITION | DB | P2 |
+| PICK-14 | Play-first journey | Ratings off: propose, 6 join, make teams, pick everyone, start, end (plain confirm, no score), stats | Teams picked in turns; the match shows "No score kept" and no result; stats show it | E2E | P0 |
+| RES-01 | No score, no result | `mark_over(m, 'B')` with no live score | No winner stored; no result for either team; "No score kept" | DB + E2E | P0 |
+| RES-02 | The score decides | `mark_over(m, 'B')` on a scored match A won | No winner stored; history says A won | DB | P0 |
+| RES-03 | Unscored, plain end | `mark_over(m)` | No result; "No score kept" | DB | P1 |
+| RES-04 | Older app sends a winner | `mark_over(m, 'C')` | Match ends; nothing stored | DB | P2 |
 | STAT-01 | Batting | A 1-over-a-side scored match | Runs, balls, 4s, 6s, outs, highest, average and strike rate match a hand count | DB | P0 |
 | STAT-02 | Bowling | Same | Legal balls, runs (extras included), wickets (not run outs), economy, best | DB | P0 |
 | STAT-03 | Fielding | Same | Catches, run outs, stumpings | DB | P1 |
@@ -388,7 +388,7 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | STAT-05 | Who can read | Unclaimed session; unknown player | NOT_SIGNED_IN; null | DB | P0 |
 | STAT-06 | No ratings in stats | `get_player_stats` keys | No rating, rater, vote or overall field | DB | P0 |
 | STAT-07 | Stats page | Fake stats | Header, Batting, Bowling, Fielding, history with results | Unit | P0 |
-| STAT-08 | Who won at End match | An unscored live match | End match asks Team Aman / Team Priya / Tie / Skip and sends the answer | Unit | P0 |
+| STAT-08 | End match is a plain confirm | An unscored live match, then over | End match only confirms (no Team / Tie / Skip) and sends no winner; the over match shows "No score kept" and no result | Unit | P0 |
 
 ## E2E — Full journeys
 

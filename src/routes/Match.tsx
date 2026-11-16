@@ -5,7 +5,7 @@ import { playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { Avatar } from '../components/Avatar.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
-import { api, type CaptainPair, type Match, type Participant, type Winner } from '../lib/api.ts'
+import { api, type CaptainPair, type Match, type Participant } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime, formatScore } from '../lib/format.ts'
 import { shouldOfferAlerts } from '../lib/push.ts'
@@ -154,9 +154,9 @@ function MatchView({ matchId }: { matchId: string }) {
     },
   })
   const undo = useMutation({ mutationFn: () => api.undoStart(matchId), onSettled: refresh })
-  // With no live score, End match asks who won (Phase 6g); the answer is stored for the record.
+  // The result comes only from the live score (Jerry, 2026-11-16): End match is just a confirm.
   const over = useMutation({
-    mutationFn: (winner: Winner | null) => api.markOver(matchId, winner),
+    mutationFn: () => api.markOver(matchId),
     onSettled: () => {
       setConfirm(null)
       return refresh()
@@ -559,66 +559,28 @@ function MatchView({ matchId }: { matchId: string }) {
         {board}
         {amIn &&
           (confirm === 'over' ? (
-            score.data ? (
-              <div className={styles.confirm} role="group" aria-label="End the match">
-                <p className={styles.confirmText}>
-                  {on
-                    ? 'End the match? Rating opens for everyone who played.'
-                    : 'End the match? The live score decides the result.'}
-                </p>
-                <div className={styles.pair}>
-                  <button
-                    type="button"
-                    className={styles.primarySmall}
-                    disabled={busy}
-                    onClick={() => over.mutate(null)}
-                  >
-                    End match
-                  </button>
-                  <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
-                    Keep playing
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className={styles.confirm} role="group" aria-label="Who won?">
-                <p className={styles.confirmText}>Who won?</p>
-                <div className={styles.pair}>
-                  {(['A', 'B'] as const).map((team) => (
-                    <button
-                      key={team}
-                      type="button"
-                      className={styles.primarySmall}
-                      disabled={busy}
-                      onClick={() => over.mutate(team)}
-                    >
-                      {teamName(team)}
-                    </button>
-                  ))}
-                </div>
-                <div className={styles.pair}>
-                  <button
-                    type="button"
-                    className={styles.ghost}
-                    disabled={busy}
-                    onClick={() => over.mutate('tie')}
-                  >
-                    Tie
-                  </button>
-                  <button
-                    type="button"
-                    className={styles.ghost}
-                    disabled={busy}
-                    onClick={() => over.mutate(null)}
-                  >
-                    Skip
-                  </button>
-                </div>
-                <button type="button" className={styles.link} onClick={() => setConfirm(null)}>
+            <div className={styles.confirm} role="group" aria-label="End the match">
+              <p className={styles.confirmText}>
+                {on
+                  ? 'Is the match over? Rating opens for everyone who played.'
+                  : score.data
+                    ? 'Is the match over? The live score decides the result.'
+                    : 'Is the match over? Nobody kept score, so there’s no result.'}
+              </p>
+              <div className={styles.pair}>
+                <button
+                  type="button"
+                  className={styles.primarySmall}
+                  disabled={busy}
+                  onClick={() => over.mutate()}
+                >
+                  End match
+                </button>
+                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
                   Keep playing
                 </button>
               </div>
-            )
+            </div>
           ) : (
             <button
               type="button"
@@ -656,11 +618,7 @@ function MatchView({ matchId }: { matchId: string }) {
             amIn={amIn}
           />
         )}
-        {!score.data && match.winner && (
-          <p className={styles.result}>
-            {match.winner === 'tie' ? 'Tied' : `${teamName(match.winner)} won`}
-          </p>
-        )}
+        {!score.data && <p className={styles.muted}>No score kept</p>}
         {hasTeams && board}
         {on && match.status === 'over' && amIn && (
           <Link to="/rate" className={styles.rateCard}>

@@ -354,7 +354,7 @@ describe('Match screen: teams', () => {
 })
 
 describe('Match screen: live and over', () => {
-  it('LIFE-19 STAT-08 live shows End match and Undo start; with no score, End match asks who won', async () => {
+  it('LIFE-19 STAT-08 live shows End match and Undo start; End match only confirms, nobody picks a winner', async () => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-11-14T01:31:00Z'))
     vi.mocked(api.getMatch).mockResolvedValue({
@@ -366,25 +366,28 @@ describe('Match screen: live and over', () => {
     await user.click(screen.getByRole('button', { name: 'Undo start · 4:00' }))
     expect(api.undoStart).toHaveBeenCalledWith('m1')
     await user.click(screen.getByRole('button', { name: 'End match' }))
-    const ask = screen.getByRole('group', { name: 'Who won?' })
+    const confirm = screen.getByRole('group', { name: 'End the match' })
+    expect(within(confirm).getByText(/^Is the match over\?/)).toBeTruthy()
     for (const name of ['Team Aman', 'Team Priya', 'Tie', 'Skip']) {
-      expect(within(ask).getByRole('button', { name })).toBeTruthy()
+      expect(within(confirm).queryByRole('button', { name })).toBeNull()
     }
-    await user.click(within(ask).getByRole('button', { name: 'Team Aman' }))
-    expect(api.markOver).toHaveBeenCalledWith('m1', 'A')
+    await user.click(within(confirm).getByRole('button', { name: 'End match' }))
+    expect(api.markOver).toHaveBeenCalledWith('m1')
   })
 
-  it('STAT-08 Skip ends the match with no result', async () => {
+  it('STAT-08 an unscored match that is over shows "No score kept" and no result', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({
-      match: { ...TEAMS_SET, status: 'live', started_at: '2020-01-01T00:00:00Z' },
+      match: {
+        ...TEAMS_SET,
+        status: 'over',
+        started_at: '2020-01-01T00:00:00Z',
+        over_at: '2020-01-01T01:00:00Z',
+      },
       participants: TEAMS,
     })
-    const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: 'End match' }))
-    await user.click(
-      within(screen.getByRole('group', { name: 'Who won?' })).getByRole('button', { name: 'Skip' }),
-    )
-    expect(api.markOver).toHaveBeenCalledWith('m1', null)
+    renderAt('/matches/m1')
+    expect(await screen.findByText('No score kept')).toBeTruthy()
+    expect(screen.queryByText(/ won$|^Tied$/)).toBeNull()
   })
 
   it('LIFE-19 no Undo start after 5 minutes', async () => {
