@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calmer UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b2412;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.22);--muted:rgba(255,255,255,.62);--gold:#ffe27a;--a:#ffc93c;--grass-a:#2f8f4a;--grass-b:#2a8444;--clay:#d9c08a}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:Inter,system-ui,sans-serif;padding:28px 16px 48px}
+.wrap{max-width:1500px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+.intro{color:#9aa4af;margin:0 0 10px;max-width:900px;font-size:14px;line-height:1.55}
+ul.rules{color:#9aa4af;font-size:13px;line-height:1.6;margin:0 0 26px;padding-left:18px;max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(2,auto);gap:30px 26px;justify-content:start}
+.pair{display:flex;gap:14px}
+.lab{font:700 12px Inter;letter-spacing:.08em;color:#9aa4af;text-transform:uppercase;margin:0 0 8px}
+.lab.new{color:#7dffa1}
+.phone.short{height:110px;border-radius:24px}
+.phone{width:300px;height:560px;border-radius:36px;border:7px solid #20262e;overflow:hidden;background:var(--bg);color:#fff;position:relative;font-family:Inter,sans-serif}
+
+/* ---------- NOW (as shipped) ---------- */
+.o .pillhd{margin:14px 12px;background:#06180c;border:1px solid var(--line);border-radius:40px;padding:10px 16px;display:flex;justify-content:space-between;align-items:center}
+.o .pillhd small{font:700 9px Inter;letter-spacing:.12em;color:var(--gold);display:block}
+.o .pillhd b{font:400 30px 'Bebas Neue';letter-spacing:.02em;line-height:1}
+.o .av{width:40px;height:40px;border-radius:50%;background:#6b4a22;border:2px solid #fff;display:grid;place-items:center;font:700 15px Inter;text-decoration:underline}
+.o h2{font:400 34px 'Bebas Neue';margin:18px 16px 4px;letter-spacing:.02em}
+.o .sub{margin:0 16px 12px;color:var(--muted);font-size:13px}
+.o .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 16px}
+.o .ch{border:1px solid var(--line2);border-radius:14px;padding:12px}
+.o .ch.on{border:2px solid var(--gold);background:#16351e}
+.o .ch b{display:block;font-size:14px}.o .ch span{font-size:11.5px;color:var(--muted)}
+.o .court{margin:14px 12px;height:190px;border-radius:20px;padding:8px;background:var(--grass-a)}
+.o .court div{height:100%;border:2px solid #fff;border-radius:16px;background:repeating-linear-gradient(90deg,var(--grass-a) 0 30px,var(--grass-b) 30px 60px);position:relative}
+.o .tok{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;background:var(--a);color:#1c1500;display:grid;place-items:center;font:800 20px Inter;border:4px solid #fff}
+.o .nm{position:absolute;left:50%;top:70%;transform:translateX(-50%);background:#0b2412;padding:2px 8px;border-radius:6px;font:400 22px 'Bebas Neue'}
+.o .tabs{margin:0 12px;display:grid;grid-template-columns:repeat(3,1fr);background:#06180c;border:1px solid var(--line);border-radius:30px;padding:4px}
+.o .tabs span{text-align:center;font:400 15px 'Bebas Neue';letter-spacing:.1em;padding:7px;color:var(--muted);border-radius:30px}.o .tabs .on{background:#fff;color:#0b2412}
+.o .tiles{margin:10px 12px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.o .tile{border:1px solid var(--line);border-radius:12px;padding:8px;background:#0f2e18}
+.o .tile span{font:700 8.5px Inter;letter-spacing:.08em;color:var(--muted)}.o .tile b{display:block;font:400 22px 'Bebas Neue'}
+
+/* ---------- CALMER ---------- */
+.n .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 18px 14px;border-bottom:1px solid var(--line)}
+.n .hd small{display:block;font:600 11px Inter;color:var(--muted)}
+.n .hd b{font:700 20px Inter;letter-spacing:-.01em}
+.n .av{width:34px;height:34px;border-radius:50%;background:#16351e;color:#fff;display:grid;place-items:center;font:700 13px Inter;border:1px solid var(--line2)}
+.n .back{padding:16px 18px 0;font:600 13px Inter;color:var(--gold)}
+.n h2{font:700 24px Inter;letter-spacing:-.02em;margin:10px 18px 4px}
+.n .sub{margin:0 18px 16px;color:var(--muted);font-size:13px}
+.n .seg{margin:0 18px;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.n .seg span{padding:11px 0;text-align:center;font:600 13.5px Inter;color:var(--muted)}
+.n .seg .on{background:#fff;color:#0b2412}
+.n .fld{margin:16px 18px 0}
+.n .fld label{display:block;font:600 12px Inter;color:var(--muted);margin-bottom:6px}
+.n .fld div{border:1px solid var(--line2);border-radius:8px;padding:11px 12px;font-size:14px}
+.n .cta{position:absolute;left:18px;right:18px;bottom:18px;height:48px;border-radius:8px;background:#fff;color:#0b2412;display:grid;place-items:center;font:700 14.5px Inter}
+.n .strip{height:110px;margin:0;background:repeating-linear-gradient(90deg,var(--grass-a) 0 30px,var(--grass-b) 30px 60px);border-bottom:2px solid #fff;position:relative}
+.n .strip .pt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:20px;background:var(--clay);border:2px solid #fff}
+.n .strip .tok{position:absolute;left:24px;bottom:-26px;width:56px;height:56px;border-radius:50%;background:var(--a);color:#1c1500;display:grid;place-items:center;font:800 19px Inter;border:3px solid var(--bg)}
+.n .who{padding:34px 18px 12px}
+.n .who b{font:700 22px Inter;letter-spacing:-.02em;display:block}
+.n .who span{color:var(--muted);font-size:13px}
+.n .ul{display:flex;gap:22px;margin:0 18px;border-bottom:1px solid var(--line)}
+.n .ul span{padding:10px 0;font:600 13.5px Inter;color:var(--muted)}
+.n .ul .on{color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+.n table{width:calc(100% - 36px);margin:4px 18px;border-collapse:collapse;font-size:14px}
+.n td{padding:11px 0;border-bottom:1px solid var(--line)}
+.n td:last-child{text-align:right;font:400 22px 'Bebas Neue';letter-spacing:.02em}
+.n .note{margin:10px 18px;color:var(--muted);font-size:12px}
+</style></head><body><div class="wrap">
+<h1>Calmer UI: same screens, toned down</h1>
+<p class="intro">Left: how these look now on the live app. Right: a calmer version that keeps the cricket ground but drops what makes it feel odd. The rules behind the right-hand side:</p>
+<ul class="rules">
+<li><b>Normal text for words.</b> Titles and greetings in regular sentence case ("Hi, Arpit", "Propose a match"). The tall condensed capitals (Bebas) only for numbers and scores, where they read like a scoreboard.</li>
+<li><b>Fewer boxes.</b> Stats become a simple list with thin lines, not nine little rounded tiles. Headers sit on the page, not inside a pill.</li>
+<li><b>Small corners, not bubbles.</b> 8px corners on buttons and fields; no 30px pill shapes.</li>
+<li><b>The ground where it means something.</b> A short strip of court at the top of a player's page and on match screens, not a big decorative block.</li>
+</ul>
+<div class="grid">
+
+<div><p class="lab">Home header · now</p><div class="pair">
+<div class="phone o short"><div class="pillhd"><div><small>OFFICE CRICKET LEAGUE</small><b>HI, ARPIT</b></div><div class="av">A</div></div></div>
+</div></div>
+<div><p class="lab new">Home header · calmer</p><div class="pair">
+<div class="phone n short"><div class="hd"><div><small>Office Cricket League</small><b>Hi, Arpit</b></div><div class="av">A</div></div></div>
+</div></div>
+
+
+<div><p class="lab">Propose · now</p>
+<div class="phone o"><div style="padding:16px 16px 0;color:var(--gold);font:600 14px Inter">‹ Home</div><h2>PROPOSE A MATCH</h2><p class="sub">You’re counted in. Anyone can join from Home.</p>
+<div class="choices"><div class="ch"><b>Now</b><span>Starting at the ground</span></div><div class="ch on"><b>Pick a time</b><span>Choose a date and time</span></div></div></div></div>
+<div><p class="lab new">Propose · calmer (Now by default)</p>
+<div class="phone n"><div class="back">‹ Home</div><h2>Propose a match</h2><p class="sub">You’re counted in. Anyone can join from Home.</p>
+<div class="seg"><span class="on">Now</span><span>Pick a time</span></div>
+<div class="fld"><label>Venue</label><div>Box cricket, M3M Urbana</div></div>
+<div class="cta">Propose and join</div></div></div>
+
+
+<div><p class="lab">Player stats · now</p>
+<div class="phone o"><div class="court"><div><span class="tok">A</span><span class="nm">ARPIT</span></div></div>
+<div class="tabs"><span class="on">BAT</span><span>BOWL</span><span>FIELD</span></div>
+<div class="tiles"><div class="tile"><span>INNINGS</span><b>0</b></div><div class="tile"><span>RUNS</span><b>0</b></div><div class="tile"><span>HIGHEST</span><b>–</b></div><div class="tile"><span>AVERAGE</span><b>–</b></div><div class="tile"><span>STRIKE RATE</span><b>–</b></div><div class="tile"><span>4S / 6S</span><b>0 / 0</b></div></div></div></div>
+<div><p class="lab new">Player stats · calmer</p>
+<div class="phone n"><div class="strip"><div class="pt"></div><div class="tok">A</div></div>
+<div class="who"><b>Arpit</b><span>0 matches · 0 won · 0 lost</span></div>
+<div class="ul"><span class="on">Batting</span><span>Bowling</span><span>Fielding</span></div>
+<table><tr><td>Innings</td><td>0</td></tr><tr><td>Runs</td><td>0</td></tr><tr><td>Highest</td><td>–</td></tr><tr><td>Average</td><td>–</td></tr><tr><td>Strike rate</td><td>–</td></tr><tr><td>4s / 6s</td><td>0 / 0</td></tr></table>
+<p class="note">Counts matches scored live.</p></div></div>
+
+
+</div></div></body></html>
