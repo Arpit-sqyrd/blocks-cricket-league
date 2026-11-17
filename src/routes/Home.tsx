@@ -7,9 +7,9 @@ import { Counter, Counters, Court, Tag } from '../components/Ground.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { Skeleton } from '../components/Skeleton.tsx'
-import { api, type Participant, type RecentResult } from '../lib/api.ts'
+import { api, type Participant } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
-import { formatDate, formatDateTime } from '../lib/format.ts'
+import { formatDateTime } from '../lib/format.ts'
 import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
 import { introSeen } from '../lib/intro.ts'
 import { playersIn, statusLine } from '../lib/match.ts'
@@ -98,37 +98,6 @@ function MatchCard(props: {
   )
 }
 
-// Phase 6g: a finished match, from Team A's side: the result, and the score when kept.
-function ResultCard({ item }: { item: RecentResult }) {
-  const a = item.captain_a ? `Team ${item.captain_a}` : 'Team A'
-  const b = item.captain_b ? `Team ${item.captain_b}` : 'Team B'
-  const s = item.score
-  const result =
-    s?.result === 'won'
-      ? `${a} won`
-      : s?.result === 'lost'
-        ? `${b} won`
-        : s?.result === 'tie'
-          ? 'Tied'
-          : 'No result'
-  const scored = !!s && (s.runs !== null || s.opp_runs !== null)
-  return (
-    <Link to={`/matches/${item.match_id}`} className={styles.result}>
-      <span className={styles.resultWhen}>
-        {formatDate(item.starts_at)} · {a} v {b}
-      </span>
-      <span className={styles.resultLine}>
-        <span className={styles.resultWinner}>{result}</span>
-        {scored && (
-          <span className={styles.resultScore}>
-            {s.runs ?? '–'}/{s.wickets ?? 0} v {s.opp_runs ?? '–'}/{s.opp_wickets ?? 0}
-          </span>
-        )}
-      </span>
-    </Link>
-  )
-}
-
 export default function Home() {
   const { data: me } = useMe()
   const queryClient = useQueryClient()
@@ -150,11 +119,6 @@ export default function Home() {
     enabled: !!me && on && !season0Open,
   })
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
-  const recent = useQuery({
-    queryKey: ['recent'],
-    queryFn: () => api.getRecentResults(5),
-    enabled: !!me && !on,
-  })
   // "How it works", once per device after a first sign-in (Task 40).
   const [showIntro, setShowIntro] = useState(() => !introSeen())
   // I'm in from the hero card, with the same soft rating gate as the Match screen.
@@ -178,7 +142,7 @@ export default function Home() {
   // A query that is fetching for the first time; a switched-off one doesn't count.
   const loading = (q: { isPending: boolean; fetchStatus: string }) =>
     q.isPending && q.fetchStatus !== 'idle'
-  const bodyReady = ![matches, pending, standing, requests, recent, players].some(loading)
+  const bodyReady = ![matches, pending, standing, requests, players].some(loading)
   const next = ready
     ? whatsNext({
         meId: me.id,
@@ -361,14 +325,6 @@ export default function Home() {
                 names={names}
               />
             ))}
-            {!on && (recent.data?.length ?? 0) > 0 && (
-              <>
-                <h2 className={styles.h2}>Recent results</h2>
-                {recent.data!.map((item) => (
-                  <ResultCard key={item.match_id} item={item} />
-                ))}
-              </>
-            )}
             {next && next.kind !== 'propose' && (
               <Link to="/matches/new" className={styles.propose}>
                 Propose a match ›

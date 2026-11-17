@@ -364,7 +364,7 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | OFF-05 | No gate | rating_gate = 'hard' and a pending player joins | Joins | DB | P1 |
 | OFF-06 | Stale rankings off | A pending player with ratings off | Not pending anywhere (`is_pending` false) | DB | P1 |
 | OFF-07 | Bottom bar | Ratings off | Home · Me; /rankings, /rate and /season0 go Home | Unit | P0 |
-| OFF-08 | Home without ratings | Ratings off, a pending rating in the data | No player card, no rate or Season 0 card; Recent results shows | Unit | P0 |
+| OFF-08 | Home without ratings | Ratings off, a pending rating in the data | No player card, no rate or Season 0 card; no match history on Home | Unit | P0 |
 | OFF-09 | Match without ratings | Teams screen and the Over stage | No balance meter, no overall numbers, no Rate card | Unit | P1 |
 | PICK-01 | Captains and toss | `make_teams` with two captains | teams_set; captains on A and B; everyone else unpicked; `first_pick` set; no teams_made push yet | DB | P0 |
 | PICK-02 | Turns | Pick, pick, pick | The first pick goes to `first_pick`'s side, then the smaller side each time | DB | P0 |

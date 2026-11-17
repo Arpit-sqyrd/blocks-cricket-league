@@ -76,12 +76,11 @@ afterEach(() => {
 })
 
 describe('Home with ratings off', () => {
-  it('OFF-08 no player card, no rate or Season 0 card; Recent results shows', async () => {
+  it('OFF-08 no player card, no rate or Season 0 card, and no match history on Home', async () => {
     renderHome()
-    expect(await screen.findByText('Recent results')).toBeTruthy()
-    expect(screen.getByText('Team Aman won')).toBeTruthy()
-    expect(screen.getByText('72/4 v 64/5')).toBeTruthy()
-    expect(screen.getByText('Propose a match ›')).toBeTruthy()
+    expect(await screen.findByText('Propose a match ›')).toBeTruthy()
+    expect(screen.queryByText('Recent results')).toBeNull()
+    expect(api.getRecentResults).not.toHaveBeenCalled()
     expect(screen.queryByText(/Rate your/)).toBeNull()
     expect(screen.queryByText(/Season 0/)).toBeNull()
     expect(screen.queryByText(/player card/i)).toBeNull()

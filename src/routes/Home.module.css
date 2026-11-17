@@ -1,5 +1,5 @@
 /* Home (The Ground, screen 2): a top pill, the next match as a small ground with who's in, then
-   upcoming matches and recent results on the bench. */
+   upcoming matches on the bench. */
 .screen {
   padding: 14px var(--gutter) var(--gutter);
   display: flex;
@@ -302,47 +302,3 @@
   white-space: nowrap;
 }
 
-/* Phase 6g: Recent results, one compact card per finished match. */
-.result {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 12px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-  border: var(--card-border);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.resultWhen {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.resultLine {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  border-top: 1px dashed var(--color-border-strong);
-  padding-top: 6px;
-}
-
-.resultWinner {
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--color-gold-light);
-}
-
-.resultScore {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 0.03em;
-  line-height: 1;
-  white-space: nowrap;
-}
