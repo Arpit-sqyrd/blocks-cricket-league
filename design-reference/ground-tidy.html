@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Ground, tidied</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b2412;--raise:#10301a;--line:rgba(255,255,255,.12);--line2:rgba(255,255,255,.24);--muted:rgba(255,255,255,.66);--gold:#ffe27a;--a:#ffc93c;--a-ink:#1c1500;--b:#2bb3ff;--b-ink:#001a2b;--live:#ff6a5e;--ga:#2f8f4a;--gb:#2a8444;--clay:#d9c08a}
+*{box-sizing:border-box}
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:Inter,system-ui,sans-serif;padding:28px 16px 48px}
+.wrap{max-width:1720px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px}
+.intro{color:#9aa4af;margin:0 0 10px;max-width:940px;font-size:14px;line-height:1.55}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:12px 30px;max-width:940px;margin:0 0 26px;font-size:13px;color:#9aa4af;line-height:1.55}
+.cols2 b{color:#e6edf3}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:32px 22px;justify-items:center}
+.col{width:310px}
+.name{font-size:15px;font-weight:700;margin:0 0 10px}
+.phone{width:310px;height:640px;border-radius:38px;border:7px solid #20262e;overflow:hidden;background:var(--bg);color:#fff;position:relative;display:flex;flex-direction:column}
+.ground{position:relative;flex:none;background:repeating-linear-gradient(90deg,var(--ga) 0 34px,var(--gb) 34px 68px)}
+.ground .ln{position:absolute;border:3px solid rgba(255,255,255,.88);border-radius:18px}
+.ground .half{position:absolute;left:0;right:0;border-top:3px dashed rgba(255,255,255,.5)}
+.ground .pt{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--clay);border:2px solid #fff;border-radius:5px}
+.tok{position:absolute;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:700 13px Inter;border:3px solid #fff;box-shadow:0 5px 10px rgba(0,0,0,.35)}
+.tok small{position:absolute;top:43px;font:600 10px Inter;color:#fff;white-space:nowrap;text-shadow:0 1px 2px #000}
+.tok.a{background:var(--a);color:var(--a-ink)}.tok.b{background:var(--b);color:var(--b-ink)}
+.tok.n{background:#1d3d27;border-style:dashed;border-color:rgba(255,255,255,.7)}
+.tok.me{box-shadow:0 0 0 4px rgba(255,226,122,.45),0 5px 10px rgba(0,0,0,.35)}
+.tok .c{position:absolute;top:-6px;right:-6px;width:17px;height:17px;border-radius:50%;background:#fff;color:var(--bg);font:800 9px Inter;display:grid;place-items:center}
+.flag{position:absolute;font:400 20px 'Bebas Neue';letter-spacing:.06em;background:rgba(11,36,18,.85);padding:1px 8px;border-radius:4px}
+.hdr{padding:16px 18px 10px}
+.hdr small{display:block;font:700 10.5px Inter;letter-spacing:.1em;color:var(--gold);text-transform:uppercase}
+.hdr b{font:800 23px Inter;letter-spacing:-.02em}
+.back{padding:14px 18px 0;font:600 13px Inter;color:var(--gold)}
+.ttl{font:800 23px Inter;letter-spacing:-.02em;margin:6px 18px 2px}
+.meta{margin:0 18px 10px;color:var(--muted);font-size:12.5px}
+.sec{font:700 10.5px Inter;letter-spacing:.1em;color:var(--muted);margin:14px 18px 4px;text-transform:uppercase}
+.li{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px;margin:0 18px}
+.li .m{color:var(--muted);font-size:12px}
+.num{font:400 22px 'Bebas Neue';letter-spacing:.02em}
+.won{font:800 10px Inter;letter-spacing:.08em;color:#7dffa1}.lost{font:800 10px Inter;letter-spacing:.08em;color:#ffb3ad}
+.btn{height:48px;border-radius:12px;background:#fff;color:var(--bg);display:grid;place-items:center;font:800 14.5px Inter;box-shadow:0 3px 0 rgba(255,255,255,.25)}
+.btn2{height:46px;border-radius:12px;border:2px solid rgba(255,255,255,.4);display:grid;place-items:center;font:700 13.5px Inter}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.foot{margin-top:auto;padding:12px 18px 0}
+.nav{height:50px;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin:12px -18px 0;font:400 16px 'Bebas Neue';letter-spacing:.12em;color:var(--muted)}
+.nav span{display:grid;place-items:center}.nav .on{color:#fff}.nav .on:before{content:"● ";color:var(--a)}
+/* fun bits */
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:4px 18px}
+.choice div{border-radius:12px;padding:12px;border:2px solid rgba(255,255,255,.25);position:relative}
+.choice .on{border-color:var(--gold);background:rgba(255,226,122,.1)}
+.choice .on:after{content:"✓";position:absolute;top:8px;right:10px;width:20px;height:20px;border-radius:50%;background:var(--gold);color:var(--bg);font:800 12px Inter;display:grid;place-items:center}
+.choice b{display:block;font:800 15px Inter}.choice span{font-size:11.5px;color:var(--muted)}
+.choice .ico{font-size:20px;display:block;margin-bottom:4px}
+.fld{margin:12px 18px 0}.fld label{display:block;font:700 10.5px Inter;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.fld div{border:2px solid rgba(255,255,255,.25);border-radius:12px;padding:11px 12px;font-size:14px}
+.board{margin:0 18px;display:grid;grid-template-columns:repeat(3,1fr);border:2px solid rgba(255,255,255,.18);border-radius:6px;background:#06180c;overflow:hidden}
+.board div{padding:8px 4px;text-align:center;border-right:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12)}
+.board div:nth-child(3n){border-right:none}.board div:nth-last-child(-n+3){border-bottom:none}
+.board b{display:block;font:400 30px 'Bebas Neue';line-height:1;color:var(--gold)}
+.board span{font:700 9px Inter;letter-spacing:.08em;color:var(--muted)}
+.tabs{display:flex;gap:18px;margin:12px 18px 8px}
+.tabs span{font:400 18px 'Bebas Neue';letter-spacing:.1em;color:var(--muted);padding-bottom:3px}
+.tabs .on{color:#fff;box-shadow:inset 0 -3px 0 var(--a)}
+.ball{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font:400 24px 'Bebas Neue';background:radial-gradient(circle at 35% 30%,#ff8a7a,#c8231a 60%,#8e140e);border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 6px rgba(0,0,0,.4)}
+.ball.f{background:radial-gradient(circle at 35% 30%,#8fd0ff,#1f6fd1 60%,#0d3f86)}.ball.s{background:radial-gradient(circle at 35% 30%,#fff3b8,#e2b53c 60%,#a87c14);color:#3a2a00}
+.balls{display:flex;justify-content:space-between;margin:8px 18px 0}
+.k2{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:6px;margin:8px 18px 0}
+.k2 span{height:40px;border-radius:12px;display:grid;place-items:center;font:700 12.5px Inter;border:2px solid rgba(255,255,255,.3)}
+.k2 .w{background:var(--live);border-color:var(--live);color:#1a0402}
+.mini{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font:700 9.5px Inter;margin-left:3px;background:#c8231a;border:1.5px solid #fff}
+.mini.f{background:#1f6fd1}.mini.w{background:#fff;color:#c8231a}
+.wl{position:absolute;display:flex;gap:6px;left:50%;transform:translateX(-50%)}
+.wl span{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 10px Inter;border:2px solid #fff}
+.wl .W{background:#7dffa1;color:#0b2412}.wl .L{background:#ffb3ad;color:#3a0c08}
+</style></head><body><div class="wrap">
+<h1>The Ground, tidied: keep the fun, lose the odd bits</h1>
+<p class="intro">A middle way between The Ground (fun, but some parts felt odd) and the calmer style (tidy, but dull). The playful pieces stay; only the details that made it feel strange change.</p>
+<div class="cols2">
+<div><b>Keeps the fun:</b> the grass court on match screens, player counters with glowing "you" and captain badges, team names painted on the turf, the coin toss, the picking court, cricket-ball scoring keys, last results as W/L counters, a stadium-style scoreboard for stats, the scoreboard font for numbers and team names.</div>
+<div><b>Fixes what felt odd:</b> greetings and page titles in normal bold text (not shouting capitals), one bold stadium scoreboard instead of six little rounded tiles, chunky buttons with friendly corners (not pills), headers sitting on the page (not in a pill), and the court sized to what it shows.</div>
+</div>
+<div class="row">
+
+<!-- HOME -->
+<div class="col"><p class="name">Home</p><div class="phone">
+  <div class="hdr"><small>Office Cricket League</small><b>Hi, Arpit 👋</b></div>
+  <div class="ground" style="height:200px;margin:0 14px;border-radius:18px">
+    <div class="ln" style="inset:10px"></div><div class="pt" style="width:34px;height:96px"></div>
+    <div class="flag" style="left:20px;top:16px;font-size:16px">Fri 7 PM · M3M Urbana</div>
+    <div class="tok a me" style="left:34px;top:64px">A<small>You</small></div>
+    <div class="tok n" style="left:90px;top:120px">P<small>Priya</small></div><div class="tok n" style="left:196px;top:56px">I<small>Isha</small></div>
+    <div class="tok n" style="left:226px;top:118px">S<small>Sachin</small></div><div class="tok n" style="left:166px;top:126px;display:none"></div>
+    <div class="flag" style="right:20px;bottom:14px;color:var(--gold)">7 in · 1 more</div>
+  </div>
+  <div class="pair" style="margin:12px 18px 0"><div class="btn">I'm in ✓</div><div class="btn2">Can't make it</div></div>
+  <div class="sec">Recent results</div>
+  <div class="li"><div>Thu 12 Nov<div class="m">Team Aman</div></div><div><span class="won">WON</span> <span class="num">78/3 v 61/4</span></div></div>
+  <div class="li"><div>Thu 5 Nov<div class="m">Team Priya</div></div><div><span class="lost">LOST</span> <span class="num">62/3 v 65/4</span></div></div>
+  <div class="foot" style="padding-top:0"><div class="nav"><span class="on">HOME</span><span>ME</span></div></div>
+</div></div>
+
+<!-- PROPOSE -->
+<div class="col"><p class="name">Propose a match</p><div class="phone">
+  <div class="back">‹ Home</div><div class="ttl">Propose a match 🏏</div><p class="meta">You're counted in. Anyone can join from Home.</p>
+  <div class="choice"><div class="on"><span class="ico">⚡</span><b>Now</b><span>Starting at the ground</span></div><div><span class="ico">📅</span><b>Pick a time</b><span>Choose a date and time</span></div></div>
+  <div class="fld"><label>Venue</label><div>Box cricket, M3M Urbana</div></div>
+  <div class="ground" style="height:120px;margin:18px 18px 0;border-radius:14px"><div class="ln" style="inset:8px"></div><div class="pt" style="width:28px;height:70px"></div>
+    <div class="tok a me" style="left:30px;top:38px">A<small>You</small></div>
+    <div class="tok n" style="left:200px;top:38px;opacity:.6">?</div><div class="flag" style="left:150px;top:88px;font-size:14px;display:none"></div></div>
+  <p class="meta" style="margin-top:8px">You're the first one on the ground.</p>
+  <div class="foot" style="padding-bottom:20px"><div class="btn">Propose and join</div></div>
+</div></div>
+
+<!-- PICKING -->
+<div class="col"><p class="name">Picking teams</p><div class="phone">
+  <div class="back">‹ Match</div><div class="ttl">Pick your teams</div><p class="meta">Aman won the toss · Pick 6 of 8</p>
+  <div class="ground" style="height:316px;margin:0 14px;border-radius:18px">
+    <div style="position:absolute;left:0;right:0;top:50%;bottom:0;background:rgba(43,179,255,.2)"></div>
+    <div class="ln" style="inset:10px"></div><div class="half" style="top:50%"></div><div class="pt" style="width:34px;height:110px"></div>
+    <div class="flag" style="left:20px;top:18px">TEAM AMAN</div><div class="flag" style="left:20px;top:170px;color:#9ad9ff">TEAM PRIYA · PICKING</div>
+    <div class="tok a" style="left:36px;top:60px">A<span class="c">C</span><small>Aman</small></div><div class="tok a" style="left:210px;top:56px">I<small>Isha</small></div>
+    <div class="tok a" style="left:220px;top:112px;display:none"></div><div class="tok a" style="left:40px;top:108px;display:none"></div>
+    <div class="tok a" style="left:204px;top:110px">N<small>Neha</small></div>
+    <div class="tok b" style="left:36px;top:212px">P<span class="c">C</span><small>Priya</small></div><div class="tok b" style="left:208px;top:220px">S<small>Sachin</small></div>
+  </div>
+  <div class="sec">On the bench · tap for Priya</div>
+  <div style="display:flex;gap:10px;margin:6px 18px 0;position:relative;height:44px"><div class="tok n" style="position:relative">K</div><div class="tok n" style="position:relative">R</div><div class="tok n" style="position:relative">M</div></div>
+  <div class="foot" style="padding-bottom:18px"><div class="btn2">↶ Undo pick</div></div>
+</div></div>
+
+<!-- SCORING -->
+<div class="col"><p class="name">Live scoring (umpire)</p><div class="phone">
+  <div class="back">‹ Match <span style="float:right;color:var(--live);font:700 11px Inter">● LIVE</span></div>
+  <div style="display:flex;justify-content:space-between;align-items:flex-end;margin:4px 18px 10px"><div><div class="m" style="color:var(--muted);font-size:12px">Team Priya</div><div style="font:400 50px 'Bebas Neue';line-height:.9">51/3 <span style="font-size:20px;color:var(--muted)">3.4</span></div></div><div style="text-align:right;font-size:12px;color:var(--muted)">Need<div style="font:400 28px 'Bebas Neue';color:var(--gold);line-height:1">22 off 14</div></div></div>
+  <div class="ground" style="height:200px;margin:0 14px;border-radius:18px"><div class="ln" style="inset:10px"></div><div class="pt" style="width:46px;height:150px"></div>
+    <div class="tok b me" style="left:120px;top:30px">R</div><div class="flag" style="left:172px;top:38px;font-size:16px">ROHAN 24 (15)</div>
+    <div class="tok b" style="left:120px;top:128px">D</div><div class="flag" style="left:172px;top:136px;font-size:16px">DEV 11 (9)</div>
+    <div class="tok a" style="left:40px;top:100px;width:36px;height:36px">S</div><div class="flag" style="left:18px;top:166px;font-size:15px">SACHIN <span class="mini">1</span><span class="mini f">4</span><span class="mini w">W</span><span class="mini">0</span></div>
+  </div>
+  <div class="balls"><span class="ball">0</span><span class="ball">1</span><span class="ball">2</span><span class="ball">3</span><span class="ball f">4</span><span class="ball s">6</span></div>
+  <div class="k2"><span>Wide</span><span>No ball</span><span class="w">Wicket</span></div>
+  <div class="foot" style="padding-bottom:18px"><div class="pair"><div class="btn2" style="height:40px">↶ Undo</div><div class="btn2" style="height:40px">Scorecard</div></div></div>
+</div></div>
+
+<!-- STATS -->
+<div class="col"><p class="name">Player stats</p><div class="phone">
+  <div class="ground" style="height:190px"><div class="ln" style="inset:12px 14px"></div><div class="pt" style="width:30px;height:90px"></div>
+    <div class="wl" style="top:22px"><span class="W">W</span><span class="W">W</span><span class="L">L</span><span class="W">W</span><span class="W">W</span><span class="L">L</span></div>
+    <div class="tok a" style="left:50%;top:66px;transform:translateX(-50%);width:66px;height:66px;font-size:24px;border-width:4px">A</div>
+    <div style="position:absolute;left:0;right:0;top:142px;text-align:center"><span class="flag" style="position:static;font-size:24px">AMAN</span></div>
+  </div>
+  <div style="margin:12px 18px 8px;font-size:13px;color:var(--muted)"><b style="color:#fff;font-size:15px">8 matches</b> · 6 won · 2 lost</div>
+  <div class="tabs"><span class="on">BATTING</span><span>BOWLING</span><span>FIELDING</span></div>
+  <div class="board"><div><b>214</b><span>RUNS</span></div><div><b>38</b><span>HIGHEST</span></div><div><b>26.8</b><span>AVERAGE</span></div><div><b>141</b><span>STRIKE RATE</span></div><div><b>22</b><span>FOURS</span></div><div><b>9</b><span>SIXES</span></div></div>
+  <div class="sec">Match history</div>
+  <div class="li"><div>Thu 12 Nov<div class="m">Team Aman</div></div><div><span class="won">WON</span> <span class="num">78/3 v 61/4</span></div></div>
+  <div class="foot" style="padding-top:0"><div class="nav"><span>HOME</span><span class="on">ME</span></div></div>
+</div></div>
+
+</div></div></body></html>
