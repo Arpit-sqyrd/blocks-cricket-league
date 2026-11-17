@@ -9,25 +9,16 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
     <meta name="apple-mobile-web-app-title" content="OCL" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Fonts load without holding up the first paint (STRESS-12: 0.8 s on slow 4G); text shows in
-         the fallback font for a moment, then swaps. -->
+    <!-- Self-hosted fonts (src/styles/fonts.css): the two the first screen needs are fetched
+         straight away, so they usually arrive before the first paint. -->
     <link
       rel="preload"
-      as="style"
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
-      onload="
-        this.onload = null
-        this.rel = 'stylesheet'
-      "
+      href="/fonts/bebas-neue-400.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <noscript>
-      <link
-        rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
-      />
-    </noscript>
+    <link rel="preload" href="/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin />
     <title>Office Cricket League</title>
   </head>
   <body>

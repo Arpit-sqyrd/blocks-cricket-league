@@ -97,8 +97,8 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | MR-09 | Cancel | Proposer cancels in `proposed` and in `teams_set`; another player tries; proposer tries on a `live` match | Proposer succeeds twice; `NOT_PROPOSER`; `INVALID_TRANSITION` | DB | P1 |
 | MR-10 | Counter copy | Match screen with 4 in, then 6 | "2 more to make teams" with Make teams disabled → Make teams enabled | Unit | P2 |
 | MR-11 | Venue default | Open Propose, also after a match at "Ground 2" | Venue reads "Box cricket, M3M Urbana" and can be edited | Unit | P1 |
-| MR-12 | Propose now | Choose Now, then "Propose and join" | No date or time fields; `propose_match` gets the current time; lands on the new Match screen | Unit | P2 |
-| MR-13 | Pick a time | Open Propose | Now and Pick a time are two separate choices with Pick a time selected; date and time fields show only for Pick a time | Unit | P2 |
+| MR-12 | Propose now | Open Propose (Now is the default), then "Propose and join" | No date or time fields; `propose_match` gets the current time; lands on the new Match screen | Unit | P2 |
+| MR-13 | Pick a time | Open Propose | Now and Pick a time are two separate choices with Now selected (decision 2026-11-17); date and time fields show only after choosing Pick a time | Unit | P2 |
 
 ## TEAM — Make teams, captains and moves
 
@@ -302,6 +302,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | UX-11 | How it works, once | First sign-in on a fresh device | A full-screen intro over Home: steps with dots, Back/Next, Skip and Escape; the last button opens Season 0 when teammates are left to rate, else Let’s go; it never shows again on that device; axe-clean on every step | Unit + E2E | P0 |
 | UX-12 | Intro after the reveal | Season 0 closed | No "Rate everyone once" step: Play, then Rate after you play, ending on Let’s go | Unit | P1 |
 | UX-13 | The Ground on every route | Open every route at 320, 375 and 430px | Bench-green page, grass courts with text on board labels, Bebas titles, white primary buttons; no horizontal scroll, 44px tap targets, axe clean | E2E | P1 |
+| UX-14 | No layout shift while loading | Open Home, Propose and Me signed in; also switch fonts to their fallbacks and back | Cumulative Layout Shift under 0.02; the self-hosted fonts' size-matched fallbacks move nothing (decision 2026-11-17, Jerry) | E2E | P1 |
 
 ## SCORE — Live score (Phase 6d)
 

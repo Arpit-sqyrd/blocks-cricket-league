@@ -190,7 +190,16 @@ function MatchView({ matchId }: { matchId: string }) {
     return (
       <section className={styles.screen}>
         <BackHome />
-        <h1 className={styles.title}>Match</h1>
+        {/* Same shape as the loaded header (eyebrow, title, venue line), so it doesn't grow. */}
+        <header className={styles.header}>
+          <span className={styles.eyebrow} aria-hidden="true">
+            &nbsp;
+          </span>
+          <h1 className={styles.title}>Match</h1>
+          <p className={styles.muted} aria-hidden="true">
+            &nbsp;
+          </p>
+        </header>
         {request.isPending ? (
           <p className={styles.muted} role="status">
             Loading…
@@ -360,7 +369,8 @@ function MatchView({ matchId }: { matchId: string }) {
         Captains · {nameOf(match.captain_a)} v {nameOf(match.captain_b)}
       </p>
       {picking === null ? (
-        <div className={styles.chips}>
+        // One sideways-scrolling row: its height doesn't change when the suggestions arrive.
+        <div className={styles.chipRow}>
           {(suggestions.data ?? []).map((pair) => {
             const current = samePair(pair, match.captain_a, match.captain_b)
             return (
@@ -711,7 +721,15 @@ function MatchView({ matchId }: { matchId: string }) {
       </header>
 
       <div key={match.status} className={styles.stage}>
-        {stage}
+        {/* Live and over stages show the score above the teams: wait for it, so the teams don't
+            appear and then get pushed down when the score arrives (layout shift). */}
+        {score.isPending && score.fetchStatus !== 'idle' ? (
+          <p className={styles.muted} role="status">
+            Loading…
+          </p>
+        ) : (
+          stage
+        )}
       </div>
 
       <p className={styles.error} role="alert">

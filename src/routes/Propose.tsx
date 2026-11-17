@@ -33,7 +33,8 @@ const CHOICES: { when: When; label: string; hint: string }[] = [
 export default function Propose() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const [when, setWhen] = useState<When>('later')
+  // Now is selected first (Jerry, 2026-11-17): most matches are proposed at the ground.
+  const [when, setWhen] = useState<When>('now')
   const [date, setDate] = useState(() => defaults().date)
   const [time, setTime] = useState(() => defaults().time)
   const [venue, setVenue] = useState(DEFAULT_VENUE)

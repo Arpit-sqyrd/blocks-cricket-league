@@ -1,0 +1,76 @@
+/* Self-hosted fonts (both SIL Open Font License; licences in public/fonts). Same origin as the
+   app, preloaded in index.html and kept by the service worker, so after the first visit they are
+   there before the first paint.
+
+   Until a font arrives the text uses a "Fallback" face: Arial resized to the web font's width,
+   ascent and descent (measured 2026-11-17), so swapping to the real font moves nothing on screen
+   (Jerry: "the UI takes a split second to load, making things shift upwards"). */
+
+@font-face {
+  font-family: 'Bebas Neue';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/bebas-neue-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/inter-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/inter-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/inter-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/fonts/inter-700.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/inter-800.woff2') format('woff2');
+}
+
+/* Bebas Neue is 60.8% of Arial's width; ascent 0.95 em, descent 0.35 em. Overrides are divided by
+   size-adjust because they apply to the adjusted size. */
+@font-face {
+  font-family: 'Bebas Neue Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Roboto');
+  size-adjust: 60.8%;
+  ascent-override: 156.2%;
+  descent-override: 57.6%;
+  line-gap-override: 0%;
+}
+
+/* Inter is 106.8% of Arial's width; ascent 0.97 em, descent 0.24 em. */
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('ArialMT'), local('Helvetica'), local('Roboto');
+  size-adjust: 106.8%;
+  ascent-override: 90.8%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}

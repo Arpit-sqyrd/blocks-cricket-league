@@ -258,6 +258,25 @@
   gap: 8px;
 }
 
+/* Captain suggestions: a single row that scrolls sideways, so its height is the same before and
+   after the suggestions load (no layout shift). */
+.chipRow {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-height: var(--tap-target);
+}
+
+.chipRow::-webkit-scrollbar {
+  display: none;
+}
+
+.chipRow > * {
+  flex: none;
+}
+
 .chip,
 .chipOn {
   min-height: var(--tap-target);

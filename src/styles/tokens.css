@@ -54,9 +54,9 @@
   --color-border-strong: rgba(255, 255, 255, 0.26);
 
   /* Type: Bebas Neue for scores, titles and labels; Inter for everything you read */
-  --font-display: 'Bebas Neue', 'Oswald', 'Arial Narrow', sans-serif;
-  --font-heading: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Bebas Neue', 'Bebas Neue Fallback', sans-serif;
+  --font-heading: 'Inter', 'Inter Fallback', Arial, sans-serif;
+  --font-body: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
   /* Shape and layout */
   --radius-sm: 10px;

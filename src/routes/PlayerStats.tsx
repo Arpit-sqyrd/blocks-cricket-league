@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { useMe } from '../auth/session.ts'
 import { Counter, Court } from '../components/Ground.tsx'
+import { Skeleton } from '../components/Skeleton.tsx'
 import { MatchHistory } from '../components/MatchHistory.tsx'
 import { api, type PlayerStats as Stats } from '../lib/api.ts'
 import styles from './PlayerStats.module.css'
@@ -58,7 +59,8 @@ function Form({ stats }: { stats: Stats }) {
     .filter((r): r is 'won' | 'lost' | 'tie' => !!r)
     .slice(0, 6)
     .reverse()
-  if (results.length === 0) return null
+  // An empty row keeps its height, so the name doesn't jump when the stats arrive.
+  if (results.length === 0) return <div className={styles.form} aria-hidden="true" />
   return (
     <ol
       className={styles.form}
@@ -145,24 +147,36 @@ export default function PlayerStats({ playerId: forId }: { playerId?: string }) 
   return (
     <section className={styles.screen}>
       <Court pitch className={styles.court}>
-        {s && <Form stats={s} />}
+        {s ? <Form stats={s} /> : <div className={styles.form} aria-hidden="true" />}
         <div className={styles.who}>
           {id && (
             <Counter name={name || '?'} size="l" side="A" showName={false} me={id === me?.id} />
           )}
           <h1 className={styles.title}>{name || 'Player'}</h1>
-          {s && (
+          {s ? (
             <p className={styles.record}>
               {s.played} {s.played === 1 ? 'match' : 'matches'} · {s.won} won · {s.lost} lost
               {s.tied ? ` · ${s.tied} tied` : ''}
+            </p>
+          ) : (
+            // Holds the record line's space while loading (no layout shift).
+            <p className={styles.record} aria-hidden="true" style={{ visibility: 'hidden' }}>
+              0 matches · 0 won · 0 lost
             </p>
           )}
         </div>
       </Court>
       {stats.isPending && id && (
-        <p className={styles.note} role="status">
-          Loading…
-        </p>
+        // The same shape as the stats panel (tabs, tiles, note), so nothing jumps when it loads.
+        <div className={styles.bench}>
+          <Skeleton height={52} />
+          <Skeleton height={139} />
+          <p className={styles.note} role="status">
+            Loading…
+          </p>
+          {/* Match history: tall enough that what follows stays below the screen until it loads. */}
+          <Skeleton height={300} />
+        </div>
       )}
       {stats.isError && (
         <div className={styles.status}>

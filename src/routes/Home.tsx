@@ -175,6 +175,10 @@ export default function Home() {
   const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
   const r = standing.data?.ratings
   const ready = matches.isSuccess && (!on || !pending.isPending)
+  // A query that is fetching for the first time; a switched-off one doesn't count.
+  const loading = (q: { isPending: boolean; fetchStatus: string }) =>
+    q.isPending && q.fetchStatus !== 'idle'
+  const bodyReady = ![matches, pending, standing, requests, recent, players].some(loading)
   const next = ready
     ? whatsNext({
         meId: me.id,
@@ -293,76 +297,86 @@ export default function Home() {
           <Avatar id={me.id} name={me.name} size={44} />
         </Link>
       </header>
-      {me.isAdmin && waiting > 0 && (
-        <Link to="/admin" className={styles.stale}>
-          {waiting} {waiting === 1 ? 'request' : 'requests'} to approve ›
-        </Link>
-      )}
-
-      {hero ?? (!matches.isError && <Skeleton height={120} />)}
-      {matches.isError && (
-        <div className={styles.retryCard}>
-          <p className={styles.note}>Couldn’t load the matches.</p>
-          <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
-            Try again
-          </button>
-        </div>
-      )}
-
-      {!on ? null : season0Open ? (
-        <div className={styles.reveal}>
-          <span className={styles.matchLabel}>Your player card</span>
-          <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
-        </div>
+      {/* Everything below the greeting waits for its data and then draws once, in place: a
+          placeholder of the wrong height made the screen jump when it loaded (Jerry, 2026-11-17). */}
+      {!bodyReady ? (
+        <p className={styles.note} role="status">
+          Loading…
+        </p>
       ) : (
         <>
-          {standing.data?.stale && (
-            <Link to="/rate" className={styles.stale}>
-              Rate your last match to see the latest rankings ›
+          {me.isAdmin && waiting > 0 && (
+            <Link to="/admin" className={styles.stale}>
+              {waiting} {waiting === 1 ? 'request' : 'requests'} to approve ›
             </Link>
           )}
-          {standing.isPending && <Skeleton height={180} />}
-          {standing.data && (
-            // The link's name must contain the card's visible text (axe label-content-name-mismatch),
-            // so the "Your player card" prefix is visually hidden text rather than an aria-label.
-            <Link to="/me" className={styles.cardLink}>
-              <span className={styles.srOnly}>Your player card: </span>
-              <PlayerCard id={me.id} name={me.name} ratings={r ?? null} />
-            </Link>
+
+          {hero}
+          {matches.isError && (
+            <div className={styles.retryCard}>
+              <p className={styles.note}>Couldn’t load the matches.</p>
+              <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
+                Try again
+              </button>
+            </div>
           )}
+
+          {!on ? null : season0Open ? (
+            <div className={styles.reveal}>
+              <span className={styles.matchLabel}>Your player card</span>
+              <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
+            </div>
+          ) : (
+            <>
+              {standing.data?.stale && (
+                <Link to="/rate" className={styles.stale}>
+                  Rate your last match to see the latest rankings ›
+                </Link>
+              )}
+              {standing.isPending && <Skeleton height={180} />}
+              {standing.data && (
+                // The link's name must contain the card's visible text (axe label-content-name-mismatch),
+                // so the "Your player card" prefix is visually hidden text rather than an aria-label.
+                <Link to="/me" className={styles.cardLink}>
+                  <span className={styles.srOnly}>Your player card: </span>
+                  <PlayerCard id={me.id} name={me.name} ratings={r ?? null} />
+                </Link>
+              )}
+            </>
+          )}
+
+          <section className={styles.matches} aria-label="Upcoming matches">
+            {matches.isPending && (
+              <span className={styles.srOnly} role="status">
+                Loading matches…
+              </span>
+            )}
+            {others.length > 0 && <h2 className={styles.h2}>Upcoming</h2>}
+            {others.map((item) => (
+              <MatchCard
+                key={item.match.id}
+                item={item}
+                meId={me.id}
+                minPlayers={me.config.min_players}
+                names={names}
+              />
+            ))}
+            {!on && (recent.data?.length ?? 0) > 0 && (
+              <>
+                <h2 className={styles.h2}>Recent results</h2>
+                {recent.data!.map((item) => (
+                  <ResultCard key={item.match_id} item={item} />
+                ))}
+              </>
+            )}
+            {next && next.kind !== 'propose' && (
+              <Link to="/matches/new" className={styles.propose}>
+                Propose a match ›
+              </Link>
+            )}
+          </section>
         </>
       )}
-
-      <section className={styles.matches} aria-label="Upcoming matches">
-        {matches.isPending && (
-          <span className={styles.srOnly} role="status">
-            Loading matches…
-          </span>
-        )}
-        {others.length > 0 && <h2 className={styles.h2}>Upcoming</h2>}
-        {others.map((item) => (
-          <MatchCard
-            key={item.match.id}
-            item={item}
-            meId={me.id}
-            minPlayers={me.config.min_players}
-            names={names}
-          />
-        ))}
-        {!on && (recent.data?.length ?? 0) > 0 && (
-          <>
-            <h2 className={styles.h2}>Recent results</h2>
-            {recent.data!.map((item) => (
-              <ResultCard key={item.match_id} item={item} />
-            ))}
-          </>
-        )}
-        {next && next.kind !== 'propose' && (
-          <Link to="/matches/new" className={styles.propose}>
-            Propose a match ›
-          </Link>
-        )}
-      </section>
       {showIntro && (
         <Intro season0RevealAt={revealAt} ratingsOn={on} onDone={() => setShowIntro(false)} />
       )}
