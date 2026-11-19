@@ -315,7 +315,7 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-03 | Runs and strike | Record 1, 4, 3, 0 | Total 8 after 4 legal balls; batter runs and balls credited; strike swaps after the 1 and the 3 | DB | P0 |
 | SCORE-04 | Over end | Six legal balls | Bowler cleared and strike swapped; the next ball raises BOWLER_NEEDED; the same bowler raises SAME_BOWLER; a new bowler works | DB | P0 |
 | SCORE-05 | Wide | A wide with 1 run | +2 for the team, no legal ball, no ball faced, the batters cross, the bowler concedes 2 | DB | P0 |
-| SCORE-06 | No ball and free hit | A no ball with 4 off the bat, then a bowled on the free hit, then a 1 | +5, the batter gets 4 and a ball faced, not legal; the bowled raises BAD_BALL; the next legal ball clears the free hit | DB | P0 |
+| SCORE-06 | No ball, no free hit | A no ball with 4 off the bat, then a 1 | +5, the batter gets 4 and a ball faced, not legal; the next ball is not a free hit (app_config free_hit = false, Jerry 2026-11-19) | DB | P0 |
 | SCORE-07 | Wickets | Bowled, caught (catcher), stumped, run out of the non-striker with 1 run completed | Wicket count, bowler credited except the run out, the new batter replaces the out batter, how-out stored; caught on a no ball raises BAD_BALL | DB | P0 |
 | SCORE-08 | All out | A 4-a-side innings loses its 3rd wicket | The innings ends with no next batter needed; a further ball raises INNINGS_OVER | DB | P0 |
 | SCORE-09 | Overs done and innings 2 | Innings 1 ends on overs; start innings 2 | Innings 2 must be the other side with the same overs; the target is innings 1 + 1 | DB | P0 |
@@ -325,7 +325,7 @@ A live match of 8 (4 a side), scored as in `docs/superpowers/specs/2026-11-10-li
 | SCORE-13 | Undo start clears the score | Score two balls, then `undo_start` within 5 minutes | No innings or balls left for the match | DB | P1 |
 | SCORE-14 | Anonymity unchanged | `get_score` output | Contains no rating, vote or rater field; the ANON-* suite passes | DB | P0 |
 | SCORE-15 | Score helpers | `lib/score.ts`: over labels, ball labels, need text, result text | "3.4", "Wd+1", "Nb4", "W", "Need 22 from 14 balls", "Team Aman won by 12 runs" | Unit | P1 |
-| SCORE-16 | Scoring pad | Score screen as scorer with a fake api | The runs buttons call record_ball; Wide and No ball open their sheet; Wicket lists only allowed kinds (run out only on a free hit); Undo calls undo_ball | Unit | P0 |
+| SCORE-16 | Scoring pad | Score screen as scorer with a fake api | The runs buttons call record_ball; Wide and No ball open their sheet; Wicket lists only allowed kinds (run out only on a no ball, or on a free hit if the switch is ever turned back on); Undo calls undo_ball | Unit | P0 |
 | SCORE-17 | Over end and innings break | Fake score with no bowler; then innings 1 ended | "Who bowls next?" with last over's bowler disabled; the innings break shows the target and the second innings setup | Unit | P1 |
 | SCORE-18 | Live view | Score screen as a non-scorer | Read-only totals, target, this over, scorecard; Take over scoring for participants only | Unit | P1 |
 | SCORE-20 | Match history shows the score | A scored match is closed | Each player's history row shows Won / Lost / Tied and "runs/wickets v runs/wickets" from their team's side; an unscored match shows "No score kept"; no per-match ratings in the list | DB + Unit | P1 |

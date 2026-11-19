@@ -216,7 +216,8 @@ function record(matchId: string, b: BallInput): Score {
   const bowl = inn.bowlers.find((x) => x.player_id === inn.bowler_id)!
   bowl.runs += b.runs + extraRuns
   if (legal) bowl.legal_balls += 1
-  inn.free_hit = b.extra === 'no_ball' || (inn.free_hit && !legal)
+  // No free hit after a no ball (Jerry, 2026-11-19), as in production.
+  inn.free_hit = false
   if (b.wicket) {
     inn.wickets += 1
     if (b.wicket !== 'run_out') bowl.wickets += 1

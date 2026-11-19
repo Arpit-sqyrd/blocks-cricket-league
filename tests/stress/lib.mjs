@@ -249,8 +249,9 @@ export const alternate = (n) => Array.from({ length: n }, (_, i) => (i % 2 ? 'B'
  * penalty 1 for a wide or no ball, wides and no balls aren't legal, all out at side size - 1.
  */
 export class Tally {
-  constructor({ overs, sideSize, target = null, penalty = 1 }) {
-    Object.assign(this, { overs, sideSize, target, penalty })
+  constructor({ overs, sideSize, target = null, penalty = 1, freeHitOn = false }) {
+    // freeHitOn mirrors app_config free_hit (off since 2026-11-19).
+    Object.assign(this, { overs, sideSize, target, penalty, freeHitOn })
     this.runs = 0
     this.wickets = 0
     this.legal = 0
@@ -270,7 +271,7 @@ export class Tally {
     this.extras += extraTotal
     if (!extra) this.legal += 1
     if (wicket) this.wickets += 1
-    this.freeHit = extra === 'no_ball' || (this.freeHit && !!extra)
+    this.freeHit = this.freeHitOn && (extra === 'no_ball' || (this.freeHit && !!extra))
   }
 }
 

@@ -152,16 +152,16 @@ select throws_ok($$ select public.set_bowler(pg_temp.m(1), pg_temp.pid('Priya'))
 select public.set_bowler(pg_temp.m(1), pg_temp.pid('Karan'));
 select is((pg_temp.inn(pg_temp.m(1), 1) ->> 'bowler_id')::uuid, pg_temp.pid('Karan'), 'SCORE-04 Karan bowls the second over');
 
--- ---------------------------------------------------------------- SCORE-06 no ball and free hit
+-- ---------------------------------------------------------------- SCORE-06 no ball, and no free hit after it
+-- (Jerry, 2026-11-19: app_config free_hit is false)
 select public.record_ball(pg_temp.m(1), 4, 'no_ball');
 select is(pg_temp.state(pg_temp.m(1), 1), '15/0 (6) Aman', 'SCORE-06 no ball + 4: +5, not a legal ball');
 select is(pg_temp.batter(pg_temp.m(1), 1, 'Aman') ->> 'runs', '5', 'SCORE-06 the 4 goes to the batter');
 select is(pg_temp.batter(pg_temp.m(1), 1, 'Aman') ->> 'balls', '3', 'SCORE-06 a no ball is a ball faced');
-select is(pg_temp.inn(pg_temp.m(1), 1) ->> 'free_hit', 'true', 'SCORE-06 the next ball is a free hit');
-select throws_ok($$ select public.record_ball(pg_temp.m(1), 0, null, 0, 'bowled') $$, 'P0001', 'BAD_BALL',
-  'SCORE-06 bowled on a free hit is refused');
+select is(pg_temp.inn(pg_temp.m(1), 1) ->> 'free_hit', 'false', 'SCORE-06 the next ball is not a free hit');
+select is((select value from public.app_config where key = 'free_hit'), 'false', 'SCORE-06 free hit is switched off');
 select public.record_ball(pg_temp.m(1), 1);
-select is(pg_temp.inn(pg_temp.m(1), 1) ->> 'free_hit', 'false', 'SCORE-06 a legal ball ends the free hit');
+select is(pg_temp.inn(pg_temp.m(1), 1) ->> 'free_hit', 'false', 'SCORE-06 still no free hit after a legal ball');
 select is(pg_temp.state(pg_temp.m(1), 1), '16/0 (7) Priya', 'SCORE-06 16 off 7');
 
 -- ---------------------------------------------------------------- SCORE-07 wickets, SCORE-08 all out
