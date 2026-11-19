@@ -13,9 +13,9 @@
 .court::after {
   content: '';
   position: absolute;
-  inset: 8px;
-  border: 3px solid var(--chalk);
-  border-radius: calc(var(--radius-court) - 6px);
+  inset: 10px;
+  border: 2.5px solid var(--chalk);
+  border-radius: 12px;
   pointer-events: none;
   z-index: 0;
 }
@@ -178,10 +178,23 @@
   border-color: rgba(255, 255, 255, 0.7);
 }
 
+/* You: a gold ring (gold means you, selected, current). */
 .me {
   box-shadow:
-    0 0 0 4px rgba(255, 255, 255, 0.35),
-    0 5px 10px rgba(0, 0, 0, 0.35);
+    0 0 0 3px var(--color-ground),
+    0 0 0 5.5px var(--color-gold);
+}
+
+/* On strike: a small gold ball at the counter's foot (fix 26). */
+.bat {
+  position: absolute;
+  bottom: -5px;
+  right: -7px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--color-ground);
+  background: var(--color-gold);
 }
 
 .c {
@@ -202,7 +215,7 @@
 /* Names on the grass sit on a small solid label so they read in sunlight. */
 .name,
 .note {
-  max-width: 88px;
+  max-width: 112px;
   padding: 1px 6px;
   border-radius: 5px;
   background: var(--color-board);
@@ -217,7 +230,11 @@
 
 .note {
   font-weight: 500;
-  color: var(--color-gold);
+  color: var(--color-text-muted);
+}
+
+.name b {
+  font-weight: 800;
 }
 
 .pill {

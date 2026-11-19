@@ -30,23 +30,32 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Titles and section labels in Bebas Neue (a single-weight display face, set at normal weight so
-   browsers never fake a bold); h3 and everything you read in Inter. */
+/* Type (ground-v3.html → system): titles are Inter; Bebas Neue is kept for numbers and team names,
+   set per class. h1 is the page title (22), h2 a card or sheet title (17); a section label is an h2
+   with the module's label class. */
 h1,
-h2 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1;
+h2,
+h3 {
+  font-family: var(--font-heading);
   margin: 0;
   text-wrap: balance;
 }
 
-h3 {
-  font-family: var(--font-heading);
+h1 {
+  font-size: 22px;
   font-weight: 800;
-  margin: 0;
-  text-wrap: balance;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+h3 {
+  font-weight: 800;
 }
 
 /* Numbers line up in tables and score lines. */
@@ -89,7 +98,8 @@ button:disabled {
   transition-delay: 0.25s;
 }
 
-button:active:not(:disabled) {
+button:active:not(:disabled),
+a:active {
   transform: scale(0.98);
 }
 

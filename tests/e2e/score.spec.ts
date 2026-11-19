@@ -87,7 +87,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await pick(sachin, 'Opening batters', 'Neha')
     await pick(sachin, 'Opening bowler', 'Priya')
     await sachin.getByRole('button', { name: 'Start second innings' }).click()
-    await expect(sachin.getByText('Need 16 from 6 balls')).toBeVisible()
+    await expect(sachin.getByText('16 off 6', { exact: true })).toBeVisible()
 
     await ball(sachin, '6 runs')
     await ball(sachin, '6 runs')
@@ -104,7 +104,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await sachin.getByRole('button', { name: 'End match' }).click()
     await expect(sachin.getByRole('link', { name: /Rate your teammates/ })).toBeVisible()
     await expect(sachin.getByText('Team Aman won by 2 wickets')).toBeVisible()
-    await expect(sachin.getByRole('link', { name: 'Scorecard ›' })).toBeVisible()
+    await expect(sachin.getByRole('link', { name: 'Scorecard', exact: true })).toBeVisible()
   } finally {
     await sql('delete from public.matches where venue = $1', [VENUE])
   }

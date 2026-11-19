@@ -86,6 +86,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 43. Results and stats — Who won at End match, get_player_stats, stats page, Recent results; RES-01..04, STAT-01..08.
 - [x] 44. Copy and onboarding — welcome line, play-first intro, docs/group-message.md. CI flake fixed on the way: LB-03 now compares against a snapshot 1 s before the latest.
 - [x] 45. The Ground redesign — court, player counters, bench panel, square broadcast-style scorecard (design-reference/the-ground.html). No database changes. Deployed 2026-11-17: main baa0fad, ci #142, deploy #16 green; live /sign-in shows the court welcome after the update toast. Left for a later database change: team total at each fall of wicket, and maidens.
+- [ ] 46. The Ground v3 — design system (ui.module.css, Icon, TitleBar), every screen per design-reference/ground-v3.html. No database changes.
 
 - Results only from the live score (Jerry, 2026-11-16): no "Who won?"; migration `20261122100000_results_from_score.sql`; deployed with deploy #15 (ci #139, stress #9).
 

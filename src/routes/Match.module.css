@@ -1,67 +1,43 @@
-/* The Match screen (docs/PLAN.md → Screens → Match, "Visual system"). */
+/* The Match screen (docs/PLAN.md → Screens → Match), on The Ground v3 system
+   (design-reference/ground-v3.html): buttons, type, tags and cards come from ui.module.css.
+   4-point grid: 12 between related items, 24 between sections. Gold is only you / selected /
+   current. */
 .screen {
-  padding: 14px var(--gutter) var(--gutter);
+  padding: 0 var(--gutter) 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
 }
 
-.top {
-  margin: 0 -8px -8px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-target);
-  padding: 0 8px;
-  color: var(--color-gold);
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: none;
+/* The title bar runs to the page edge; the title sits close under it (8, not 24). */
+.bar {
+  margin: 0 calc(-1 * var(--gutter)) -16px;
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.eyebrow {
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--color-gold);
+  gap: 4px;
   overflow-wrap: anywhere;
 }
 
-.title {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 400;
+/* Venue · stage tag. As tall as the tag, loading or loaded, so nothing jumps (UX-14). */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
 }
 
-.muted {
-  margin: 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.stageChip {
-  display: inline-block;
-  padding: 2px 8px;
-  border-radius: 10px;
-  background: rgba(201, 168, 76, 0.18);
-  color: var(--color-gold-light);
-  font-size: 12px;
-  font-weight: 700;
+.venue {
+  min-width: 0;
 }
 
 .stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 24px;
   animation: slide-in 0.25s ease-out;
 }
 
@@ -72,186 +48,99 @@
   }
 }
 
-.card {
-  background: linear-gradient(160deg, var(--color-panel-raised), var(--color-panel));
-  border: 1px solid rgba(201, 168, 76, 0.45);
-  border-radius: var(--radius-lg);
-  padding: 18px;
+/* A section: its label, then its content, 12 apart. */
+.section,
+.actions,
+.captains,
+.picker {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
 }
 
 .count {
   margin: 0;
-  font-family: var(--font-heading);
-  font-size: 44px;
-  font-weight: 800;
-  line-height: 1;
+  display: flex;
+  align-items: baseline;
 }
 
 .countOf {
-  font-size: 18px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.line {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--color-gold-light);
-}
-
-.answers,
-.row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.answers > * {
-  flex: 1 1 0;
-}
-
-.in,
-.inOn,
-.out,
-.outOn {
-  min-height: 48px;
-  border-radius: var(--radius-md);
-  border: 1px solid;
-  font-family: var(--font-heading);
-  font-weight: 700;
   font-size: 15px;
-  cursor: pointer;
-}
-
-.in {
-  background: transparent;
-  color: var(--color-gold-light);
-  border-color: var(--color-gold);
-}
-
-.inOn {
-  background: var(--color-cta);
-  color: var(--color-ground);
-  border-color: var(--color-gold);
-}
-
-.out {
-  background: transparent;
-  color: rgba(255, 255, 255, 0.82);
-  border-color: var(--color-border-strong);
-}
-
-.outOn {
-  background: var(--color-text);
-  color: var(--color-ground);
-  border-color: var(--color-text);
-}
-
-.primary,
-.primarySmall {
-  min-height: 52px;
-  padding: 0 20px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-cta);
-  color: var(--color-ground);
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.primarySmall {
-  min-height: var(--tap-target);
-  font-size: 15px;
-}
-
-.primary:disabled,
-.primarySmall:disabled {
-  background: rgba(201, 168, 76, 0.35);
-  color: var(--color-ground);
-  cursor: not-allowed;
-}
-
-.ghost,
-.danger {
-  min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  background: none;
-  font: inherit;
   font-weight: 600;
-  cursor: pointer;
-}
-
-.ghost {
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text);
-}
-
-.danger {
-  border: 1px solid var(--color-negative);
-  color: var(--color-negative);
-}
-
-.who {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.h2 {
-  margin: 0;
-  font-size: 18px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
   color: var(--color-text-muted);
 }
 
-.faces {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ---- Buttons (all from the system) ---- */
+.primary {
+  composes: btn primary from '../styles/ui.module.css';
+}
+
+.primarySmall {
+  composes: btn primary sm from '../styles/ui.module.css';
+}
+
+.secondary {
+  composes: btn secondary sm from '../styles/ui.module.css';
+}
+
+.danger {
+  composes: btn danger sm from '../styles/ui.module.css';
+}
+
+.retry {
+  composes: btn secondary sm auto from '../styles/ui.module.css';
+}
+
+.cancel {
+  composes: btn secondary sm from '../styles/ui.module.css';
+  color: var(--color-text-muted);
+}
+
+.scorecard {
+  composes: btn secondary sm from '../styles/ui.module.css';
+}
+
+/* I'm in / Can't make it: your answer is the gold one, with a tick (fix 12). */
+.answers {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 12px 8px;
-}
-
-.face {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.faceName {
-  max-width: 100%;
-  font-size: 12px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.captains {
-  display: flex;
-  flex-direction: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.label {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: 15px;
-  font-weight: 700;
+.answer {
+  composes: btn secondary sm from '../styles/ui.module.css';
 }
 
+.answerOn {
+  composes: btn selected sm from '../styles/ui.module.css';
+}
+
+.answer,
+.answerOn {
+  padding: 0 8px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.pair > * {
+  min-width: 0;
+  padding: 6px 10px;
+}
+
+/* ---- Captains ---- */
 .chips {
   display: flex;
   flex-wrap: wrap;
@@ -277,303 +166,98 @@
   flex: none;
 }
 
+.chip {
+  composes: btn secondary sm auto from '../styles/ui.module.css';
+}
+
+.chipOn {
+  composes: btn selected sm auto from '../styles/ui.module.css';
+}
+
 .chip,
 .chipOn {
-  min-height: var(--tap-target);
   padding: 0 14px;
-  border-radius: 22px;
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-panel);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
 }
 
-.chipOn {
-  border-color: var(--color-gold);
-  background: rgba(201, 168, 76, 0.2);
-  color: var(--color-gold-light);
-}
-
-.chip:disabled {
-  opacity: 0.55;
+/* The current pair is selected, not unavailable: no dimming. */
+.chipOn[aria-pressed='true']:disabled {
+  opacity: 1;
   cursor: default;
 }
 
-.chipOn:disabled {
-  cursor: default;
+/* ---- The court ---- */
+.boardCourt {
+  min-height: 300px;
 }
 
-.picker {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.board {
+.whoCourt {
+  padding: 24px 12px;
+  min-height: 160px;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  align-content: center;
 }
 
-.sideA,
-.sideB {
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-  padding: 10px 6px;
-  min-width: 0;
-  border-top: 3px solid var(--color-gold);
+.resultCourt {
+  min-height: 300px;
 }
 
-.sideB {
-  border-top-color: var(--color-secondary);
-}
-
-/* A team's name on its half of the court (a Tag in Bebas Neue). */
+/* A team's flag on its half (a Tag in Bebas Neue), with its count. */
 .sideTitle {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.players {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.flagRow {
+  position: relative;
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
 }
 
 /* A counter on the court: tap to move to the other team (while teams can change), or open stats. */
 .player,
-.playerStatic {
+.playerStatic,
+.poolPlayer {
   min-height: var(--tap-target);
   display: flex;
   flex-direction: column;
   align-items: center;
   padding: 2px;
-  border-radius: 12px;
+  border-radius: var(--radius-md);
   border: none;
   background: none;
   color: var(--color-text);
   font: inherit;
 }
 
-.player {
+button.player,
+button.poolPlayer {
   cursor: pointer;
 }
 
-.player:disabled {
+button.player:disabled,
+button.poolPlayer:disabled {
   cursor: wait;
 }
 
-.playerName {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.nameLine {
-  font-size: 13px;
-  font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tags {
-  display: flex;
-  gap: 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  line-height: 1.2;
-}
-
-.tagCaptain {
-  color: var(--color-gold);
-}
-
-.you {
-  color: var(--color-gold-light);
-}
-
-.new {
-  color: var(--color-secondary);
-}
-
-.ovr {
-  font-family: var(--font-heading);
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--color-gold-light);
-}
-
-.confirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  border: 2px solid var(--color-border-strong);
-  background: var(--color-panel-raised);
-  animation: confirm-in 0.18s ease-out;
-}
-
-/* Cancel match: a full-width quiet button; its confirm is a red-edged box with two equal
-   buttons side by side, so nothing wraps awkwardly at 320px. */
-.cancel {
-  width: 100%;
-  color: var(--color-text-muted);
-}
-
-.cancelConfirm {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-negative);
-  background: var(--color-panel-raised);
-  animation: confirm-in 0.18s ease-out;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.pair > * {
-  min-width: 0;
-  padding: 6px 10px;
-  line-height: 1.2;
-}
-
-.confirmText {
-  margin: 0;
-  font-weight: 600;
-}
-
-.pop {
-  margin: 0;
-  align-self: center;
-  font-family: var(--font-display);
-  font-size: 38px;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  color: var(--color-gold);
-  animation: pop 0.4s ease-out;
-}
-
-@keyframes pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.08);
-  }
-}
-
-.rateCard {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  background: linear-gradient(160deg, var(--color-panel-raised), var(--color-panel));
-  border: 1px solid rgba(201, 168, 76, 0.45);
+/* Names and faces open the player's stats (Phase 6g). */
+a.playerStatic,
+a.face {
   color: var(--color-text);
   text-decoration: none;
 }
 
-.rateTitle {
-  font-family: var(--font-heading);
-  font-size: 18px;
-  font-weight: 800;
-  color: var(--color-gold-light);
-}
-
-.again {
+.face {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.error {
-  margin: 0;
-  font-size: 14px;
-  color: var(--color-negative);
-}
-
-.error:empty {
-  display: none;
-}
-
-.status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .stage,
-  .pop {
-    animation: none;
-  }
-}
-
-@keyframes confirm-in {
-  from {
-    transform: translateY(-4px);
-    opacity: 0;
-  }
-}
-
-/* Stands where Make teams appears once you're in, at the same height, so joining doesn't push
-   the list of who's in down the screen. */
-.makeHint {
-  min-height: 52px;
-  display: flex;
   align-items: center;
-  justify-content: center;
-  text-align: center;
+  min-width: 0;
 }
 
-/* Ratings off (Phase 6g): captains pick in turns. The toss line, then whose pick it is and the
-   players still to pick as full-width rows; the board below fills as picks land. */
-/* The toss: a gold coin on the court, the result in words on the bench. */
-.toss {
-  margin: 0;
-  align-self: flex-start;
-  padding: 4px 12px;
-  border-radius: 99px;
-  background: var(--color-panel-raised);
-  border: 1px solid var(--color-gold);
-  color: var(--color-gold);
-  font-family: var(--font-display);
-  font-size: 19px;
-  letter-spacing: 0.06em;
-}
-
-/* On the halfway line at the side, clear of the captains in the middle of each half. */
+/* The toss: a gold ball on the halfway line at the side, clear of the captains. */
 .coin {
   position: absolute;
   right: 18px;
@@ -601,24 +285,12 @@
   }
 }
 
-/* The bench while picking: whose pick, the players still to pick as dashed counters, Undo. */
-.pickPanel {
+/* The bench while picking: everyone still to pick, a counter with a name each (fix 21). */
+.bench {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-panel);
+  gap: 12px;
   animation: pick-in 0.18s ease-out;
-}
-
-.pickTurn {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 26px;
-  letter-spacing: 0.04em;
-  color: var(--color-secondary);
 }
 
 .pool {
@@ -627,25 +299,7 @@
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 12px;
-}
-
-.poolPlayer {
-  min-height: var(--tap-target);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px;
-  border-radius: 12px;
-  border: none;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.poolPlayer:disabled {
-  cursor: wait;
+  gap: 12px 16px;
 }
 
 @keyframes pick-in {
@@ -655,102 +309,122 @@
   }
 }
 
-.poolPlayer .nameLine {
-  flex: 1;
-  min-width: 0;
+/* ---- Confirms ---- */
+.confirm,
+.cancelConfirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px var(--color-border-strong);
+  animation: confirm-in 0.18s ease-out;
 }
 
-/* Names and faces open the player's stats (Phase 6g). */
-a.playerStatic,
-a.face {
-  color: var(--color-text);
-  text-decoration: none;
+/* Cancel is destructive: a red edge, like the error card. */
+.cancelConfirm {
+  box-shadow: inset 3px 0 0 var(--color-live);
 }
 
-/* ---------------------------------------------------------------- The Ground (Phase 6h) */
-
-.boardCourt {
-  min-height: 300px;
+.confirmText {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
 }
 
-.whoCourt {
-  padding: 22px 14px;
-  min-height: 160px;
-  display: grid;
-  align-content: center;
+@keyframes confirm-in {
+  from {
+    transform: translateY(-4px);
+    opacity: 0;
+  }
 }
 
-.resultCourt {
-  min-height: 300px;
+/* Stands where Make teams appears once you're in, at the same height, so joining doesn't push
+   the list of who's in down the screen. */
+.makeHint {
+  min-height: var(--button-height);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
 }
 
+/* ---- Live ---- */
+.pop {
+  margin: 0;
+  align-self: center;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 28px;
+  letter-spacing: -0.02em;
+  animation: pop 0.4s ease-out;
+}
+
+@keyframes pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.08);
+  }
+}
+
+/* ---- The result ---- */
 /* A team's total painted on its half, like a logo on the turf. */
 .painted {
   position: relative;
   z-index: 1;
   align-self: center;
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 56px;
-  line-height: 0.9;
-  letter-spacing: 0.02em;
   color: #fff;
   text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
 }
 
 .paintedOvers {
-  font-size: 22px;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
   color: rgba(255, 255, 255, 0.85);
 }
 
 .resultLine {
-  margin: 0;
-  align-self: center;
-  padding: 6px 16px;
-  border-radius: 99px;
-  background: var(--color-panel-raised);
-  font-family: var(--font-display);
-  font-size: 24px;
-  letter-spacing: 0.04em;
-  color: var(--color-gold);
+  composes: headline from '../styles/ui.module.css';
   text-align: center;
 }
 
-.performers {
+.rateCard {
+  composes: card row from '../styles/ui.module.css';
+}
+
+.rateText {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 14px;
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
 }
 
-.perfLine {
+.error {
   margin: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  padding: 4px 0;
-  border-bottom: 1px dashed var(--color-border-strong);
   font-size: 14px;
+  color: var(--color-negative);
 }
 
-.perfNum {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 0.03em;
+.error:empty {
+  display: none;
 }
 
-.ghostLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap-target);
-  margin-top: 6px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  color: var(--color-text);
-  font-weight: 700;
-  text-decoration: none;
+@media (prefers-reduced-motion: reduce) {
+  .stage,
+  .pop,
+  .coin,
+  .bench,
+  .confirm,
+  .cancelConfirm {
+    animation: none;
+  }
 }

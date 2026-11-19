@@ -1,13 +1,20 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
+import { useMe } from '../auth/session.ts'
+import { Counter } from '../components/Ground.tsx'
+import { Icon, type IconName } from '../components/Icon.tsx'
+import { TitleBar } from '../components/TitleBar.tsx'
 import { api } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
+import { formatDateTime } from '../lib/format.ts'
+import ui from '../styles/ui.module.css'
 import styles from './Propose.module.css'
 
-// Propose (docs/PLAN.md → Screens → Propose): Now or Pick a time, two separate choices, and the
-// venue pre-filled as the league's usual ground. Proposing counts you in, then lands on the new
-// Match screen.
+// Propose (docs/PLAN.md → Screens → Propose; ground-v3.html fixes 16-20): one segmented choice
+// (Now or Pick a time), the venue as an editable field pre-filled with the league's usual ground, a
+// plain summary of what will happen, and a normal primary button. Proposing counts you in, then
+// lands on the new Match screen.
 
 /** The usual ground (decision 2026-11-09, Jerry); editable for anywhere else. */
 const DEFAULT_VENUE = 'Box cricket, M3M Urbana'
@@ -17,6 +24,7 @@ const GRACE_MS = 30 * 60 * 1000
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const dateOf = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+const clock = (d: Date) => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 
 /** Today, and the next whole hour, in the device's time zone. */
 function defaults() {
@@ -25,12 +33,13 @@ function defaults() {
 }
 
 type When = 'now' | 'later'
-const CHOICES: { when: When; label: string; hint: string }[] = [
-  { when: 'now', label: 'Now', hint: 'Starting at the ground' },
-  { when: 'later', label: 'Pick a time', hint: 'Choose a date and time' },
+const CHOICES: { when: When; label: string; icon: IconName }[] = [
+  { when: 'now', label: 'Now', icon: 'zap' },
+  { when: 'later', label: 'Pick a time', icon: 'calendar' },
 ]
 
 export default function Propose() {
+  const { data: me } = useMe()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   // Now is selected first (Jerry, 2026-11-17): most matches are proposed at the ground.
@@ -63,58 +72,95 @@ export default function Propose() {
     propose.mutate(startsAt.toISOString())
   }
 
+  // A plain summary of what will happen (fix 17).
+  const later = new Date(`${date}T${time}`)
+  const summary =
+    when === 'now'
+      ? `Starts now · ${clock(new Date())}`
+      : Number.isNaN(later.getTime())
+        ? 'Pick a date and time'
+        : `Starts ${formatDateTime(later.toISOString())}`
+
   return (
     <section className={styles.screen}>
-      <div className={styles.top}>
-        <Link to="/" className={styles.back}>
-          ‹ Home
-        </Link>
-      </div>
+      <TitleBar back="/" backLabel="Back to Home" />
       <header className={styles.header}>
-        <h1 className={styles.title}>Propose a match</h1>
-        <p className={styles.muted}>You’re counted in. Anyone can join from Home.</p>
+        <h1>Propose a match</h1>
+        <p className={ui.caption}>You’re counted in. Everyone gets a notification.</p>
       </header>
       <form className={styles.form} onSubmit={submit} noValidate>
-        <div className={styles.choices} role="group" aria-label="When">
-          {CHOICES.map((c) => (
-            <button
-              key={c.when}
-              type="button"
-              aria-pressed={when === c.when}
-              className={when === c.when ? styles.choiceOn : styles.choice}
-              onClick={() => setWhen(c.when)}
-            >
-              <span className={styles.choiceLabel}>{c.label}</span>
-              <span className={styles.choiceHint}>{c.hint}</span>
-            </button>
-          ))}
+        <div className={styles.group}>
+          <span className={ui.label} id="when-label">
+            When
+          </span>
+          <div className={ui.seg} role="group" aria-labelledby="when-label">
+            {CHOICES.map((c) => (
+              <button
+                key={c.when}
+                type="button"
+                aria-pressed={when === c.when}
+                className={ui.segItem}
+                onClick={() => setWhen(c.when)}
+              >
+                <Icon name={c.icon} size={18} />
+                {c.label}
+              </button>
+            ))}
+          </div>
+          {when === 'later' && (
+            <div className={styles.pair}>
+              <label className={ui.field}>
+                <span className={ui.srOnly}>Date</span>
+                <input
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </label>
+              <label className={ui.field}>
+                <span className={ui.srOnly}>Time</span>
+                <input
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </label>
+            </div>
+          )}
         </div>
-        {when === 'later' && (
-          <>
-            <label className={styles.field}>
-              <span>Date</span>
-              <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
-            <label className={styles.field}>
-              <span>Time</span>
-              <input type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
-            </label>
-          </>
-        )}
-        <label className={styles.field}>
-          <span>Venue</span>
-          <input
-            type="text"
-            required
-            maxLength={80}
-            value={venue}
-            onChange={(e) => setVenue(e.target.value)}
-          />
-        </label>
+        <div className={styles.group}>
+          <span className={ui.label}>Where</span>
+          <label className={ui.field}>
+            <input
+              type="text"
+              aria-label="Venue"
+              required
+              maxLength={80}
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+            />
+            <Icon name="pencil" size={18} className={styles.pencil} />
+          </label>
+        </div>
+        <div className={`${ui.card} ${ui.row} ${styles.summary}`}>
+          {me && <Counter name={me.name} me showName={false} />}
+          <span className={ui.grow}>
+            <span className={styles.summaryTitle}>{summary}</span>
+            <span className={ui.caption}>Make teams once {me?.config.min_players ?? 6} are in</span>
+          </span>
+        </div>
         <p className={styles.error} role="alert">
           {message}
         </p>
-        <button type="submit" className={styles.submit} disabled={propose.isPending}>
+        <button
+          type="submit"
+          className={`${ui.btn} ${ui.primary} ${styles.submit}`}
+          disabled={propose.isPending}
+          aria-busy={propose.isPending}
+        >
+          {propose.isPending && <span className={ui.spinner} aria-hidden="true" />}
           Propose and join
         </button>
       </form>

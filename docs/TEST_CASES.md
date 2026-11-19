@@ -295,7 +295,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | UX-04 | Offline | Cut the network on Home and Rate | Error states with retry; unsaved rating shows "Not saved · retry" | E2E | P1 |
 | UX-05 | Sunlight check | Rankings and the Match teams board outdoors at the ground | Readable at arm's length | Manual | P2 |
 | UX-06 | First-join alerts prompt | Join a match for the first time on a device; join another | One sheet "Turn on match alerts?" with Turn on / Not now after the first; never again; Match alerts lives under Me | Unit | P1 |
-| UX-07 | Three-tab bar | Open each route | Bottom bar shows Home, Rankings, Me; no Teams tab; `/matches/:id/teams` and `/matches/:id/captains` land on the Match screen; the Home avatar opens Me | Unit + E2E | P1 |
+| UX-07 | Three-tab bar | Open each route | Bottom bar shows Home, Rankings, Me; no Teams tab; `/matches/:id/teams` and `/matches/:id/captains` land on the Match screen; each tab has an icon over its label, and the Me tab opens Me (v3: no avatar on Home) | Unit + E2E | P1 |
 | UX-08 | No jargon | Search `src/` and open Rankings, Profile, Rate | No "Provisional", "Rated by", "Calibrated" or "Recent matches count more"; the How ratings work sheet carries the plain explanation | Unit | P2 |
 | UX-09 | What's next priority | Home with a pending rating, a `teams_set` match, an upcoming match and Season 0 open, removing one at a time | Hero card shows, in order: rate, "Teams are out ›", the next match with I'm in, Season 0, "Propose a match" | Unit | P1 |
 | UX-10 | Reduced motion | `prefers-reduced-motion: reduce` | Stage slides and pops don't animate | Manual | P2 |

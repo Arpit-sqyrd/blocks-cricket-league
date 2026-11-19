@@ -1,175 +1,158 @@
-/* Home (The Ground, screen 2): a top pill, the next match as a small ground with who's in, then
-   upcoming matches on the bench. */
+/* Home (ground-v3.html → Home): a greeting, the next match as a card with its own small court,
+   then what's coming up. Shared pieces (buttons, cards, rows, type) come from styles/ui.module.css. */
 .screen {
-  padding: 14px var(--gutter) var(--gutter);
+  padding: 8px var(--gutter) 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
 }
 
 .header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  padding: 6px 6px 6px 18px;
-  border-radius: 99px;
-  background: var(--color-board);
-  border: 1px solid var(--color-border);
-}
-
-.greeting {
-  display: flex;
   flex-direction: column;
-  gap: 4px;
-  min-width: 0;
+  gap: 2px;
+  margin-bottom: 4px;
 }
 
-.eyebrow {
-  font-family: var(--font-heading);
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-gold);
-}
-
-.title {
-  margin: 0;
-  font-size: 30px;
+.header h1 {
   overflow-wrap: anywhere;
 }
 
-.avatarLink {
-  flex: none;
-  display: flex;
-  border-radius: 50%;
-}
-
-.note {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-
-.hero {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px;
-  border-radius: var(--radius-lg);
-  border: 1px solid var(--color-border);
-  background: var(--color-panel);
-  box-shadow: var(--card-shadow);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.heroHead {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.heroCourt {
-  min-height: 150px;
-  padding: 22px 16px 16px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 14px;
-}
-
-.heroTag {
-  align-self: flex-end;
-}
-
-.heroEyebrow {
-  font-family: var(--font-heading);
+.eyebrow {
   font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.12em;
+  line-height: 14px;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--color-gold);
 }
 
-.heroTitle,
-.heroTitleLink {
-  font-family: var(--font-display);
-  font-size: 30px;
-  font-weight: 400;
-  letter-spacing: 0.03em;
-  line-height: 1.05;
-  color: var(--color-text);
-  text-decoration: none;
+.block {
+  display: block;
 }
 
-.heroTitleLink {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-target);
-}
-
-.heroSub {
-  font-size: 14px;
-  color: var(--color-text-muted);
-}
-
-.heroFoot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-}
-
-.faces {
-  display: flex;
-  align-items: center;
-}
-
-.faces > * + * {
-  margin-left: -8px;
-}
-
-.more {
-  margin-left: 4px;
-  font-size: 12px;
+.cardTitle {
+  display: block;
+  margin: 0;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--color-text-muted);
+  line-height: 22px;
 }
 
-.imIn {
-  flex: 1;
-  min-height: var(--tap-target);
-  padding: 0 22px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-cta);
-  color: var(--color-cta-ink);
-  font-family: var(--font-heading);
-  font-weight: 800;
+.rowTitle {
+  display: block;
   font-size: 15px;
-  cursor: pointer;
+  font-weight: 600;
+  line-height: 22px;
 }
 
-.imIn:disabled {
-  opacity: 0.6;
-  cursor: wait;
+/* The match card's court: square to the card's top, 8 spots in two rows of four. */
+.court {
+  border-radius: 0;
+  padding: 18px 12px 14px;
 }
 
-.inTag {
-  font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-gold-light);
+.spots {
+  position: relative;
+  z-index: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 4px;
+  justify-items: center;
+}
+
+.spots > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.spot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.spotDisc {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.75);
+  background: var(--color-panel-raised);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.spotEmpty {
+  opacity: 0.55;
+  font-size: 15px;
+}
+
+.spotLabel {
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--color-board);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.cardFoot {
+  padding: 0 16px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .error {
   margin: 0;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--color-negative);
+}
+
+.errorTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.linkCard {
+  min-height: 64px;
+}
+
+.admin {
+  min-height: 52px;
+  font-size: 15px;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--color-gold);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.reveal {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px;
 }
 
 .cardLink {
@@ -179,125 +162,47 @@
   border-radius: 20px;
 }
 
-.reveal {
+/* Empty: a small court, one line, one action. */
+.empty {
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 16px 18px;
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-  border: var(--card-border);
-}
-
-.matches {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.h2 {
-  margin: 8px 0 0;
-  font-size: 18px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-}
-
-.match {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 14px 16px;
-  border-radius: var(--radius-lg);
-  background: var(--color-panel);
-  border: var(--card-border);
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.matchLabel {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.matchWhen {
-  font-family: var(--font-display);
-  font-size: 22px;
-  letter-spacing: 0.03em;
-  line-height: 1;
-}
-
-.matchSub {
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.matchFoot {
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  padding: 20px 16px 16px;
+  text-align: center;
 }
 
-.matchStatus {
-  font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-gold-light);
+.emptyCourt {
+  width: 90px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  padding: 0;
 }
 
-.propose {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-strong);
-  color: var(--color-text);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
+.emptyCourt::after {
+  inset: 6px;
+  border-radius: 8px;
 }
 
-.retryCard {
+.emptyText {
+  margin: 4px 0 14px;
+}
+
+/* Loading keeps the match card's shape, so nothing jumps when it arrives. */
+.loading {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
 }
 
-.retry {
-  min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  background: none;
-  color: var(--color-gold);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+.skelCourt {
+  height: 132px;
+  border-radius: 0;
 }
 
-.stale {
-  display: flex;
-  align-items: center;
-  min-height: var(--tap-target);
-  padding: 10px 14px;
-  border-radius: var(--radius-md);
-  background: var(--color-panel-raised);
-  border: 1px solid var(--color-secondary);
-  color: var(--color-secondary);
-  font-weight: 600;
-  font-size: 14px;
-  text-decoration: none;
+.skelRow {
+  padding: 14px 16px 16px;
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.emptyCourt > span {
+  width: 12px;
 }

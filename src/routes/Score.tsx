@@ -39,12 +39,16 @@ import {
   WICKET_NAMES,
   yetToBat,
 } from '../lib/score.ts'
-import { Counter } from '../components/Ground.tsx'
+import { Counter, Court } from '../components/Ground.tsx'
+import { Icon } from '../components/Icon.tsx'
+import { TitleBar } from '../components/TitleBar.tsx'
+import ui from '../styles/ui.module.css'
 import styles from './Score.module.css'
 
 // Live score (docs/superpowers/specs/2026-11-10-live-score-design.md): the scorer's setup, pad,
 // extras and wicket sheets, and the read-only live view for everyone else. The database counts
 // every run and decides every rule; this screen only sends what happened on each ball.
+// Look: design-reference/ground-v3.html, "Live scoring (umpire)" (fixes 26–30).
 
 type Names = (id: string | null | undefined) => string
 type Ctx = {
@@ -52,11 +56,19 @@ type Ctx = {
   participants: Participant[]
   nameOf: Names
   teamName: (team: Team) => string
+  meId: string | undefined
 }
 type SheetState =
   | null
   | { kind: 'extra'; extra: Extra }
   | { kind: 'wicket'; extra: Extra | null; runs: number; extraRuns: number }
+/** The confirmation after each ball (ground-v3 → Feedback and motion). */
+type Toast = { id: number; text: string; dot?: { label: string; className: string }; undo: boolean }
+
+const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(' ')
+const BTN = cx(ui.btn, ui.primary)
+const BTN_2 = cx(ui.btn, ui.secondary, ui.sm)
+const TOAST_MS = 4_000
 
 export default function ScoreScreen() {
   const { matchId } = useParams()
@@ -73,8 +85,6 @@ function ScoreView({ matchId }: { matchId: string }) {
     refetchInterval: (q) => (q.state.data?.match.status === 'live' ? 10_000 : false),
   })
   const live = request.data?.match.status === 'live'
-  // A finished match isn't live: its page is the scorecard.
-  const title = live || request.isPending ? 'Live score' : 'Scorecard'
   const score = useQuery({
     queryKey: ['score', matchId],
     queryFn: () => api.getScore(matchId),
@@ -87,25 +97,61 @@ function ScoreView({ matchId }: { matchId: string }) {
     onError: () => queryClient.invalidateQueries({ queryKey: ['score', matchId] }),
   })
   const [sheet, setSheet] = useState<SheetState>(null)
+  const [toast, setToast] = useState<Toast | null>(null)
+
+  // The toast leaves on its own after a few seconds; a new ball restarts the clock.
+  useEffect(() => {
+    if (!toast) return
+    const t = window.setTimeout(() => setToast(null), TOAST_MS)
+    return () => window.clearTimeout(t)
+  }, [toast])
 
   const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const nameOf: Names = (id) => (id ? (names.get(id) ?? 'Someone') : '')
 
-  const top = (
-    <div className={styles.top}>
-      <Link to={`/matches/${matchId}`} className={styles.back}>
-        ‹ Match
-      </Link>
-      {live && <span className={styles.live}>Live</span>}
-    </div>
+  // A finished match isn't live: its page is the scorecard. While live, the heading is the red
+  // Live tag (read as "Live score").
+  const heading = (
+    <h1 className={styles.barTitle}>
+      {live ? (
+        <span className={ui.tagLive}>
+          Live<span className={ui.srOnly}> score</span>
+        </span>
+      ) : request.isPending ? (
+        <>
+          <span className={ui.srOnly}>Live score</span>
+          <span className={cx(ui.skel, styles.tagSkel)} aria-hidden="true" />
+        </>
+      ) : (
+        'Scorecard'
+      )}
+    </h1>
+  )
+  const bar = (right?: ReactNode) => (
+    <TitleBar
+      back={`/matches/${matchId}`}
+      backLabel="Back to the match"
+      title={heading}
+      right={right}
+    />
   )
 
   if (request.isPending || score.isPending) {
+    // Loading keeps the final shape (UX-14): the score header, the crease and the over.
     return (
       <section className={styles.screen}>
-        {top}
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.muted} role="status">
+        {bar()}
+        <div className={styles.body} aria-hidden="true">
+          <div className={styles.head}>
+            <div className={styles.headLeft}>
+              <span className={cx(ui.skel, styles.skCaption)} />
+              <span className={cx(ui.skel, styles.skTotal)} />
+            </div>
+          </div>
+          <span className={cx(ui.skel, styles.skCourt)} />
+          <span className={cx(ui.skel, styles.skRow)} />
+        </div>
+        <p className={ui.srOnly} role="status">
           Loading…
         </p>
       </section>
@@ -114,16 +160,19 @@ function ScoreView({ matchId }: { matchId: string }) {
   if (!request.data || score.isError) {
     return (
       <section className={styles.screen}>
-        {top}
-        <h1 className={styles.title}>{title}</h1>
-        <p className={styles.muted}>
-          {request.data ? 'Couldn’t load the score.' : 'Match not found.'}
-        </p>
-        {score.isError && (
-          <button type="button" className={styles.ghost} onClick={() => score.refetch()}>
-            Try again
-          </button>
-        )}
+        {bar()}
+        <div className={styles.body}>
+          <div className={ui.errorCard}>
+            <p className={cx(ui.body, ui.grow)}>
+              {request.data ? 'Couldn’t load the score.' : 'Match not found.'}
+            </p>
+            {score.isError && (
+              <button type="button" className={cx(BTN_2, ui.auto)} onClick={() => score.refetch()}>
+                Try again
+              </button>
+            )}
+          </div>
+        </div>
       </section>
     )
   }
@@ -134,24 +183,35 @@ function ScoreView({ matchId }: { matchId: string }) {
     participants,
     nameOf,
     teamName: (team) => teamLabel(team, match, nameOf),
+    meId: me?.id,
   }
   const amIn = participants.some((p) => p.player_id === me?.id && !p.left_at)
   const sc = score.data ?? null
   const busy = act.isPending
   const run = (call: () => Promise<Score | null>, after?: () => void) =>
     act.mutate(call, { onSuccess: () => after?.() })
-  const record = (ball: BallInput) =>
+  const record = (ball: BallInput) => {
+    const said = sc ? ballToast(ball, currentInnings(sc), nameOf) : null
     run(
       () => api.recordBall(matchId, ball),
-      () => setSheet(null),
+      () => {
+        setSheet(null)
+        if (said) setToast({ id: Date.now(), undo: true, ...said })
+      },
     )
+  }
   const undo = () =>
     run(
       () => api.undoBall(matchId),
-      () => setSheet(null),
+      () => {
+        setSheet(null)
+        setToast({ id: Date.now(), text: 'Last ball undone', undo: false })
+      },
     )
 
   let body: ReactNode
+  let right: ReactNode = null
+  let padding = false
   if (!sc) {
     body =
       live && amIn ? (
@@ -162,13 +222,28 @@ function ScoreView({ matchId }: { matchId: string }) {
           onStart={(setup) => run(() => api.startInnings(matchId, setup))}
         />
       ) : (
-        <p className={styles.muted}>
+        <p className={ui.caption}>
           {live ? 'Nobody is scoring this match yet.' : 'This match wasn’t scored.'}
         </p>
       )
   } else if (live && sc.scorer_id === me?.id) {
     const cur = currentInnings(sc)
     if (!cur.ended) {
+      padding = true
+      // Undo stays one tap away at the top; the over-end sheet has its own.
+      if (cur.bowler_id)
+        right = (
+          <button
+            type="button"
+            className={styles.barAction}
+            aria-label="Undo last ball"
+            disabled={busy}
+            onClick={undo}
+          >
+            <Icon name="undo" size={18} />
+            Undo
+          </button>
+        )
       body = (
         <Pad
           ctx={ctx}
@@ -185,12 +260,12 @@ function ScoreView({ matchId }: { matchId: string }) {
     } else if (cur.number === 1) {
       body = (
         <>
-          <div className={`${styles.card} ${styles.raised}`}>
-            <p className={styles.label}>Innings break</p>
-            <p className={styles.headline}>
+          <div className={styles.panel}>
+            <p className={ui.label}>Innings break</p>
+            <p className={cx(ui.scoreM, styles.breakScore)}>
               {ctx.teamName(cur.batting_team)} {total(cur)} ({overLabel(cur.legal_balls)})
             </p>
-            <p className={styles.need}>
+            <p className={ui.body}>
               {ctx.teamName(other(cur.batting_team))} need {sc.target ?? cur.runs + 1} to win
             </p>
           </div>
@@ -200,18 +275,14 @@ function ScoreView({ matchId }: { matchId: string }) {
             busy={busy}
             onStart={(setup) => run(() => api.startInnings(matchId, setup))}
           />
-          <button type="button" className={styles.ghost} disabled={busy} onClick={undo}>
-            ↶ Undo last ball
-          </button>
+          <UndoButton busy={busy} onUndo={undo} />
         </>
       )
     } else {
       body = (
         <>
           <LiveView ctx={ctx} score={sc} />
-          <button type="button" className={styles.ghost} disabled={busy} onClick={undo}>
-            ↶ Undo last ball
-          </button>
+          <UndoButton busy={busy} onUndo={undo} />
         </>
       )
     }
@@ -221,10 +292,10 @@ function ScoreView({ matchId }: { matchId: string }) {
         <LiveView ctx={ctx} score={sc} />
         {live && amIn && (
           <>
-            <p className={styles.muted}>Scored by {nameOf(sc.scorer_id)}.</p>
+            <p className={ui.caption}>Scored by {nameOf(sc.scorer_id)}.</p>
             <button
               type="button"
-              className={styles.ghost}
+              className={BTN_2}
               disabled={busy}
               onClick={() => run(() => api.takeOverScoring(matchId))}
             >
@@ -237,15 +308,78 @@ function ScoreView({ matchId }: { matchId: string }) {
   }
 
   return (
-    <section className={styles.screen}>
-      {top}
-      <h1 className={styles.title}>{title}</h1>
-      {body}
-      <p className={styles.error} role="alert">
-        {act.error ? errorMessage(act.error) : null}
-      </p>
+    <section className={cx(styles.screen, padding && styles.screenPad)}>
+      {bar(right)}
+      <div className={styles.body}>
+        {body}
+        <p className={styles.error} role="alert">
+          {act.error ? errorMessage(act.error) : null}
+        </p>
+      </div>
+      {/* Always in the page so screen readers hear each new confirmation. */}
+      <div className={styles.toastRegion} role="status">
+        {toast && (
+          <div className={styles.toast} key={toast.id}>
+            {toast.dot && (
+              <span className={cx(styles.toastDot, toast.dot.className)} aria-hidden="true">
+                {toast.dot.label}
+              </span>
+            )}
+            <span className={ui.grow}>{toast.text}</span>
+            {toast.undo && (
+              <button type="button" className={styles.toastUndo} disabled={busy} onClick={undo}>
+                <Icon name="undo" size={16} />
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   )
+}
+
+function UndoButton({ busy, onUndo }: { busy: boolean; onUndo: () => void }) {
+  return (
+    <button type="button" className={BTN_2} disabled={busy} onClick={onUndo}>
+      <Icon name="undo" size={18} />
+      Undo last ball
+    </button>
+  )
+}
+
+/** What the toast says about the ball just recorded: "Four to Rohan", "Wide", "Wicket: Rohan". */
+function ballToast(ball: BallInput, innings: Innings, nameOf: Names): Pick<Toast, 'text' | 'dot'> {
+  const striker = nameOf(innings.striker_id)
+  if (ball.wicket)
+    return {
+      text: `Wicket: ${nameOf(ball.outId ?? innings.striker_id)}`,
+      dot: { label: 'W', className: styles.dotOut },
+    }
+  if (ball.extra === 'wide') {
+    const ran = ball.extraRuns ?? 0
+    return {
+      text: ran > 0 ? `Wide + ${ran} run${ran === 1 ? '' : 's'}` : 'Wide',
+      dot: { label: 'Wd', className: styles.dotExtra },
+    }
+  }
+  if (ball.extra === 'no_ball')
+    return {
+      text: ball.runs > 0 ? `No ball + ${runsName(ball.runs)} to ${striker}` : 'No ball',
+      dot: { label: 'Nb', className: styles.dotExtra },
+    }
+  const words =
+    ball.runs === 0
+      ? 'Dot ball'
+      : ball.runs === 4
+        ? 'Four'
+        : ball.runs === 6
+          ? 'Six'
+          : runsName(ball.runs)
+  return {
+    text: `${words} to ${striker}`,
+    dot: { label: String(ball.runs), className: dotClassFor(ball.runs, null, null) },
+  }
 }
 
 // ---------------------------------------------------------------- setup
@@ -288,11 +422,11 @@ function Setup({
   return (
     <>
       {first ? (
-        <p className={styles.headline}>Second innings · {ctx.teamName(battingTeam)} bat</p>
+        <h2 className={ui.headline}>Second innings · {ctx.teamName(battingTeam)} bat</h2>
       ) : (
         <>
-          <div className={styles.card}>
-            <p className={styles.label} id="overs-label">
+          <div className={styles.panel}>
+            <p className={ui.label} id="overs-label">
               Overs per side
             </p>
             <div className={styles.stepper} role="group" aria-labelledby="overs-label">
@@ -305,7 +439,7 @@ function Setup({
               >
                 −
               </button>
-              <p className={styles.stepValue} aria-live="polite">
+              <p className={ui.scoreL} aria-live="polite">
                 {overs}
               </p>
               <button
@@ -350,7 +484,7 @@ function Setup({
       />
       <button
         type="button"
-        className={styles.primary}
+        className={BTN}
         disabled={!ready || busy}
         onClick={() =>
           onStart({
@@ -384,9 +518,9 @@ function Choice({
   onPick: (id: string) => void
 }) {
   return (
-    <div className={`${styles.card} ${styles.group}`} role="group" aria-label={label}>
-      <p className={styles.label}>{label}</p>
-      {hint && <p className={styles.dim}>{hint}</p>}
+    <div className={styles.panel} role="group" aria-label={label}>
+      <p className={ui.label}>{label}</p>
+      {hint && <p className={ui.caption}>{hint}</p>}
       <div className={styles.chips}>
         {options.map((o) => {
           const on = chosen.includes(o.id)
@@ -394,7 +528,7 @@ function Choice({
             <button
               key={o.id}
               type="button"
-              className={on ? styles.chipOn : styles.chip}
+              className={cx(ui.btn, ui.sm, ui.auto, on ? ui.selected : ui.secondary)}
               aria-pressed={on}
               disabled={disabled.includes(o.id)}
               onClick={() => onPick(o.id)}
@@ -439,9 +573,9 @@ function Pad({
   const needBowler = !innings.bowler_id
   return (
     <>
-      <ScoreCard ctx={ctx} score={score} innings={innings} />
-      <BattersCard ctx={ctx} innings={innings} />
-      {innings.free_hit && <p className={styles.tag}>Free hit</p>}
+      <ScoreHead ctx={ctx} score={score} innings={innings} />
+      <Crease ctx={ctx} innings={innings} />
+      {innings.free_hit && <p className={styles.freeHit}>Free hit</p>}
       <div className={styles.pad} role="group" aria-label="Runs off the bat">
         {RUNS.map((n) => (
           <button
@@ -459,7 +593,7 @@ function Pad({
       <div className={styles.extras}>
         <button
           type="button"
-          className={styles.extra}
+          className={BTN_2}
           disabled={busy || needBowler}
           onClick={() => setSheet({ kind: 'extra', extra: 'wide' })}
         >
@@ -467,27 +601,22 @@ function Pad({
         </button>
         <button
           type="button"
-          className={styles.extra}
+          className={BTN_2}
           disabled={busy || needBowler}
           onClick={() => setSheet({ kind: 'extra', extra: 'no_ball' })}
         >
           No ball
         </button>
-      </div>
-      <div className={styles.actions}>
         <button
           type="button"
-          className={styles.wicket}
+          className={cx(ui.btn, ui.danger, ui.sm)}
           disabled={busy || needBowler}
           onClick={() => setSheet({ kind: 'wicket', extra: null, runs: 0, extraRuns: 0 })}
         >
           Wicket
         </button>
-        <button type="button" className={styles.ghost} disabled={busy} onClick={onUndo}>
-          ↶ Undo
-        </button>
       </div>
-      <p className={styles.dim}>
+      <p className={ui.caption}>
         Need to hand over? Anyone in the match can tap “Take over scoring” on their phone.
       </p>
 
@@ -547,7 +676,7 @@ function Sheet({
       }}
     >
       <div className={styles.sheet} role="dialog" aria-modal="true" aria-label={title}>
-        <h2 className={styles.sheetTitle}>{title}</h2>
+        <h2>{title}</h2>
         {children}
       </div>
     </div>
@@ -581,7 +710,7 @@ function ExtraSheet({
           <button
             key={r}
             type="button"
-            className={`${keyClass(r)} ${r === n ? styles.keyOn : ''}`}
+            className={cx(keyClass(r), r === n && styles.keyOn)}
             aria-label={runsName(r)}
             aria-pressed={r === n}
             onClick={() => setN(r)}
@@ -590,7 +719,7 @@ function ExtraSheet({
           </button>
         ))}
       </div>
-      <div className={styles.card}>
+      <div className={styles.panel}>
         <div className={styles.line}>
           <span>{wide ? 'Wide' : 'No ball'}</span>
           <span>
@@ -620,7 +749,7 @@ function ExtraSheet({
       </button>
       <button
         type="button"
-        className={styles.primary}
+        className={BTN}
         disabled={busy}
         onClick={() =>
           onDone(wide ? { runs: 0, extra, extraRuns: n } : { runs: n, extra, extraRuns: 0 })
@@ -628,7 +757,7 @@ function ExtraSheet({
       >
         Done
       </button>
-      <button type="button" className={styles.ghost} onClick={onClose}>
+      <button type="button" className={BTN_2} onClick={onClose}>
         Cancel
       </button>
     </Sheet>
@@ -684,13 +813,13 @@ function WicketSheet({
   return (
     <Sheet title={kind && who ? `How was ${ctx.nameOf(who)} out?` : 'Wicket'} onClose={onClose}>
       {extra && (
-        <p className={styles.dim}>
+        <p className={ui.caption}>
           On a {extra === 'wide' ? 'wide' : 'no ball'}
           {innings.free_hit ? ' (free hit)' : ''}: only{' '}
           {kinds.map((k) => WICKET_NAMES[k].toLowerCase()).join(' or ')}.
         </p>
       )}
-      {!extra && innings.free_hit && <p className={styles.dim}>Free hit: only a run out.</p>}
+      {!extra && innings.free_hit && <p className={ui.caption}>Free hit: only a run out.</p>}
       <Choice
         label="How out"
         options={kinds.map((k) => ({ id: k, name: WICKET_NAMES[k] }))}
@@ -733,7 +862,7 @@ function WicketSheet({
         />
       )}
       {last ? (
-        <p className={styles.dim}>That’s the last wicket. The innings ends.</p>
+        <p className={ui.caption}>That’s the last wicket. The innings ends.</p>
       ) : (
         <Choice
           label="Next batter"
@@ -742,10 +871,15 @@ function WicketSheet({
           onPick={setNext}
         />
       )}
-      <button type="button" className={styles.primary} disabled={!ready || busy} onClick={out}>
+      <button
+        type="button"
+        className={cx(ui.btn, ui.danger)}
+        disabled={!ready || busy}
+        onClick={out}
+      >
         Out
       </button>
-      <button type="button" className={styles.ghost} onClick={onClose}>
+      <button type="button" className={BTN_2} onClick={onClose}>
         Cancel
       </button>
     </Sheet>
@@ -769,7 +903,7 @@ function BowlerSheet({
   const last = innings.last_over_bowler_id
   return (
     <Sheet title="Who bowls next?">
-      <p className={styles.dim}>
+      <p className={ui.caption}>
         End of over {overLabel(innings.legal_balls)}. {ctx.teamName(innings.batting_team)}{' '}
         {total(innings)}.
       </p>
@@ -784,125 +918,128 @@ function BowlerSheet({
         disabled={busy ? fielding : last ? [last] : []}
         onPick={onPick}
       />
-      <button type="button" className={styles.ghost} disabled={busy} onClick={onUndo}>
-        ↶ Undo last ball
-      </button>
+      <UndoButton busy={busy} onUndo={onUndo} />
     </Sheet>
   )
 }
 
-// ---------------------------------------------------------------- shared cards
+// ---------------------------------------------------------------- the scorer's header and crease
 
-function ScoreCard({ ctx, score, innings }: { ctx: Ctx; score: Score; innings: Innings }) {
-  const need = needText(score)
+/** "Team Priya · over 4, ball 5" over the total; on the right what's needed, or what's left. */
+function ScoreHead({ ctx, score, innings }: { ctx: Ctx; score: Score; innings: Innings }) {
+  const legal = innings.legal_balls
+  const left = ballsLeft(innings)
+  const chasing = innings.number === 2 && score.target != null
   return (
-    <div className={styles.card}>
-      <div className={styles.scoreRow}>
-        <div>
-          <p className={styles.team}>{ctx.teamName(innings.batting_team)}</p>
-          <p className={styles.big} aria-live="polite">
-            {total(innings)}
-          </p>
-        </div>
-        <div>
-          <p className={styles.team}>Overs</p>
-          <p className={styles.overs}>
-            {overLabel(innings.legal_balls)} <span className={styles.dim}>/ {innings.overs}</span>
-          </p>
-        </div>
+    <div className={styles.head}>
+      <div className={styles.headLeft}>
+        <p className={ui.caption}>
+          {ctx.teamName(innings.batting_team)} · over {Math.floor(legal / 6) + 1}, ball{' '}
+          {(legal % 6) + 1}
+        </p>
+        <p className={ui.scoreXl} aria-live="polite">
+          {total(innings)}
+        </p>
       </div>
-      <p className={styles.need}>
-        {need ?? `${ballsLeft(innings)} ${ballsLeft(innings) === 1 ? 'ball' : 'balls'} left`}
-      </p>
+      <div className={styles.headRight}>
+        {chasing ? (
+          <>
+            <p className={ui.caption}>Need</p>
+            <p className={ui.scoreL}>
+              {Math.max(0, score.target! - innings.runs)} off {left}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className={ui.caption}>
+              {left} {left === 1 ? 'ball' : 'balls'} left
+            </p>
+            <p className={ui.scoreL}>
+              {overLabel(legal)} <span className={ui.vs}>of</span> {innings.overs}
+            </p>
+          </>
+        )}
+      </div>
     </div>
   )
 }
 
-function dotClass(ball: Ball) {
-  if (ball.wicket) return styles.dotOut
-  if (ball.extra) return styles.dotExtra
-  if (ball.runs === 6) return styles.dotSix
-  if (ball.runs === 4) return styles.dotFour
+function dotClassFor(runs: number, extra: Extra | null, wicket: WicketKind | null) {
+  if (wicket) return styles.dotOut
+  if (extra) return styles.dotExtra
+  if (runs === 6) return styles.dotSix
+  if (runs === 4) return styles.dotFour
   return styles.dot
 }
+const dotClass = (ball: Ball) => dotClassFor(ball.runs, ball.extra, ball.wicket)
 
+/** This over's balls as small cricket balls, with dashed slots for the legal balls still to come. */
 function ThisOver({ innings }: { innings: Innings }) {
-  if (innings.this_over.length === 0) return <p className={styles.dim}>New over</p>
+  const bowled = innings.this_over.filter((b) => b.legal).length
+  const empty = Math.max(0, 6 - bowled)
   return (
     <ol className={styles.dots} aria-label="This over">
+      {innings.this_over.length === 0 && <li className={ui.srOnly}>New over</li>}
       {innings.this_over.map((b) => (
         <li key={b.seq} className={dotClass(b)}>
           {ballLabel(b)}
         </li>
       ))}
+      {Array.from({ length: empty }, (_, i) => (
+        <li key={`e${i}`} className={styles.dotEmpty} aria-hidden="true" />
+      ))}
     </ol>
   )
 }
 
-// The pitch, zoomed in (The Ground, screen 5): the batters at their creases with their scores, the
-// bowler running in, and this over's balls lined up beside the pitch as cricket balls.
-function BattersCard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
-  const fielding = other(innings.batting_team)
-  const line = (id: string | null, onStrike: boolean) => {
+// The crease (The Ground, screen 5; v3 fixes 26–27): the two batters at either end of the pitch,
+// the striker marked with a gold ball, each label on one line. Under it, the bowler and this over.
+function Crease({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
+  const batter = (id: string | null, onStrike: boolean) => {
     if (!id) return null
     const b = innings.batters.find((x) => x.player_id === id)
     return (
-      <div className={`${styles.line} ${styles.atCrease}`} key={id}>
-        <span className={styles.creaseWho}>
-          <Counter
-            name={ctx.nameOf(id)}
-            side={innings.batting_team}
-            size="s"
-            showName={false}
-            me={onStrike}
-          />
-          <span className={onStrike ? styles.strike : undefined}>
-            {ctx.nameOf(id)}
-            {onStrike ? (
-              <>
-                <span aria-hidden="true"> ●</span>
-                <span className={styles.srOnly}> (on strike)</span>
-              </>
-            ) : null}
-          </span>
+      <li className={styles.atCrease} key={id}>
+        <Counter
+          name={ctx.nameOf(id)}
+          side={innings.batting_team}
+          showName={false}
+          onStrike={onStrike}
+          me={id === ctx.meId}
+        />
+        <span className={styles.creaseLabel}>
+          <b>{ctx.nameOf(id)}</b> {b?.runs ?? 0} ({b?.balls ?? 0})
+          {onStrike && <span className={ui.srOnly}> (on strike)</span>}
         </span>
-        <span className={styles.creaseScore}>
-          {b?.runs ?? 0} <span className={styles.dim}>({b?.balls ?? 0})</span>
-        </span>
-      </div>
+      </li>
     )
   }
   const bowler = innings.bowlers.find((b) => b.player_id === innings.bowler_id)
   return (
-    <div className={styles.pitchCard}>
-      <div className={styles.pitchZoom}>
-        <span className={styles.pitchStrip} aria-hidden="true" />
-        {line(innings.striker_id, true)}
-        {line(innings.non_striker_id, false)}
-        <div className={`${styles.line} ${styles.atCrease} ${styles.bowlerLine}`}>
-          <span className={styles.creaseWho}>
-            {innings.bowler_id && (
-              <Counter
-                name={ctx.nameOf(innings.bowler_id)}
-                side={fielding}
-                size="s"
-                showName={false}
-              />
-            )}
-            <span>
-              {innings.bowler_id ? ctx.nameOf(innings.bowler_id) : 'New bowler'}{' '}
-              <span className={styles.dim}>bowling</span>
-            </span>
-          </span>
+    <>
+      <Court className={styles.crease}>
+        <span className={styles.creasePitch} aria-hidden="true" />
+        <ul className={styles.creaseList} aria-label="At the crease">
+          {batter(innings.striker_id, true)}
+          {batter(innings.non_striker_id, false)}
+        </ul>
+      </Court>
+      <div className={styles.overRow}>
+        <p className={ui.caption}>
+          <b className={styles.bowlerName}>
+            {innings.bowler_id ? ctx.nameOf(innings.bowler_id) : 'New bowler'}
+          </b>{' '}
+          bowling
           {bowler && (
-            <span className={styles.creaseScore}>
-              {overLabel(bowler.legal_balls)}-{bowler.runs}-{bowler.wickets}
+            <span className={styles.figures}>
+              {' '}
+              · {overLabel(bowler.legal_balls)}-{bowler.runs}-{bowler.wickets}
             </span>
           )}
-        </div>
+        </p>
+        <ThisOver innings={innings} />
       </div>
-      <ThisOver innings={innings} />
-    </div>
+    </>
   )
 }
 
@@ -988,14 +1125,14 @@ function LiveView({ ctx, score }: { ctx: Ctx; score: Score }) {
       <p className={styles.bHeadline} aria-live="polite">
         {headline}
       </p>
-      {atCrease && cur.free_hit && <p className={styles.tag}>Free hit</p>}
+      {atCrease && cur.free_hit && <p className={styles.bFreeHit}>Free hit</p>}
       {atCrease && (
         <div className={styles.bOver}>
           <span className={styles.bSmall}>This over</span>
           <ThisOver innings={cur} />
         </div>
       )}
-      <h2 className={styles.srOnly}>Full scorecard</h2>
+      <h2 className={ui.srOnly}>Full scorecard</h2>
       {score.innings.length > 1 && (
         <div className={styles.bTabs} role="group" aria-label="Innings">
           {score.innings.map((i) => (
@@ -1020,9 +1157,9 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
   const toBat = yetToBat(innings, ctx.participants)
   const out = outBatters(innings)
   return (
-    <div className={styles.group}>
+    <div>
       <table className={styles.table}>
-        <caption className={styles.srOnly}>Batting: {ctx.teamName(innings.batting_team)}</caption>
+        <caption className={ui.srOnly}>Batting: {ctx.teamName(innings.batting_team)}</caption>
         <thead>
           <tr>
             <th scope="col">Batter</th>
@@ -1080,7 +1217,7 @@ function Scorecard({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
         </p>
       )}
       <table className={styles.table}>
-        <caption className={styles.srOnly}>Bowling</caption>
+        <caption className={ui.srOnly}>Bowling</caption>
         <thead>
           <tr>
             <th scope="col">Bowler</th>
@@ -1133,7 +1270,7 @@ export function MatchScoreCard({
   const link = `/matches/${match.id}/score`
   if (!score) {
     return live && amIn ? (
-      <Link to={link} className={`${styles.primary} ${styles.cardLink}`}>
+      <Link to={link} className={BTN}>
         Score this match
       </Link>
     ) : null
@@ -1142,17 +1279,17 @@ export function MatchScoreCard({
   const cur = currentInnings(score)
   const need = needText(score)
   return (
-    <div className={styles.card}>
+    <div className={styles.panel}>
       {score.innings.map((inn) => (
         <div key={inn.number} className={styles.line}>
           <span>{teamName(inn.batting_team)}</span>
           <span>
-            <strong>{total(inn)}</strong>{' '}
+            <span className={ui.scoreM}>{total(inn)}</span>{' '}
             <span className={styles.dim}>({overLabel(inn.legal_balls)})</span>
           </span>
         </div>
       ))}
-      <p className={styles.need}>
+      <p className={ui.headline}>
         {score.result
           ? resultText(score.result, teamName)
           : (need ??
@@ -1160,7 +1297,7 @@ export function MatchScoreCard({
               ? `Target ${score.target ?? cur.runs + 1}`
               : `${teamName(cur.batting_team)} batting`))}
       </p>
-      <Link to={link} className={styles.linkButton}>
+      <Link to={link} className={BTN_2}>
         {live && score.scorer_id === meId
           ? 'Open scoring ›'
           : live

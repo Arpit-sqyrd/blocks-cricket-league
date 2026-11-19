@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router'
 import { playersQuery, ratingsOn, useMe } from '../auth/session.ts'
 import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { Counter, Counters, Court, Half, Tag } from '../components/Ground.tsx'
+import { Icon } from '../components/Icon.tsx'
+import { TitleBar } from '../components/TitleBar.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
 import { api, type CaptainPair, type Match, type Participant, type Score } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
@@ -19,6 +21,7 @@ import {
   statusLine,
   undoLeft,
 } from '../lib/match.ts'
+import ui from '../styles/ui.module.css'
 import styles from './Match.module.css'
 import { MatchScoreCard } from './Score.tsx'
 
@@ -26,6 +29,8 @@ import { MatchScoreCard } from './Score.tsx'
 // Who's in → Teams (captains, tap to move, balance, Start with a confirm) → Live (End match,
 // Undo start for 5 minutes) → Over (rate, Play again). Everything here is done by anyone in the
 // match; the database enforces it. I'm in sends a player with a pending rating to Rate first.
+// Styled with The Ground v3 system (design-reference/ground-v3.html): the shared buttons, type and
+// tags in styles/ui.module.css; gold only for you / selected / current.
 
 const NEW_FOR_MS = 10 * 60 * 1000
 const PLAY_AGAIN_MS = 2 * 36e5
@@ -33,7 +38,7 @@ const STAGE: Record<Match['status'], string> = {
   proposed: 'Who’s in',
   matchup_vote: 'Who’s in',
   teams_set: 'Teams are out',
-  live: 'Match on',
+  live: 'Live',
   over: 'Match over',
   closed: 'Match over',
   cancelled: 'Cancelled',
@@ -45,12 +50,12 @@ export default function MatchScreen() {
   return <MatchView key={matchId} matchId={matchId!} />
 }
 
-function BackHome() {
+// The title bar (ground-v3.html, fix 6): a back button to Home and, while captains pick, the pick
+// count and Undo. It runs to the page edge, outside the gutter, like every screen's bar.
+function Bar({ title, right }: { title?: ReactNode; right?: ReactNode }) {
   return (
-    <div className={styles.top}>
-      <Link to="/" className={styles.back}>
-        ‹ Home
-      </Link>
+    <div className={styles.bar}>
+      <TitleBar back="/" backLabel="Back to Home" title={title} right={right} />
     </div>
   )
 }
@@ -189,30 +194,30 @@ function MatchView({ matchId }: { matchId: string }) {
   if (request.isPending || !request.data) {
     return (
       <section className={styles.screen}>
-        <BackHome />
-        {/* Same shape as the loaded header (eyebrow, title, venue line), so it doesn't grow. */}
+        <Bar />
+        {/* Same shape as the loaded header (label, title, venue line), so it doesn't grow. */}
         <header className={styles.header}>
-          <span className={styles.eyebrow} aria-hidden="true">
+          <span className={ui.label} aria-hidden="true">
             &nbsp;
           </span>
-          <h1 className={styles.title}>Match</h1>
-          <p className={styles.muted} aria-hidden="true">
+          <h1 className={ui.title}>Match</h1>
+          <p className={`${ui.caption} ${styles.meta}`} aria-hidden="true">
             &nbsp;
           </p>
         </header>
         {request.isPending ? (
-          <p className={styles.muted} role="status">
+          <p className={ui.caption} role="status">
             Loading…
           </p>
         ) : request.isError ? (
-          <div className={styles.status}>
-            <p className={styles.muted}>Couldn’t load this match.</p>
-            <button type="button" className={styles.ghost} onClick={() => request.refetch()}>
+          <div className={ui.errorCard}>
+            <p className={`${ui.body} ${ui.grow}`}>Couldn’t load this match.</p>
+            <button type="button" className={styles.retry} onClick={() => request.refetch()}>
               Try again
             </button>
           </div>
         ) : (
-          <p className={styles.muted}>Match not found.</p>
+          <p className={ui.caption}>Match not found.</p>
         )}
       </section>
     )
@@ -263,25 +268,37 @@ function MatchView({ matchId }: { matchId: string }) {
   const turn = pickTurn(participants, match.first_pick)
   const anyPicked = inList.some((p) => p.team && p.picked_at)
   const canMove = match.status === 'teams_set' && amIn && !isPicking
+  // "Pick 4 of 6": captains aren't picked, so the count is everyone else in the match (fix 22).
+  const toPick = inList.filter((p) => !isCaptain(p.player_id)).length
+  const pickNumber = toPick - pool.length + 1
 
+  // Your answer is shown as a state (fix 12): the one you gave is gold with a tick.
   const answers = open && (
     <div className={styles.answers}>
       <button
         type="button"
         aria-pressed={amIn}
-        className={amIn ? styles.inOn : styles.in}
+        className={amIn ? styles.answerOn : styles.answer}
         disabled={busy}
         onClick={() => !amIn && answer.mutate(true)}
       >
-        I’m in
+        {amIn ? (
+          <>
+            <Icon name="check" size={18} />
+            You’re in
+          </>
+        ) : (
+          'I’m in'
+        )}
       </button>
       <button
         type="button"
         aria-pressed={amOut}
-        className={amOut ? styles.outOn : styles.out}
+        className={amOut ? styles.answerOn : styles.answer}
         disabled={busy}
         onClick={() => !amOut && answer.mutate(false)}
       >
+        {amOut && <Icon name="check" size={18} />}
         Can’t make it
       </button>
     </div>
@@ -327,7 +344,7 @@ function MatchView({ matchId }: { matchId: string }) {
             onClick={() => move.mutate(p.player_id)}
           >
             {body}
-            <span className={styles.srOnly}> move to {teamName(team === 'A' ? 'B' : 'A')}</span>
+            <span className={ui.srOnly}> move to {teamName(team === 'A' ? 'B' : 'A')}</span>
           </button>
         ) : (
           <Link to={`/players/${p.player_id}`} className={styles.playerStatic}>
@@ -338,7 +355,8 @@ function MatchView({ matchId }: { matchId: string }) {
     )
   }
 
-  // The two teams on the court. While captains pick, the half whose turn it is glows.
+  // The two teams on the court, each flag with its count (fix 22). While captains pick, the half
+  // whose turn it is is tinted and its flag says so.
   const board = (
     <Court halves pitch className={styles.boardCourt}>
       {(['A', 'B'] as const).map((team) => (
@@ -348,7 +366,7 @@ function MatchView({ matchId }: { matchId: string }) {
           lit={isPicking && turn === team}
           label={
             <Tag as="h2" className={styles.sideTitle}>
-              {teamName(team)}
+              {`${teamName(team)} · ${side(team).length}${isPicking && turn === team ? ' · Picking' : ''}`}
             </Tag>
           }
         >
@@ -365,7 +383,7 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const captainsPanel = amIn && (
     <div className={styles.captains}>
-      <p className={styles.label}>
+      <p className={ui.label}>
         Captains · {nameOf(match.captain_a)} v {nameOf(match.captain_b)}
       </p>
       {picking === null ? (
@@ -397,7 +415,7 @@ function MatchView({ matchId }: { matchId: string }) {
         </div>
       ) : (
         <div className={styles.picker}>
-          <p className={styles.muted}>Pick 2 captains ({picking.length} of 2)</p>
+          <p className={ui.caption}>Pick 2 captains ({picking.length} of 2)</p>
           <div className={styles.chips}>
             {inList.map((p) => {
               const on = picking.includes(p.player_id)
@@ -428,7 +446,7 @@ function MatchView({ matchId }: { matchId: string }) {
             >
               Make them captains
             </button>
-            <button type="button" className={styles.ghost} onClick={() => setPicking(null)}>
+            <button type="button" className={styles.secondary} onClick={() => setPicking(null)}>
               Never mind
             </button>
           </div>
@@ -439,17 +457,17 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const captainOf = (team: 'A' | 'B') => nameOf(team === 'A' ? match.captain_a : match.captain_b)
   const tossLine = match.first_pick && (
-    <p className={styles.toss}>Toss: {captainOf(match.first_pick)} picks first</p>
+    <p className={ui.caption}>Toss: {captainOf(match.first_pick)} picks first</p>
   )
-  const pickPanel = isPicking && (
-    <div className={styles.pickPanel} role="group" aria-label="Pick teams">
-      <p className={styles.pickTurn} aria-live="polite">
-        {captainOf(turn)}’s pick
-      </p>
-      {amIn ? (
-        <ul className={styles.pool}>
-          {pool.map((p) => (
-            <li key={p.player_id}>
+  // The bench while picking (fix 21): everyone still to pick, a counter with their name. Anyone in
+  // the match taps one to put them on the picking side.
+  const bench = isPicking && (
+    <div className={styles.bench} role="group" aria-label="Pick teams">
+      <h2 className={ui.label}>On the bench · {pool.length}</h2>
+      <ul className={styles.pool}>
+        {pool.map((p) => (
+          <li key={p.player_id}>
+            {amIn ? (
               <button
                 type="button"
                 className={styles.poolPlayer}
@@ -457,24 +475,16 @@ function MatchView({ matchId }: { matchId: string }) {
                 onClick={() => pick.mutate(p.player_id)}
               >
                 <Counter name={nameOf(p.player_id)} />
-                <span className={styles.srOnly}> to {teamName(turn)}</span>
+                <span className={ui.srOnly}> to {teamName(turn)}</span>
               </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className={styles.muted}>{pool.length} left to pick. Anyone who’s in can pick.</p>
-      )}
-      {amIn && anyPicked && (
-        <button
-          type="button"
-          className={styles.ghost}
-          disabled={busy}
-          onClick={() => undoPick.mutate()}
-        >
-          Undo pick
-        </button>
-      )}
+            ) : (
+              <span className={styles.poolPlayer}>
+                <Counter name={nameOf(p.player_id)} me={p.player_id === me?.id} />
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   )
 
@@ -484,10 +494,10 @@ function MatchView({ matchId }: { matchId: string }) {
       <>
         <div className={styles.card}>
           <p className={styles.count}>
-            {inList.length}
+            <span className={ui.scoreXl}>{inList.length}</span>
             <span className={styles.countOf}> in</span>
           </p>
-          <p className={styles.line} aria-live="polite">
+          <p className={ui.body} aria-live="polite">
             {statusLine(match.status, inList.length, minPlayers)}
           </p>
           {answers}
@@ -501,15 +511,15 @@ function MatchView({ matchId }: { matchId: string }) {
               Make teams
             </button>
           ) : (
-            <p className={`${styles.muted} ${styles.makeHint}`}>
+            <p className={`${ui.caption} ${styles.makeHint}`}>
               Anyone who’s in can make teams once {minPlayers} are in.
             </p>
           )}
         </div>
-        <div className={styles.who}>
-          <h2 className={styles.h2}>Who’s in</h2>
+        <div className={styles.section}>
+          <h2 className={ui.label}>Who’s in</h2>
           {inList.length === 0 ? (
-            <p className={styles.muted}>Nobody yet. Be the first.</p>
+            <p className={ui.caption}>Nobody yet. Be the first.</p>
           ) : (
             <Court pitch className={styles.whoCourt}>
               <Counters>
@@ -527,57 +537,68 @@ function MatchView({ matchId }: { matchId: string }) {
               </Counters>
             </Court>
           )}
-          <p className={styles.muted}>{outList.length} can’t make it</p>
+          <p className={ui.caption}>{outList.length} can’t make it</p>
         </div>
       </>
     )
   } else if (match.status === 'teams_set') {
     stage = (
       <>
-        {captainsPanel}
-        {tossLine}
-        {pickPanel}
-        {board}
+        {!isPicking && captainsPanel}
+        {!isPicking && tossLine}
+        <div className={styles.section}>
+          {board}
+          {bench}
+        </div>
+        {isPicking && captainsPanel}
         {on && (
           <BalanceMeter balance={balance.data} sizeA={side('A').length} sizeB={side('B').length} />
         )}
-        {amIn &&
-          !isPicking &&
-          (confirm === 'start' ? (
-            <div className={styles.confirm} role="group" aria-label="Start the match">
-              <p className={styles.confirmText}>
-                Start with {inList.length} players? Teams can’t change after this.
-              </p>
-              <div className={styles.pair}>
+        <div className={styles.actions}>
+          {/* The next step is always on screen (fix 25): while picking it waits, then starts. */}
+          {amIn &&
+            (confirm === 'start' && !isPicking ? (
+              <div className={styles.confirm} role="group" aria-label="Start the match">
+                <p className={styles.confirmText}>
+                  Start with {inList.length} players? Teams can’t change after this.
+                </p>
+                <div className={styles.pair}>
+                  <button
+                    type="button"
+                    className={styles.primarySmall}
+                    disabled={busy}
+                    onClick={() => start.mutate()}
+                  >
+                    Start
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() => setConfirm(null)}
+                  >
+                    Not yet
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
                 <button
                   type="button"
-                  className={styles.primarySmall}
-                  disabled={busy}
-                  onClick={() => start.mutate()}
+                  className={styles.primary}
+                  disabled={isPicking || need > 0 || busy}
+                  onClick={() => setConfirm('start')}
                 >
-                  Start
+                  {isPicking ? `Start match · ${pool.length} left to pick` : 'Start match'}
                 </button>
-                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
-                  Not yet
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={need > 0 || busy}
-                onClick={() => setConfirm('start')}
-              >
-                Start match
-              </button>
-              {need > 0 && (
-                <p className={styles.line}>{statusLine(match.status, inList.length, minPlayers)}</p>
-              )}
-            </>
-          ))}
-        {answers}
+                {!isPicking && need > 0 && (
+                  <p className={ui.caption}>
+                    {statusLine(match.status, inList.length, minPlayers)}
+                  </p>
+                )}
+              </>
+            ))}
+          {answers}
+        </div>
       </>
     )
   } else if (match.status === 'live') {
@@ -592,52 +613,60 @@ function MatchView({ matchId }: { matchId: string }) {
           amIn={amIn}
         />
         {board}
-        {amIn &&
-          (confirm === 'over' ? (
-            <div className={styles.confirm} role="group" aria-label="End the match">
-              <p className={styles.confirmText}>
-                {on
-                  ? 'Is the match over? Rating opens for everyone who played.'
-                  : score.data
-                    ? 'Is the match over? The live score decides the result.'
-                    : 'Is the match over? Nobody kept score, so there’s no result.'}
-              </p>
-              <div className={styles.pair}>
-                <button
-                  type="button"
-                  className={styles.primarySmall}
-                  disabled={busy}
-                  onClick={() => over.mutate()}
-                >
-                  End match
-                </button>
-                <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
-                  Keep playing
-                </button>
+        {amIn && (
+          <div className={styles.actions}>
+            {confirm === 'over' ? (
+              <div className={styles.confirm} role="group" aria-label="End the match">
+                <p className={styles.confirmText}>
+                  {on
+                    ? 'Is the match over? Rating opens for everyone who played.'
+                    : score.data
+                      ? 'Is the match over? The live score decides the result.'
+                      : 'Is the match over? Nobody kept score, so there’s no result.'}
+                </p>
+                <div className={styles.pair}>
+                  <button
+                    type="button"
+                    className={styles.primarySmall}
+                    disabled={busy}
+                    onClick={() => over.mutate()}
+                  >
+                    End match
+                  </button>
+                  <button
+                    type="button"
+                    className={styles.secondary}
+                    onClick={() => setConfirm(null)}
+                  >
+                    Keep playing
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              className={styles.primary}
-              disabled={busy}
-              onClick={() => setConfirm('over')}
-            >
-              End match
-            </button>
-          ))}
-        {amIn && left > 0 && (
-          <button
-            type="button"
-            className={styles.ghost}
-            disabled={busy}
-            onClick={() => undo.mutate()}
-          >
-            Undo start · {clock(left)}
-          </button>
-        )}
-        {amIn && left > 0 && !!score.data && (
-          <p className={styles.muted}>Undoing also clears the score.</p>
+            ) : (
+              <button
+                type="button"
+                className={styles.primary}
+                disabled={busy}
+                onClick={() => setConfirm('over')}
+              >
+                End match
+              </button>
+            )}
+            {left > 0 && (
+              <button
+                type="button"
+                className={styles.secondary}
+                disabled={busy}
+                onClick={() => undo.mutate()}
+              >
+                <Icon name="undo" size={18} />
+                Undo start · {clock(left)}
+              </button>
+            )}
+            {left > 0 && !!score.data && (
+              <p className={ui.caption}>Undoing also clears the score.</p>
+            )}
+          </div>
         )}
       </>
     )
@@ -657,6 +686,7 @@ function MatchView({ matchId }: { matchId: string }) {
                       side={team}
                       size="s"
                       captain={isCaptain(p.player_id)}
+                      me={p.player_id === me?.id}
                     />
                   </Link>
                 </li>
@@ -667,19 +697,22 @@ function MatchView({ matchId }: { matchId: string }) {
         {score.data ? (
           <TopPerformers score={score.data} nameOf={nameOf} matchId={match.id} />
         ) : (
-          !hasTeams && <p className={styles.muted}>No score kept</p>
+          !hasTeams && <p className={ui.caption}>No score kept</p>
         )}
         {on && match.status === 'over' && amIn && (
           <Link to="/rate" className={styles.rateCard}>
-            <span className={styles.rateTitle}>Rate your teammates ›</span>
-            <span className={styles.muted}>
-              Best done after your last match today. Unlocks the latest rankings.
+            <span className={styles.rateText}>
+              <span className={ui.headline}>Rate your teammates</span>
+              <span className={ui.caption}>
+                Best done after your last match today. Unlocks the latest rankings.
+              </span>
             </span>
+            <Icon name="chevron" size={16} className={ui.chev} />
           </Link>
         )}
         {canPlayAgain && amIn && (
-          <div className={styles.again}>
-            <h2 className={styles.h2}>Play again</h2>
+          <div className={styles.section}>
+            <h2 className={ui.label}>Play again</h2>
             <div className={styles.pair}>
               <button
                 type="button"
@@ -691,7 +724,7 @@ function MatchView({ matchId }: { matchId: string }) {
               </button>
               <button
                 type="button"
-                className={styles.ghost}
+                className={styles.secondary}
                 disabled={busy}
                 onClick={() => again.mutate(true)}
               >
@@ -706,25 +739,63 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const canCancel =
     match.proposed_by === me?.id && (match.status === 'proposed' || match.status === 'teams_set')
+  const eyebrow = game > 1 ? `Match ${game} today` : `Proposed by ${nameOf(match.proposed_by)}`
 
   return (
     <section className={styles.screen}>
-      <BackHome />
-      <header className={styles.header}>
-        <span className={styles.eyebrow}>
-          {game > 1 ? `Match ${game} today` : `Proposed by ${nameOf(match.proposed_by)}`}
-        </span>
-        <h1 className={styles.title}>{formatDateTime(match.starts_at)}</h1>
-        <p className={styles.muted}>
-          {match.venue} · <span className={styles.stageChip}>{STAGE[match.status]}</span>
-        </p>
-      </header>
+      <Bar
+        title={
+          isPicking ? (
+            <span className={ui.caption}>{`Pick ${pickNumber} of ${toPick}`}</span>
+          ) : undefined
+        }
+        right={
+          isPicking &&
+          amIn && (
+            <button
+              type="button"
+              className={ui.iconBtn}
+              aria-label="Undo last pick"
+              disabled={busy || !anyPicked}
+              onClick={() => undoPick.mutate()}
+            >
+              <Icon name="undo" />
+            </button>
+          )
+        }
+      />
+      {isPicking ? (
+        // Whose turn it is is the most important fact on the screen (fix 24): it's the title.
+        <header className={styles.header}>
+          <span className={ui.label}>{eyebrow}</span>
+          <h1 className={ui.title} aria-live="polite">
+            {captainOf(turn)}’s pick
+          </h1>
+          <p className={ui.caption}>
+            {amIn
+              ? 'Tap a player on the bench. Anyone in the match can tap.'
+              : 'Anyone who’s in the match can pick.'}
+          </p>
+          {tossLine}
+        </header>
+      ) : (
+        <header className={styles.header}>
+          <span className={ui.label}>{eyebrow}</span>
+          <h1 className={ui.title}>{formatDateTime(match.starts_at)}</h1>
+          <p className={`${ui.caption} ${styles.meta}`}>
+            <span className={styles.venue}>{match.venue}</span>
+            <span className={match.status === 'live' ? ui.tagLive : ui.tagMuted}>
+              {STAGE[match.status]}
+            </span>
+          </p>
+        </header>
+      )}
 
       <div key={match.status} className={styles.stage}>
         {/* Live and over stages show the score above the teams: wait for it, so the teams don't
             appear and then get pushed down when the score arrives (layout shift). */}
         {score.isPending && score.fetchStatus !== 'idle' ? (
-          <p className={styles.muted} role="status">
+          <p className={ui.caption} role="status">
             Loading…
           </p>
         ) : (
@@ -749,17 +820,13 @@ function MatchView({ matchId }: { matchId: string }) {
               >
                 Yes, cancel it
               </button>
-              <button type="button" className={styles.ghost} onClick={() => setConfirm(null)}>
+              <button type="button" className={styles.secondary} onClick={() => setConfirm(null)}>
                 Keep it
               </button>
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            className={`${styles.ghost} ${styles.cancel}`}
-            onClick={() => setConfirm('cancel')}
-          >
+          <button type="button" className={styles.cancel} onClick={() => setConfirm('cancel')}>
             Cancel match
           </button>
         ))}
@@ -770,8 +837,9 @@ function MatchView({ matchId }: { matchId: string }) {
 
 // ---------------------------------------------------------------- the result (The Ground, screen 7)
 
-// Each team's total painted on its own half; the winning half glows gold, the other dims. The
-// result comes only from the live score, so a match nobody scored shows both halves plain.
+// Each team's total painted on its own half; the winner's half glows and gets a green W, the
+// other dims with a coral L (letters, never colour alone: fix 8). The result comes only from the
+// live score, so a match nobody scored shows both halves plain.
 function ResultGround({
   score,
   teamName,
@@ -784,7 +852,7 @@ function ResultGround({
   const result = score?.result ?? null
   const winner = result && !result.tie ? result.winner : null
   return (
-    <>
+    <div className={styles.section}>
       <Court halves className={styles.resultCourt}>
         {(['A', 'B'] as const).map((team) => {
           const inn = score?.innings.find((i) => i.batting_team === team)
@@ -795,14 +863,22 @@ function ResultGround({
               lit={winner === team}
               dim={!!winner && winner !== team}
               label={
-                <Tag as="h2" className={styles.sideTitle}>
-                  {teamName(team)}
-                </Tag>
+                <div className={styles.flagRow}>
+                  <Tag as="h2" className={styles.sideTitle}>
+                    {teamName(team)}
+                  </Tag>
+                  {winner && (
+                    <span className={winner === team ? ui.resW : ui.resL}>
+                      <span aria-hidden="true">{winner === team ? 'W' : 'L'}</span>
+                      <span className={ui.srOnly}>{winner === team ? 'Won' : 'Lost'}</span>
+                    </span>
+                  )}
+                </div>
               }
             >
               {inn && (
                 <p className={styles.painted}>
-                  {total(inn)}
+                  <span className={ui.scoreXl}>{total(inn)}</span>
                   <span className={styles.paintedOvers}> ({overLabel(inn.legal_balls)} ov)</span>
                 </p>
               )}
@@ -818,7 +894,7 @@ function ResultGround({
             ? resultText(result, teamName)
             : 'The score wasn’t finished'}
       </p>
-    </>
+    </div>
   )
 }
 
@@ -833,26 +909,33 @@ function TopPerformers({
 }) {
   const top = topPerformers(score)
   return (
-    <div className={styles.performers}>
-      {(top.bat || top.bowl) && <h2 className={styles.h2}>Top performers</h2>}
-      {top.bat && (
-        <p className={styles.perfLine}>
-          <span>Bat · {nameOf(top.bat.player_id)}</span>
-          <span className={styles.perfNum}>
-            {top.bat.runs} ({top.bat.balls})
-          </span>
-        </p>
+    <div className={styles.section}>
+      {(top.bat || top.bowl) && (
+        <>
+          <h2 className={ui.label}>Top performers</h2>
+          <div className={ui.card}>
+            {top.bat && (
+              <p className={ui.row}>
+                <span className={`${ui.body} ${ui.grow}`}>Bat · {nameOf(top.bat.player_id)}</span>
+                <span className={ui.scoreM}>
+                  {top.bat.runs} ({top.bat.balls})
+                </span>
+              </p>
+            )}
+            {top.bowl && (
+              <p className={ui.row}>
+                <span className={`${ui.body} ${ui.grow}`}>Bowl · {nameOf(top.bowl.player_id)}</span>
+                <span className={ui.scoreM}>
+                  {top.bowl.wickets}–{top.bowl.runs}
+                </span>
+              </p>
+            )}
+          </div>
+        </>
       )}
-      {top.bowl && (
-        <p className={styles.perfLine}>
-          <span>Bowl · {nameOf(top.bowl.player_id)}</span>
-          <span className={styles.perfNum}>
-            {top.bowl.wickets}–{top.bowl.runs}
-          </span>
-        </p>
-      )}
-      <Link to={`/matches/${matchId}/score`} className={styles.ghostLink}>
-        Scorecard ›
+      <Link to={`/matches/${matchId}/score`} className={styles.scorecard}>
+        Scorecard
+        <Icon name="chevron" size={18} />
       </Link>
     </div>
   )

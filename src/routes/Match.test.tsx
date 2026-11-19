@@ -207,6 +207,16 @@ describe('Match screen: who’s in', () => {
     expect(api.leaveMatch).toHaveBeenCalledWith('m1')
   })
 
+  it('MR-03 your answer shows as a state: You’re in is pressed, Can’t make it is not', async () => {
+    renderAt('/matches/m1')
+    const mine = await screen.findByRole('button', { name: 'You’re in' })
+    expect(mine.getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('button', { name: 'I’m in' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Can’t make it' }).getAttribute('aria-pressed')).toBe(
+      'false',
+    )
+  })
+
   it('UX-06 the first join offers match alerts once; Turn on subscribes', async () => {
     // jsdom has no modal dialogs.
     HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
@@ -496,7 +506,7 @@ describe('old links', () => {
 const OFF: Me = { ...ME, config: { ...ME.config, ratings_enabled: false } }
 
 describe('Match screen: ratings off', () => {
-  it('PICK-12 mid-pick: whose pick, the pool, both sides and Undo pick; no Start', async () => {
+  it('PICK-12 mid-pick: whose pick, the named bench, both sides with counts, Undo last pick; Start waits', async () => {
     // Aman (A) won the toss and picked Sachin; Priya (B) picks next.
     vi.mocked(api.getMatch).mockResolvedValue({
       match: { ...TEAMS_SET, first_pick: 'A' },
@@ -510,13 +520,23 @@ describe('Match screen: ratings off', () => {
       ],
     })
     const user = renderAt('/matches/m1', OFF)
-    expect(await screen.findByText('Priya’s pick')).toBeTruthy()
+    // PICK-12 the turn is the page title; the bar counts picks (captains aren't picked).
+    expect(await screen.findByRole('heading', { level: 1, name: 'Priya’s pick' })).toBeTruthy()
+    expect(screen.getByText('Pick 2 of 4')).toBeTruthy()
     expect(screen.getByText('Toss: Aman picks first')).toBeTruthy()
+    // PICK-12 each flag has its count; the picking side says so.
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Aman · 2' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Priya · 1 · Picking' })).toBeTruthy()
+    // PICK-12 the next step is on screen but waits until everyone is picked.
     expect(screen.queryByRole('button', { name: 'Start match' })).toBeNull()
+    const waiting = screen.getByRole('button', { name: 'Start match · 3 left to pick' })
+    expect((waiting as HTMLButtonElement).disabled).toBe(true)
     const pool = screen.getByRole('group', { name: 'Pick teams' })
+    // PICK-12 bench players show their names, not just initials.
+    for (const n of ['Rohan', 'Neha', 'Isha']) expect(within(pool).getByText(n)).toBeTruthy()
     await user.click(within(pool).getByRole('button', { name: /Rohan/ }))
     expect(api.pickPlayer).toHaveBeenCalledWith('m1', id('Rohan'))
-    await user.click(within(pool).getByRole('button', { name: 'Undo pick' }))
+    await user.click(screen.getByRole('button', { name: 'Undo last pick' }))
     expect(api.undoPick).toHaveBeenCalledWith('m1')
   })
 

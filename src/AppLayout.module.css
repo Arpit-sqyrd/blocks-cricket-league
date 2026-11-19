@@ -8,9 +8,11 @@
   background: var(--color-ground);
 }
 
+/* Safe areas: nothing runs under the notch; the tab bar pads for the home indicator. */
 .main {
   flex: 1;
   min-width: 0;
+  padding-top: env(safe-area-inset-top);
 }
 
 .status {
@@ -31,9 +33,10 @@
   min-height: var(--tap-target);
   padding: 0 16px;
   border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
+  border: none;
+  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
   background: none;
-  color: var(--color-gold);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;

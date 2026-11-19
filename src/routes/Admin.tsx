@@ -2,6 +2,7 @@ import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { adminRequestsQuery, useMe } from '../auth/session.ts'
+import { TitleBar } from '../components/TitleBar.tsx'
 import { api, type AdminPlayer } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime } from '../lib/format.ts'
@@ -63,6 +64,9 @@ export default function Admin() {
 
   return (
     <section className={styles.screen}>
+      <div className={styles.bar}>
+        <TitleBar back="/me" backLabel="Back to Me" />
+      </div>
       <header>
         <h1 className={styles.title}>Admin</h1>
         <p className={styles.sub}>Let people in, reset PINs and manage players.</p>

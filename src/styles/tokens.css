@@ -1,12 +1,14 @@
-/* Design tokens: "The Ground" (Phase 6h, design-reference/the-ground.html, approved by Jerry
-   2026-11-16). Components use these, never raw hex. The page is the dark "bench"; the grass, chalk
+/* Design tokens: "The Ground" v3 (design-reference/ground-v3.html, approved by Jerry 2026-11-19;
+   first drawn in the-ground.html, 2026-11-16). One meaning per colour: gold is you / selected /
+   current and nothing else; green won, coral lost, red live / wicket / destructive; yellow and sky
+   the two teams; white the one main action per screen. Components use these, never raw hex. The page is the dark "bench"; the grass, chalk
    lines and clay pitch appear where the screen shows the court. Text always sits on a solid
    surface so it stays readable outdoors. */
 :root {
   /* Surfaces: the bench (page), its panels, and deeper wells */
   --color-ground: #0b2412;
-  --color-panel: #12301b;
-  --color-panel-raised: #183c22;
+  --color-panel: #10301a;
+  --color-panel-raised: #153b21;
   --color-panel-elevated: #1e4a2a;
   --color-deep: #071a0d;
   --color-board: rgba(8, 28, 14, 0.9); /* labels and pills floating on the grass */
@@ -28,12 +30,15 @@
   --lit-b: rgba(43, 179, 255, 0.2);
 
   /* Accents */
-  --color-gold: #ffe27a; /* highlights: the score that matters, the active tab */
+  --color-gold: #ffe27a; /* you, selected, current: nothing else */
+  --color-gold-ink: #2a2000;
   --color-gold-light: #fff1b8;
   --color-secondary: #7cc8ff;
-  --color-negative: #ff8f85;
-  --color-win: #7dffa1;
-  --color-loss: #ffb3ad;
+  --color-negative: #ff9b8f;
+  --color-live: #ff5a4e; /* live, wicket, destructive */
+  --color-live-ink: #1a0402;
+  --color-win: #6ee7a0;
+  --color-loss: #ff9b8f;
   --color-cta: #ffffff; /* main buttons: white with bench-green text */
   --color-cta-ink: #0b2412;
   --ball-red: radial-gradient(circle at 35% 30%, #ff8a7a, #c8231a 60%, #8e140e);
@@ -49,23 +54,27 @@
 
   /* Text and lines */
   --color-text: #ffffff;
-  --color-text-muted: rgba(255, 255, 255, 0.7); /* 4.5:1 or better on every bench surface */
+  --color-text-muted: rgba(255, 255, 255, 0.72); /* 4.5:1 or better on every bench surface */
+  --color-text-faint: rgba(255, 255, 255, 0.56); /* section labels and hints only */
   --color-border: rgba(255, 255, 255, 0.12);
-  --color-border-strong: rgba(255, 255, 255, 0.26);
+  --color-border-strong: rgba(255, 255, 255, 0.28);
 
-  /* Type: Bebas Neue for scores, titles and labels; Inter for everything you read */
+  /* Type, two jobs: Bebas Neue for numbers and team names only; Inter for everything else */
   --font-display: 'Bebas Neue', 'Bebas Neue Fallback', sans-serif;
   --font-heading: 'Inter', 'Inter Fallback', Arial, sans-serif;
   --font-body: 'Inter', 'Inter Fallback', Arial, sans-serif;
 
   /* Shape and layout */
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 18px;
-  --radius-court: 24px;
+  /* 4-point grid; 12 for every button, field and card, 20 for courts, circles only for people
+     and balls. */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 12px;
+  --radius-court: 20px;
   --tap-target: 44px;
   --column-max: 480px;
-  --gutter: 16px;
+  --gutter: 20px;
+  --button-height: 52px;
   --nav-height: 56px;
   --focus-ring: 2px solid var(--color-gold);
 }

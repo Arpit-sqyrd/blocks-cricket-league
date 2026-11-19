@@ -2,98 +2,168 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { adminRequestsQuery, playersQuery, ratingsOn, useMe } from '../auth/session.ts'
-import { Avatar } from '../components/Avatar.tsx'
-import { Counter, Counters, Court, Tag } from '../components/Ground.tsx'
+import { Counter, Court } from '../components/Ground.tsx'
+import { Icon } from '../components/Icon.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
-import { Skeleton } from '../components/Skeleton.tsx'
 import { api, type Participant } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime } from '../lib/format.ts'
 import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
 import { introSeen } from '../lib/intro.ts'
 import { playersIn, statusLine } from '../lib/match.ts'
+import ui from '../styles/ui.module.css'
 import styles from './Home.module.css'
 
-// Home (docs/PLAN.md → Screens → Home): greeting, the admins' waiting card, one "What's next"
-// card, your player card, then upcoming matches as compact cards.
+// Home (docs/PLAN.md → Screens → Home; design-reference/ground-v3.html → Home): the greeting, the
+// admins' waiting card, one "What's next" card, then what's coming up. Home is only about what's
+// next; match history lives on each player's page (Jerry, 2026-11-17).
 
-function Faces({
-  participants,
-  names,
-}: {
-  participants: Participant[]
-  names: Map<string, string>
-}) {
-  const inList = playersIn(participants)
-  const shown = inList.slice(0, 5)
-  return (
-    <span className={styles.faces} aria-hidden="true">
-      {shown.map((p) => (
-        <Avatar key={p.player_id} id={p.player_id} name={names.get(p.player_id) ?? '?'} size={26} />
-      ))}
-      {inList.length > shown.length && (
-        <span className={styles.more}>+{inList.length - shown.length}</span>
-      )}
-    </span>
-  )
+/** Counters on the small court: 8 spots, so the picture always agrees with the count (fix 10). */
+const SPOTS = 8
+
+type Answer = 'in' | 'out' | null
+
+function answerOf(participants: Participant[], meId: string): Answer {
+  const mine = participants.find((p) => p.player_id === meId)
+  if (!mine) return null
+  return mine.left_at ? 'out' : 'in'
 }
 
-// The next match as a small ground with everyone who's in standing on it (The Ground, screen 2).
+/** Everyone who's in, on a small court; an empty spot says how many more teams need. */
 function WhoGround({
   participants,
   names,
   meId,
-  tag,
+  need,
 }: {
   participants: Participant[]
   names: Map<string, string>
   meId: string
-  tag: string
+  need: number
 }) {
   const inList = playersIn(participants)
+  // You first, so your own counter is always on the court.
+  const sorted = [...inList].sort(
+    (a, b) => Number(b.player_id === meId) - Number(a.player_id === meId),
+  )
+  const overflow = sorted.length > SPOTS ? sorted.length - (SPOTS - 1) : 0
+  const shown = overflow ? sorted.slice(0, SPOTS - 1) : sorted
   return (
-    <Court pitch compact className={styles.heroCourt}>
-      <Counters label="Who’s in">
-        {inList.map((p) => (
+    <Court pitch compact className={styles.court}>
+      <ul className={styles.spots} aria-label="Who’s in">
+        {shown.map((p) => (
           <li key={p.player_id}>
             <Counter
               name={names.get(p.player_id) ?? 'Someone'}
+              label={p.player_id === meId ? 'You' : undefined}
               side={p.team}
               me={p.player_id === meId}
               size="s"
             />
           </li>
         ))}
-      </Counters>
-      <Tag className={styles.heroTag}>{tag}</Tag>
+        {overflow > 0 && (
+          <li className={styles.spot}>
+            <span className={styles.spotDisc} aria-hidden="true">
+              +{overflow}
+            </span>
+            <span className={styles.spotLabel}>{overflow} more</span>
+          </li>
+        )}
+        {!overflow && need > 0 && shown.length < SPOTS && (
+          <li className={styles.spot} aria-hidden="true">
+            <span className={`${styles.spotDisc} ${styles.spotEmpty}`}>+</span>
+            <span className={styles.spotLabel}>{need} more</span>
+          </li>
+        )}
+      </ul>
     </Court>
   )
 }
 
-function MatchCard(props: {
-  item: UpcomingMatch
-  meId: string
-  minPlayers: number
-  names: Map<string, string>
+/** Your answer as a state (fix 12): the chosen one is gold with a tick, the other stays a button. */
+function Answers({
+  answer,
+  busy,
+  onIn,
+  onOut,
+}: {
+  answer: Answer
+  busy: boolean
+  onIn: () => void
+  onOut: () => void
 }) {
-  const { item, meId, minPlayers, names } = props
+  return (
+    <div className={styles.answers}>
+      {answer === 'in' ? (
+        <span className={`${ui.btn} ${ui.sm} ${ui.selected}`}>
+          <Icon name="check" size={18} />
+          You’re in
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={`${ui.btn} ${ui.sm} ${ui.primary}`}
+          disabled={busy}
+          onClick={onIn}
+        >
+          I’m in
+        </button>
+      )}
+      {answer === 'out' ? (
+        <span className={`${ui.btn} ${ui.sm} ${ui.selected}`}>
+          <Icon name="check" size={18} />
+          Can’t make it
+        </span>
+      ) : (
+        <button
+          type="button"
+          className={`${ui.btn} ${ui.sm} ${ui.secondary}`}
+          disabled={busy}
+          onClick={onOut}
+        >
+          Can’t make it
+        </button>
+      )}
+    </div>
+  )
+}
+
+/** A match coming up, as one row: when, where, how many, and your answer. */
+function ComingUpRow({ item, meId }: { item: UpcomingMatch; meId: string }) {
   const { match, participants } = item
   const inCount = playersIn(participants).length
-  const mine = participants.find((p) => p.player_id === meId)
-  const answer = !mine ? null : mine.left_at ? 'You can’t make it' : 'You’re in'
+  const answer = answerOf(participants, meId)
   return (
-    <Link to={`/matches/${match.id}`} className={styles.match}>
-      <span className={styles.matchWhen}>{formatDateTime(match.starts_at)}</span>
-      <span className={styles.matchSub}>
-        {match.venue} · {inCount} in{answer ? ` · ${answer}` : ''}
-      </span>
-      <span className={styles.matchFoot}>
-        <Faces participants={participants} names={names} />
-        <span className={styles.matchStatus}>
-          {statusLine(match.status, inCount, minPlayers)} ›
+    <Link to={`/matches/${match.id}`} className={ui.row}>
+      <span className={ui.grow}>
+        <span className={styles.rowTitle}>{formatDateTime(match.starts_at)}</span>
+        <span className={`${ui.caption} ${styles.block}`}>
+          {match.venue} · {inCount} in
         </span>
       </span>
+      {answer === 'in' ? (
+        <span className={ui.tagYou}>You’re in</span>
+      ) : answer === 'out' ? (
+        <span className={ui.tagMuted}>Can’t make it</span>
+      ) : (
+        <span className={ui.caption}>Answer</span>
+      )}
+      <Icon name="chevron" size={16} className={ui.chev} />
+    </Link>
+  )
+}
+
+/** A one-line card that leads somewhere (rate, Season 0). */
+function LinkCard({ to, title, sub }: { to: string; title: string; sub: string }) {
+  return (
+    <Link to={to} className={`${ui.card} ${ui.row} ${styles.linkCard}`}>
+      <span className={ui.grow}>
+        <span className={styles.cardTitle}>{title}</span>
+        <span className={`${ui.caption} ${styles.block}`}>{sub}</span>
+      </span>
+      <Icon name="chevron" size={16} className={ui.chev} />
     </Link>
   )
 }
@@ -121,7 +191,7 @@ export default function Home() {
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
   // "How it works", once per device after a first sign-in (Task 40).
   const [showIntro, setShowIntro] = useState(() => !introSeen())
-  // I'm in from the hero card, with the same soft rating gate as the Match screen.
+  // I'm in from the match card, with the same soft rating gate as the Match screen.
   const join = useMutation({
     mutationFn: async (matchId: string) => {
       if (await api.getPendingRating(matchId)) {
@@ -131,6 +201,11 @@ export default function Home() {
       await api.joinMatch(matchId)
       navigate(`/matches/${matchId}`, { state: { joined: true } })
     },
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
+  })
+  // Can't make it stays on Home: the card shows the new answer.
+  const leave = useMutation({
+    mutationFn: (matchId: string) => api.leaveMatch(matchId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
   })
   if (!me) return null
@@ -152,99 +227,84 @@ export default function Home() {
       })
     : null
   const heroId = next?.kind === 'mine' || next?.kind === 'next' ? next.item.match.id : null
+  const actionError = join.error ?? leave.error
 
   let hero = null
   if (next?.kind === 'rate') {
     hero = (
-      <Link to="/rate" className={styles.hero}>
-        <span className={styles.heroEyebrow}>What’s next · Rate your match</span>
-        <span className={styles.heroTitle}>
-          {next.pending.games > 1
-            ? `Rate today’s ${next.pending.games} matches ›`
-            : 'Rate your teammates ›'}
-        </span>
-        <span className={styles.heroSub}>
-          {next.pending.remaining} {next.pending.remaining === 1 ? 'player' : 'players'} left ·
-          unlocks the latest rankings
-        </span>
-      </Link>
+      <LinkCard
+        to="/rate"
+        title={
+          next.pending.games > 1
+            ? `Rate today’s ${next.pending.games} matches`
+            : 'Rate your teammates'
+        }
+        sub={`${next.pending.remaining} ${next.pending.remaining === 1 ? 'player' : 'players'} left · unlocks the latest rankings`}
+      />
     )
-  } else if (next?.kind === 'mine') {
-    const { match, participants } = next.item
-    hero = (
-      <div className={styles.hero}>
-        <Link to={`/matches/${match.id}`} className={styles.heroHead}>
-          <span className={styles.heroEyebrow}>
-            What’s next · {formatDateTime(match.starts_at)}
-          </span>
-          <span className={styles.heroTitle}>
-            {match.status === 'live' ? 'Match on ›' : 'Teams are out ›'}
-          </span>
-          <span className={styles.heroSub}>{match.venue}</span>
-        </Link>
-        <WhoGround
-          participants={participants}
-          names={names}
-          meId={me.id}
-          tag={`${playersIn(participants).length} in`}
-        />
-      </div>
-    )
-  } else if (next?.kind === 'next') {
+  } else if (next?.kind === 'mine' || next?.kind === 'next') {
     const { match, participants } = next.item
     const inCount = playersIn(participants).length
-    const amIn = participants.some((p) => p.player_id === me.id && !p.left_at)
+    const need = Math.max(0, me.config.min_players - inCount)
+    const answer = answerOf(participants, me.id)
+    const open = match.status === 'proposed' || match.status === 'teams_set'
+    const live = match.status === 'live'
     hero = (
-      <div className={styles.hero}>
-        <span className={styles.heroEyebrow}>What’s next · Next match</span>
-        <Link to={`/matches/${match.id}`} className={styles.heroTitleLink}>
-          {formatDateTime(match.starts_at)} ›
+      <div className={ui.card}>
+        <WhoGround participants={participants} names={names} meId={me.id} need={need} />
+        <Link to={`/matches/${match.id}`} className={ui.row}>
+          <span className={ui.grow}>
+            <span className={styles.cardTitle}>
+              {live ? 'Match on' : formatDateTime(match.starts_at)}
+            </span>
+            <span className={`${ui.caption} ${styles.block}`}>
+              {match.venue} · {inCount} in
+              {open
+                ? `, ${statusLine(match.status, inCount, me.config.min_players).toLowerCase()}`
+                : ''}
+            </span>
+          </span>
+          {live && <span className={ui.tagLive}>Live</span>}
+          <Icon name="chevron" size={16} className={ui.chev} />
         </Link>
-        <span className={styles.heroSub}>
-          {match.venue} · {inCount} in
-        </span>
-        <WhoGround
-          participants={participants}
-          names={names}
-          meId={me.id}
-          tag={`${inCount} in · ${statusLine(match.status, inCount, me.config.min_players)}`}
-        />
-        <span className={styles.heroFoot}>
-          {amIn ? (
-            <span className={styles.inTag}>You’re in</span>
-          ) : (
-            <button
-              type="button"
-              className={styles.imIn}
-              disabled={join.isPending}
-              onClick={() => join.mutate(match.id)}
-            >
-              I’m in
-            </button>
-          )}
-        </span>
-        {join.error && (
-          <p className={styles.error} role="alert">
-            {errorMessage(join.error)}
-          </p>
+        {open && (
+          <div className={styles.cardFoot}>
+            <Answers
+              answer={answer}
+              busy={join.isPending || leave.isPending}
+              onIn={() => join.mutate(match.id)}
+              onOut={() => leave.mutate(match.id)}
+            />
+            {actionError && (
+              <p className={styles.error} role="alert">
+                {errorMessage(actionError)}
+              </p>
+            )}
+          </div>
         )}
       </div>
     )
   } else if (next?.kind === 'season0') {
     hero = (
-      <Link to="/season0" className={styles.hero}>
-        <span className={styles.heroEyebrow}>What’s next · Season 0</span>
-        <span className={styles.heroTitle}>Rate your teammates ›</span>
-        <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
-      </Link>
+      <LinkCard
+        to="/season0"
+        title="Rate your teammates"
+        sub={`Rankings come out ${formatDateTime(revealAt!)}`}
+      />
     )
   } else if (next?.kind === 'propose') {
+    // The empty state: a friendly line and one action.
     hero = (
-      <Link to="/matches/new" className={styles.hero}>
-        <span className={styles.heroEyebrow}>What’s next</span>
-        <span className={styles.heroTitle}>Propose a match ›</span>
-        <span className={styles.heroSub}>No match planned yet. Pick a time and venue.</span>
-      </Link>
+      <div className={`${ui.card} ${styles.empty}`}>
+        <Court pitch compact className={styles.emptyCourt} />
+        <h2 className={styles.cardTitle}>No matches yet</h2>
+        <p className={`${ui.caption} ${styles.emptyText}`}>
+          Propose one and your teammates get a notification.
+        </p>
+        <Link to="/matches/new" className={`${ui.btn} ${ui.sm} ${ui.primary}`}>
+          Propose a match
+        </Link>
+      </div>
     )
   }
 
@@ -253,84 +313,94 @@ export default function Home() {
   return (
     <section className={styles.screen}>
       <header className={styles.header}>
-        <div className={styles.greeting}>
-          <span className={styles.eyebrow}>Office Cricket League</span>
-          <h1 className={styles.title}>Hi, {me.name}</h1>
-        </div>
-        <Link to="/me" className={styles.avatarLink} aria-label="Me">
-          <Avatar id={me.id} name={me.name} size={44} />
-        </Link>
+        <span className={styles.eyebrow}>Office Cricket League</span>
+        <h1 className={ui.display}>Hi, {me.name}</h1>
       </header>
-      {/* Everything below the greeting waits for its data and then draws once, in place: a
-          placeholder of the wrong height made the screen jump when it loaded (Jerry, 2026-11-17). */}
+      {/* Everything below the greeting waits for its data and then draws once, in place, with a
+          placeholder in the card's own shape (UX-14). */}
       {!bodyReady ? (
-        <p className={styles.note} role="status">
-          Loading…
-        </p>
+        <div className={styles.loading} role="status">
+          <span className={ui.srOnly}>Loading…</span>
+          <div className={ui.card} aria-hidden="true">
+            <div className={`${ui.skel} ${styles.skelCourt}`} />
+            <div className={styles.skelRow}>
+              <div className={ui.skel} style={{ height: 16, width: '60%' }} />
+              <div className={ui.skel} style={{ height: 12, width: '80%', marginTop: 8 }} />
+            </div>
+          </div>
+        </div>
       ) : (
         <>
           {me.isAdmin && waiting > 0 && (
-            <Link to="/admin" className={styles.stale}>
-              {waiting} {waiting === 1 ? 'request' : 'requests'} to approve ›
+            <Link to="/admin" className={`${ui.card} ${ui.row} ${styles.admin}`}>
+              <span className={ui.grow}>
+                {waiting} {waiting === 1 ? 'request' : 'requests'} to approve
+              </span>
+              <Icon name="chevron" size={16} className={ui.chev} />
             </Link>
           )}
 
           {hero}
           {matches.isError && (
-            <div className={styles.retryCard}>
-              <p className={styles.note}>Couldn’t load the matches.</p>
-              <button type="button" className={styles.retry} onClick={() => matches.refetch()}>
+            <div className={ui.errorCard}>
+              <div className={ui.grow}>
+                <p className={styles.errorTitle}>Couldn’t load the matches</p>
+                <p className={ui.caption}>Check your signal, then try again.</p>
+              </div>
+              <button
+                type="button"
+                className={`${ui.btn} ${ui.sm} ${ui.secondary} ${ui.auto}`}
+                onClick={() => matches.refetch()}
+              >
                 Try again
               </button>
             </div>
           )}
 
           {!on ? null : season0Open ? (
-            <div className={styles.reveal}>
-              <span className={styles.matchLabel}>Your player card</span>
-              <span className={styles.heroSub}>Rankings come out {formatDateTime(revealAt!)}</span>
+            <div className={`${ui.card} ${styles.reveal}`}>
+              <span className={styles.cardTitle}>Your player card</span>
+              <span className={ui.caption}>Rankings come out {formatDateTime(revealAt!)}</span>
             </div>
           ) : (
             <>
               {standing.data?.stale && (
-                <Link to="/rate" className={styles.stale}>
-                  Rate your last match to see the latest rankings ›
-                </Link>
+                <LinkCard
+                  to="/rate"
+                  title="Rate your last match"
+                  sub="to see the latest rankings"
+                />
               )}
-              {standing.isPending && <Skeleton height={180} />}
+              {standing.isPending && <div className={ui.skel} style={{ height: 180 }} />}
               {standing.data && (
                 // The link's name must contain the card's visible text (axe label-content-name-mismatch),
                 // so the "Your player card" prefix is visually hidden text rather than an aria-label.
                 <Link to="/me" className={styles.cardLink}>
-                  <span className={styles.srOnly}>Your player card: </span>
+                  <span className={ui.srOnly}>Your player card: </span>
                   <PlayerCard id={me.id} name={me.name} ratings={r ?? null} />
                 </Link>
               )}
             </>
           )}
 
-          <section className={styles.matches} aria-label="Upcoming matches">
-            {matches.isPending && (
-              <span className={styles.srOnly} role="status">
-                Loading matches…
-              </span>
-            )}
-            {others.length > 0 && <h2 className={styles.h2}>Upcoming</h2>}
-            {others.map((item) => (
-              <MatchCard
-                key={item.match.id}
-                item={item}
-                meId={me.id}
-                minPlayers={me.config.min_players}
-                names={names}
-              />
-            ))}
-            {next && next.kind !== 'propose' && (
-              <Link to="/matches/new" className={styles.propose}>
-                Propose a match ›
-              </Link>
-            )}
-          </section>
+          {others.length > 0 && (
+            <section className={styles.section} aria-labelledby="coming-up">
+              <h2 id="coming-up" className={ui.label}>
+                Coming up
+              </h2>
+              <div className={ui.card}>
+                {others.map((item) => (
+                  <ComingUpRow key={item.match.id} item={item} meId={me.id} />
+                ))}
+              </div>
+            </section>
+          )}
+          {next && next.kind !== 'propose' && (
+            <Link to="/matches/new" className={`${ui.btn} ${ui.sm} ${ui.secondary}`}>
+              <Icon name="plus" size={18} />
+              Propose a match
+            </Link>
+          )}
         </>
       )}
       {showIntro && (

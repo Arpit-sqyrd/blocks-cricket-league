@@ -237,8 +237,24 @@ describe('SCORE-16 scoring pad', () => {
         .map((b) => b.textContent),
     ).toEqual(['Run out'])
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    await user.click(screen.getByRole('button', { name: '↶ Undo' }))
+    await user.click(screen.getByRole('button', { name: 'Undo last ball' }))
     expect(api.undoBall).toHaveBeenCalledWith('m1')
+  })
+
+  it('SCORE-16 the pad shows over and ball, the striker, and confirms each ball with Undo', async () => {
+    const user = renderAs('Sachin')
+    expect(await screen.findByText('Team Sachin · over 1, ball 3')).toBeTruthy()
+    const crease = screen.getByRole('list', { name: 'At the crease' })
+    expect(within(crease).getAllByRole('listitem')[0].textContent).toContain(
+      'Priya 4 (1) (on strike)',
+    )
+    await user.click(screen.getByRole('button', { name: '0 runs' }))
+    const status = await screen.findByText('Dot ball to Priya')
+    expect(status.closest('[role="status"]')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(api.undoBall).toHaveBeenCalledWith('m1')
+    expect(await screen.findByText('Last ball undone')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 })
 

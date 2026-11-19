@@ -1,13 +1,28 @@
+/* Me: your stats, then Settings, Admin (admins only) and Sign out, each under a section label. */
 .settings {
-  padding: 0 var(--gutter) var(--gutter);
+  padding: 24px var(--gutter) 0;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 8px;
+}
+
+.settings:last-child {
+  padding-bottom: 24px;
 }
 
 .h2 {
-  margin: 0;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  font-size: 22px;
+  composes: label from '../styles/ui.module.css';
+}
+
+.admin {
+  composes: card row from '../styles/ui.module.css';
+  font-size: 15px;
+  font-weight: 600;
+}
+
+/* Sign out: destructive, so red, outlined (the one filled button stays the main action). */
+.signOut {
+  composes: btn secondary from '../styles/ui.module.css';
+  color: var(--color-live);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 90, 78, 0.5);
 }

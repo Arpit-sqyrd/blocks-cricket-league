@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { ratingsOn, useIdentity, useMe } from '../auth/session.ts'
 import { MatchAlerts } from '../components/MatchAlerts.tsx'
+import { Icon } from '../components/Icon.tsx'
 import sheet from '../components/Sheet.module.css'
+import ui from '../styles/ui.module.css'
 import PlayerStats from './PlayerStats.tsx'
 import Profile from './Profile.tsx'
 import styles from './Me.module.css'
@@ -42,8 +44,9 @@ export default function Me() {
           <h2 id="admin-title" className={styles.h2}>
             Admin
           </h2>
-          <Link to="/admin" className={sheet.admin}>
-            Join requests and players ›
+          <Link to="/admin" className={styles.admin}>
+            <span className={ui.grow}>Join requests and players</span>
+            <Icon name="chevron" size={16} className={ui.chev} />
           </Link>
         </section>
       )}
@@ -51,7 +54,7 @@ export default function Me() {
         <p className={sheet.message} role="alert">
           {message}
         </p>
-        <button type="button" className={sheet.signOut} disabled={busy} onClick={signOut}>
+        <button type="button" className={styles.signOut} disabled={busy} onClick={signOut}>
           Sign out
         </button>
       </section>

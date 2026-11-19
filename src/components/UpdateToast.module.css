@@ -1,29 +1,33 @@
+/* The v3 toast (ground-v3.html → Feedback): white, above the tab bar, its action beside the text. */
 .toast {
   position: fixed;
   left: 50%;
   bottom: calc(var(--nav-height) + 12px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(calc(100% - 2 * var(--gutter)), calc(var(--column-max) - 2 * var(--gutter)));
-  padding: 8px 8px 8px 16px;
+  width: min(calc(100% - 24px), calc(var(--column-max) - 24px));
+  padding: 4px 4px 4px 14px;
   border-radius: var(--radius-md);
-  background: var(--color-panel-raised);
-  border: 2px solid var(--color-border-strong);
-  color: var(--color-text);
+  background: var(--color-cta);
+  color: var(--color-cta-ink);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  font-size: 14px;
+  font-weight: 600;
   z-index: 10;
 }
 
 .reload {
   min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-sm);
+  padding: 0 14px;
   border: none;
-  background: var(--color-cta);
-  color: var(--color-ground);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: #1f6b3a;
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 800;
   cursor: pointer;
 }

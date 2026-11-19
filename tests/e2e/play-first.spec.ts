@@ -48,15 +48,19 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
   await expect(page.getByText(/^Toss: .+ picks first$/)).toBeVisible()
   await expect(page.getByRole('meter')).toHaveCount(0)
   const panel = page.getByRole('group', { name: 'Pick teams' })
-  await expect(panel.getByText(/’s pick$/)).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Start match' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: /’s pick$/ })).toBeVisible()
+  // v3: Start match is built in, disabled until every pick is made.
+  await expect(page.getByRole('button', { name: 'Start match', exact: true })).toHaveCount(0)
+  await expect(
+    page.getByRole('button', { name: /^Start match · \d+ left to pick$/ }),
+  ).toBeDisabled()
 
   // PICK-02/05: four picks, one undone and redone; anyone in the match taps them.
   const pool = panel.getByRole('listitem')
   await expect(pool).toHaveCount(4)
   await pool.first().getByRole('button').click()
   await expect(pool).toHaveCount(3)
-  await panel.getByRole('button', { name: 'Undo pick' }).click()
+  await page.getByRole('button', { name: 'Undo last pick' }).click()
   await expect(pool).toHaveCount(4)
   for (let left = 4; left > 0; left--) {
     await pool.first().getByRole('button').click()

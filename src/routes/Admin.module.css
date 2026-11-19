@@ -1,5 +1,5 @@
 .screen {
-  padding: 24px var(--gutter) var(--gutter);
+  padding: 0 var(--gutter) 24px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -7,7 +7,12 @@
 
 .title {
   margin: 0;
-  font-size: 34px;
+  font-size: 22px;
+}
+
+/* The title bar spans the column, so it sits outside the page padding. */
+.bar {
+  margin: 0 calc(-1 * var(--gutter)) -8px;
 }
 
 .sub {
@@ -29,8 +34,7 @@
 }
 
 .heading {
-  margin: 0;
-  font-size: 18px;
+  composes: label from '../styles/ui.module.css';
 }
 
 .list {
@@ -86,43 +90,19 @@
   gap: 8px;
 }
 
-.button,
-.approve {
-  min-height: var(--tap-target);
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  background: none;
-  color: var(--color-gold);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
+.button {
+  composes: btn secondary sm auto from '../styles/ui.module.css';
 }
 
 .approve {
-  background: var(--color-cta);
-  color: var(--color-ground);
+  composes: btn primary sm auto from '../styles/ui.module.css';
 }
 
+/* Destructive: red, outlined. */
 .danger {
-  min-height: var(--tap-target);
-  padding: 0 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-negative);
-  background: none;
-  color: var(--color-negative);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.button:disabled,
-.approve:disabled,
-.danger:disabled {
-  opacity: 0.6;
-  cursor: default;
+  composes: btn sm auto from '../styles/ui.module.css';
+  color: var(--color-live);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 90, 78, 0.5);
 }
 
 /* In-app confirm under a row: the question, then two equal action-labelled buttons. */
@@ -133,7 +113,7 @@
   gap: 10px;
   padding: 14px;
   border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
+  border: 1.5px solid var(--color-border-strong);
   background: var(--color-panel-raised);
   animation: confirm-in 0.18s ease-out;
 }

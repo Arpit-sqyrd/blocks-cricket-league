@@ -1,118 +1,57 @@
-/* The propose form (docs/PLAN.md → Screens → Propose). */
+/* Propose (ground-v3.html → Propose a match). Buttons, fields and the segmented choice come from
+   styles/ui.module.css. */
 .screen {
-  padding: 14px var(--gutter) var(--gutter);
+  min-height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top));
+  padding: 0 0 24px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-}
-
-.top {
-  margin: 0 -8px -8px;
-}
-
-.back {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--tap-target);
-  padding: 0 8px;
-  color: var(--color-gold);
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: none;
 }
 
 .header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-
-.title {
-  margin: 0;
-  font-size: 34px;
-  font-weight: 400;
-}
-
-.muted {
-  margin: 0;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
+  gap: 4px;
+  padding: 0 var(--gutter);
 }
 
 .form {
+  flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 20px;
+  padding: 20px var(--gutter) 0;
 }
 
-/* Now and Pick a time: two separate choices. */
-.choices {
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: 8px;
 }
 
-.choice,
-.choiceOn {
-  min-height: 72px;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-panel);
-  color: var(--color-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+.pencil {
+  flex: none;
+  color: var(--color-text-faint);
 }
 
-.choiceOn {
-  border-color: var(--color-gold);
-  background: var(--color-panel-raised);
-  box-shadow: inset 0 0 0 1px var(--color-gold);
+.summary {
+  min-height: 64px;
 }
 
-.choiceLabel {
-  font-family: var(--font-heading);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.choiceOn .choiceLabel {
-  color: var(--color-gold-light);
-}
-
-.choiceHint {
-  font-size: 13px;
-  color: var(--color-text-muted);
-}
-
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.field input {
-  min-height: var(--tap-target);
-  padding: 0 14px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border-strong);
-  background: var(--color-panel);
-  color: var(--color-text);
-  color-scheme: dark;
-  font: inherit;
-  font-size: 16px; /* 16px stops iOS zooming into the field */
+.summaryTitle {
+  display: block;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
 }
 
 .error {
-  margin: 0;
+  margin: -8px 0 0;
   font-size: 14px;
   color: var(--color-negative);
 }
@@ -121,19 +60,7 @@
   display: none;
 }
 
+/* The main action sits at the foot of the screen, where the thumb is. */
 .submit {
-  min-height: 52px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-cta);
-  color: var(--color-ground);
-  font-family: var(--font-heading);
-  font-weight: 800;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.submit:disabled {
-  opacity: 0.6;
-  cursor: wait;
+  margin-top: auto;
 }

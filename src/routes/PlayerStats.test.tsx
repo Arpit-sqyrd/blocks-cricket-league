@@ -86,9 +86,12 @@ describe('Player stats (ratings off)', () => {
     vi.mocked(api.getPlayerStats).mockResolvedValue(STATS)
     renderPlayer()
     expect(await screen.findByRole('heading', { level: 1, name: 'Priya' })).toBeTruthy()
-    expect(screen.getByText('3 matches · 2 won · 1 lost')).toBeTruthy()
-    // The Ground: batting, bowling and fielding sit behind Bat / Bowl / Field tabs.
-    const TAB = { Batting: 'Bat', Bowling: 'Bowl', Fielding: 'Field' } as const
+    expect(screen.getByText('3 matches')).toBeTruthy()
+    expect(screen.getByText('2 won · 1 lost')).toBeTruthy()
+    // Form: letters, newest first (ground-v3.html fix 32).
+    expect(screen.getByRole('list', { name: /newest first/ })).toBeTruthy()
+    // Batting, bowling and fielding sit behind three tabs over one scoreboard.
+    const TAB = { Batting: 'Batting', Bowling: 'Bowling', Fielding: 'Fielding' } as const
     const tile = (section: keyof typeof TAB, label: string) => {
       fireEvent.click(screen.getByRole('button', { name: TAB[section] }))
       return within(screen.getByRole('region', { name: section })).getByText(label).nextSibling

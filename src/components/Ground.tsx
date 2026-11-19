@@ -94,6 +94,7 @@ export function Counter({
   size = 'm',
   showName = true,
   note,
+  onStrike = false,
 }: {
   name: string
   /** The visible name, when it differs from `name` ("Sachin (you)"). */
@@ -105,6 +106,8 @@ export function Counter({
   showName?: boolean
   /** Extra visible text under the name ("you", "24 (15)"). */
   note?: ReactNode
+  /** The batter facing (a gold ball at the counter's foot). */
+  onStrike?: boolean
 }) {
   const disc = side === 'A' ? styles.a : side === 'B' ? styles.b : styles.n
   return (
@@ -112,6 +115,7 @@ export function Counter({
       <span className={`${styles.disc} ${disc} ${me ? styles.me : ''}`} aria-hidden="true">
         {initials(name)}
         {captain && <span className={styles.c}>C</span>}
+        {onStrike && <span className={styles.bat} />}
       </span>
       {showName && <span className={styles.name}>{label ?? name}</span>}
       {note && <span className={styles.note}>{note}</span>}

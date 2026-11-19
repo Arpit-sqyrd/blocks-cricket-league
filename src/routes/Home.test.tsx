@@ -78,7 +78,7 @@ afterEach(() => {
 describe('Home with ratings off', () => {
   it('OFF-08 no player card, no rate or Season 0 card, and no match history on Home', async () => {
     renderHome()
-    expect(await screen.findByText('Propose a match ›')).toBeTruthy()
+    expect(await screen.findByRole('link', { name: 'Propose a match' })).toBeTruthy()
     expect(screen.queryByText('Recent results')).toBeNull()
     expect(api.getRecentResults).not.toHaveBeenCalled()
     expect(screen.queryByText(/Rate your/)).toBeNull()

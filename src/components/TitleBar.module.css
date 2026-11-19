@@ -1,0 +1,25 @@
+.bar {
+  display: grid;
+  grid-template-columns: var(--tap-target) minmax(0, 1fr) minmax(var(--tap-target), auto);
+  align-items: center;
+  min-height: var(--tap-target);
+  padding: 0 8px 0 4px;
+}
+
+.middle {
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.right {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}

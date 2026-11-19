@@ -22,7 +22,8 @@
 
 .title {
   margin: 0;
-  font-size: 34px;
+  font-size: 28px;
+  line-height: 34px;
 }
 
 .sub {
@@ -59,7 +60,7 @@
   padding: 0 12px 0 4px;
   border: none;
   background: none;
-  color: var(--color-gold);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   display: flex;
@@ -76,15 +77,7 @@
 }
 
 .retry {
-  min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  composes: btn secondary sm from '../styles/ui.module.css';
 }
 
 .actions,
@@ -102,22 +95,11 @@
 }
 
 .primary {
-  min-height: var(--tap-target);
-  padding: 0 16px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: var(--color-cta);
-  color: var(--color-cta-ink);
-  font: inherit;
-  font-family: var(--font-heading);
-  font-weight: 800;
-  cursor: pointer;
+  composes: btn primary from '../styles/ui.module.css';
 }
 
-.primary:disabled,
-.retry:disabled,
 .link:disabled {
-  opacity: 0.6;
+  opacity: 0.38;
   cursor: default;
 }
 
@@ -127,10 +109,11 @@
   padding: 0 12px;
   border: none;
   background: none;
-  color: var(--color-gold);
+  color: var(--color-text);
   font: inherit;
   font-weight: 600;
   text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 

@@ -1,200 +1,115 @@
-/* Player stats (The Ground, screen 8). */
+/* Player stats (ground-v3.html → Player stats): a small court with the player's counter, the
+   record and form, Batting / Bowling / Fielding tabs over one scoreboard, then match history. */
 .screen {
-  padding: 14px var(--gutter) var(--gutter);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  padding-bottom: 24px;
 }
 
-.court {
-  min-height: 250px;
-  padding: 18px 14px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+.pad {
+  padding: 0 var(--gutter);
 }
 
-.who {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  margin-top: auto;
+.meTitle {
+  padding: 16px var(--gutter) 12px;
 }
 
-.title {
-  margin: 0;
-  padding: 2px 12px;
-  border-radius: 8px;
-  background: var(--color-board);
-  font-size: 34px;
-  font-weight: 400;
-  text-align: center;
-  overflow-wrap: anywhere;
-}
-
-.record {
-  margin: 0;
-  padding: 3px 10px;
-  border-radius: 99px;
-  background: var(--color-board);
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-}
-
-/* The last scored results along the top boundary: W, L or T counters. */
-.form {
-  position: relative;
-  z-index: 1;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  min-height: 30px;
-}
-
-.form li {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid #fff;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.won {
-  background: var(--color-win);
-  color: var(--color-cta-ink);
-}
-
-.lost {
-  background: var(--color-loss);
-  color: #3a0c08;
-}
-
-.tie {
-  background: #fff;
-  color: var(--color-cta-ink);
-}
-
-.bench {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.tabs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 3px;
-  border-radius: 99px;
-  background: var(--color-panel);
-  border: 1px solid var(--color-border);
-}
-
-.tab,
-.tabOn {
-  min-height: var(--tap-target);
-  border: none;
-  border-radius: 99px;
-  background: none;
-  color: var(--color-text-muted);
-  font-family: var(--font-display);
-  font-size: 19px;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-}
-
-.tabOn {
-  background: var(--color-cta);
-  color: var(--color-cta-ink);
-}
-
-.block {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.block[hidden] {
-  display: none;
-}
-
-.tiles {
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.tile {
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: var(--card-border);
-  background: var(--color-panel);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.tileLabel {
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  white-space: nowrap;
+.barTitle {
+  font-size: 17px;
+  line-height: 22px;
+  letter-spacing: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.tileValue {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 28px;
-  line-height: 1;
-  letter-spacing: 0.02em;
+.court {
+  height: 104px;
+  display: grid;
+  place-items: center;
+  padding: 0;
 }
 
-.note {
+.court > * {
+  position: relative;
+  z-index: 1;
+}
+
+.record {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 14px;
+}
+
+.played {
   margin: 0;
-  font-size: 13px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 22px;
+}
+
+.formWrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.form {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 4px;
+}
+
+.formNote {
+  font-size: 11px;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
-.status {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+.tabs {
+  margin: 14px var(--gutter) 14px;
 }
 
-.retry {
-  min-height: var(--tap-target);
-  padding: 0 16px;
+/* One scoreboard: three across, hairlines between, the number over its label. */
+.board {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
   border-radius: var(--radius-md);
-  border: 2px solid var(--color-border-strong);
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
+  overflow: hidden;
+  background: var(--color-border);
 }
 
-.srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+.cell {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 4px 9px;
+  background: var(--color-panel);
+  text-align: center;
+}
+
+.cell dt {
+  font-size: 10px;
+  letter-spacing: 0.05em;
+}
+
+.value {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.note {
+  padding-top: 10px;
+}
+
+.errorTitle {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
 }

@@ -6,8 +6,8 @@
   margin: auto auto 0;
   padding: 24px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
   border: none;
-  border-top: 1px solid var(--color-gold);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border-top: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-court) var(--radius-court) 0 0;
   background: var(--color-panel);
   color: var(--color-text);
   display: flex;
@@ -44,7 +44,7 @@
 
 .title {
   margin: 0;
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .section {
@@ -136,9 +136,9 @@
   align-items: center;
   min-height: var(--tap-target);
   padding: 0 12px;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--color-border-strong);
-  color: var(--color-gold);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--color-border-strong);
+  color: var(--color-text);
   font-weight: 600;
   text-decoration: none;
 }
@@ -149,7 +149,7 @@
   padding: 0 4px;
   border: none;
   background: none;
-  color: var(--color-gold-light);
+  color: var(--color-text);
   font: inherit;
   font-size: 14px;
   font-weight: 600;
