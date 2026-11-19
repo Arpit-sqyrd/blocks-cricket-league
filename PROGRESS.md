@@ -86,7 +86,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 - [x] 43. Results and stats — Who won at End match, get_player_stats, stats page, Recent results; RES-01..04, STAT-01..08.
 - [x] 44. Copy and onboarding — welcome line, play-first intro, docs/group-message.md. CI flake fixed on the way: LB-03 now compares against a snapshot 1 s before the latest.
 - [x] 45. The Ground redesign — court, player counters, bench panel, square broadcast-style scorecard (design-reference/the-ground.html). No database changes. Deployed 2026-11-17: main baa0fad, ci #142, deploy #16 green; live /sign-in shows the court welcome after the update toast. Left for a later database change: team total at each fall of wicket, and maidens.
-- [ ] 46. The Ground v3 — design system (ui.module.css, Icon, TitleBar), every screen per design-reference/ground-v3.html. No database changes.
+- [x] 46. The Ground v3 — design system (ui.module.css, Icon, TitleBar), every screen per design-reference/ground-v3.html. No database changes. ci #147–#149 red on e2e selectors and a Live-tag contrast fix (3ba75d4); shipped with task 47.
 
 - No free hit after a no ball (Jerry, 2026-11-19): migration `20261123100000_no_free_hit.sql` sets `app_config.free_hit` to false and clears any free hit in progress; the logic stays behind the switch. SCORE-06 updated.
 
@@ -94,7 +94,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6i — Match day, simplified
 
-- [ ] 47. Match day, simplified — one job per screen: captains, toss, picking as steps; Swap Players; pre-filled setup; bigger scoring keys; top scorer and bowler per team (design-reference/match-day.html). Migration `20261124100000_swap_players.sql`.
+- [x] 47. Match day, simplified — one job per screen: captains, toss, picking as steps; Swap Players; pre-filled setup; bigger scoring keys; top scorer and bowler per team (design-reference/match-day.html). Migration `20261124100000_swap_players.sql`. Deployed 2026-11-19: main 2fb3996, ci #150 (dev) and #151 (main), stress #12, deploy #17 green; deploy applied `no_free_hit` and `swap_players`; the live Match chunk has the new steps.
 
 ## Phase 7 — Ship
 
