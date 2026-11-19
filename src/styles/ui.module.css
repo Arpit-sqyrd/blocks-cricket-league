@@ -279,7 +279,8 @@
 .tagLive {
   composes: tag;
   background: rgba(255, 90, 78, 0.16);
-  color: var(--color-live);
+  /* text a step lighter than the dot so it passes 4.5:1 on the tint (UX-01, ci #148) */
+  color: var(--color-loss);
 }
 
 .tagLive::before {

@@ -41,7 +41,10 @@ test('AUTH-10 UX-07 the Me tab opens Me; sign out returns to Sign in for good', 
 }) => {
   await signIn(page, 'Meera')
   await expectHome(page, 'Meera')
-  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Me' }).click()
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Me', exact: true })
+    .click()
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { level: 1, name: WELCOME })).toBeVisible()

@@ -105,7 +105,8 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
     .click()
   await expect(page.getByRole('heading', { level: 1, name: captainA })).toBeVisible()
   // Other specs leave matches for the fixture players, so check this match's own history row.
-  await expect(page.getByText(/^\d+ match(es)? · \d+ won · \d+ lost/)).toBeVisible()
+  await expect(page.getByText(/^\d+ match(es)?$/)).toBeVisible()
+  await expect(page.getByText(/^\d+ won · \d+ lost$/)).toBeVisible()
   const row = page.locator(`a[href="/matches/${matchId}"]`)
   await expect(row.getByText('No score kept')).toBeVisible()
   await expect(row.getByText(/^(Won|Lost|Tied)$/)).toHaveCount(0)

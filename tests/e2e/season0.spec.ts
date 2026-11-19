@@ -301,7 +301,8 @@ test.describe('after the reveal', () => {
       await signIn(page, 'Meera')
       await expectHome(page, 'Meera')
       const banner = 'Rate your last match to see the latest rankings ›'
-      await expect(page.getByRole('link', { name: banner })).toBeVisible()
+      // v3: Home shows it as a card (title and caption); Rankings and Me keep the one-line banner.
+      await expect(page.getByRole('link', { name: /^Rate your last match/ })).toBeVisible()
       await page.goto('/rankings')
       await expect(page.getByRole('link', { name: banner })).toBeVisible()
       await page.goto('/me')
