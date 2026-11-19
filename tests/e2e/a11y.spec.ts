@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { enterPin, SIGN_IN_CHOICE, SIGN_UP_CHOICE, SIGNED_IN_STATE, sql } from './helpers.ts'
 
 // Task 22: accessibility. UX-01 runs axe-core on every route and fails on anything moderate or
-// worse; UX-02 completes Rate and moves a player between teams with the keyboard alone.
+// worse; UX-02 completes Rate and swaps two players between teams with the keyboard alone.
 
 const ROUTES = ['/', '/season0', '/matches/new', '/rankings', '/teams', '/rate', '/me']
 
@@ -143,19 +143,12 @@ test.describe('UX-01 axe on every route', () => {
         await page.waitForLoadState('networkidle')
         expect(await axe(page)).toEqual([])
 
-        const batters = page.getByRole('group', { name: 'Opening batters' }).getByRole('button')
-        await batters.nth(0).click()
-        await batters.nth(1).click()
-        await page
-          .getByRole('group', { name: 'Opening bowler' })
-          .getByRole('button')
-          .first()
-          .click()
+        // Openers and bowler come filled in: one tap starts.
         await page.getByRole('button', { name: 'Start scoring' }).click()
         await expect(page.getByRole('button', { name: '4 runs' })).toBeVisible()
         expect(await axe(page)).toEqual([])
 
-        await page.getByRole('button', { name: 'Wicket' }).click()
+        await page.getByRole('button', { name: 'Out', exact: true }).click()
         await expect(page.getByRole('dialog')).toBeVisible()
         expect(await axe(page)).toEqual([])
       } finally {
@@ -184,6 +177,15 @@ async function tabTo(page: Page, name: string | RegExp) {
     if (typeof name === 'string' ? focused === name : name.test(focused)) return
   }
   throw new Error(`could not reach "${name}" with Tab`)
+}
+
+/** Tabs backwards until the focused element matches the CSS selector (max 40 presses). */
+async function shiftTabToSelector(page: Page, selector: string) {
+  for (let i = 0; i < 40; i++) {
+    await page.keyboard.press('Shift+Tab')
+    if (await page.evaluate((s) => !!document.activeElement?.matches(s), selector)) return
+  }
+  throw new Error(`could not reach "${selector}" with Shift+Tab`)
 }
 
 async function expectFocusRing(page: Page) {
@@ -228,14 +230,21 @@ test.describe('UX-02 keyboard only', () => {
     }
   })
 
-  test('UX-02 moving a player between teams with the keyboard', async ({ page }) => {
+  test('UX-02 swapping two players between teams with the keyboard', async ({ page }) => {
     const matchId = await teamsMatch()
     try {
       const before = await sides(matchId)
       await page.goto(`/matches/${matchId}`)
       await expect(page.getByRole('button', { name: 'Start match' })).toBeVisible()
-      await tabTo(page, /move to Team/)
+      await tabTo(page, 'Swap Players')
       await expectFocusRing(page)
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('button', { name: 'Done swapping' })).toBeFocused()
+      // The team columns sit above the link: walk back into Team B, then Team A.
+      await shiftTabToSelector(page, '[data-team="B"] button[aria-pressed]')
+      await expectFocusRing(page)
+      await page.keyboard.press('Enter')
+      await shiftTabToSelector(page, '[data-team="A"] button[aria-pressed]')
       await page.keyboard.press('Enter')
       await expect.poll(async () => (await sides(matchId)) !== before).toBe(true)
     } finally {

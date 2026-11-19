@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { expectHome, signIn, sql } from './helpers.ts'
 
 // PICK-14 (Phase 6g, play first): with ratings switched off, a match goes from propose to
-// captains picking in turns, start, end (no score, so no result) and the stats page. CI runs the other specs with
+// captains (Step 1), the toss (Step 2), picking in turns (Step 3), start, end (no score, so no result) and the stats page. CI runs the other specs with
 // ratings on; this one turns them off and puts them back.
 
 const VENUE = 'E2E play first'
@@ -42,18 +42,21 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
     [matchId],
   )
   await page.reload()
+  // Task 47: Step 1 captains (the suggested pair), Step 2 the toss, Step 3 picking.
   await page.getByRole('button', { name: 'Make teams' }).click()
+  await expect(page.getByText('Step 1 of 3')).toBeVisible()
+  await page.getByRole('button', { name: 'Toss for first pick' }).click()
 
   // PICK-01: captains and the toss; no balance meter while ratings are off (OFF-09).
-  await expect(page.getByText(/^Toss: .+ picks first$/)).toBeVisible()
-  await expect(page.getByRole('meter')).toHaveCount(0)
-  const panel = page.getByRole('group', { name: 'Pick teams' })
-  await expect(page.getByRole('heading', { level: 1, name: /’s pick$/ })).toBeVisible()
-  // v3: Start match is built in, disabled until every pick is made.
-  await expect(page.getByRole('button', { name: 'Start match', exact: true })).toHaveCount(0)
   await expect(
-    page.getByRole('button', { name: /^Start match · \d+ left to pick$/ }),
-  ).toBeDisabled()
+    page.getByRole('heading', { level: 1, name: /^(You pick first|.+ picks first)$/ }),
+  ).toBeVisible()
+  await expect(page.getByRole('meter')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Start picking' }).click()
+  const panel = page.getByRole('group', { name: 'Pick teams' })
+  await expect(page.getByRole('heading', { level: 1, name: /(’s pick|^Your pick)$/ })).toBeVisible()
+  // Picking has no Start button; it moves on to Teams are set by itself.
+  await expect(page.getByRole('button', { name: /^Start match/ })).toHaveCount(0)
 
   // PICK-02/05: four picks, one undone and redone; anyone in the match taps them.
   const pool = panel.getByRole('listitem')
@@ -67,6 +70,7 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
     if (left > 1) await expect(pool).toHaveCount(left - 1)
   }
   await expect(panel).toHaveCount(0)
+  await expect(page.getByRole('heading', { level: 1, name: 'Teams are set' })).toBeVisible()
   const sides = await sql(
     `select team, count(*)::int as n from public.match_participants
       where match_id = $1 and left_at is null group by team order by team`,
@@ -81,18 +85,19 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
   // winner, so the match has no result (Jerry, 2026-11-16).
   await page.getByRole('button', { name: 'Start match' }).click()
   await page
-    .getByRole('group', { name: 'Start the match' })
-    .getByRole('button', { name: 'Start' })
+    .getByRole('dialog', { name: 'Start the match?' })
+    .getByRole('button', { name: 'Start', exact: true })
     .click()
   await page.getByRole('button', { name: 'End match' }).click()
   const confirm = page.getByRole('group', { name: 'End the match' })
   await expect(confirm.getByRole('button', { name: 'Tie' })).toHaveCount(0)
   await confirm.getByRole('button', { name: 'End match' }).click()
   await expect(page.getByText('No score kept', { exact: true })).toBeVisible()
-  await expect(page.getByText(/ won$/)).toHaveCount(0)
+  await expect(page.getByText(/ won( by .+)?$/)).toHaveCount(0)
   await expect(page.getByText(/Rate your teammates/)).toHaveCount(0)
 
-  // STAT-07: tapping a player opens their stats; the unscored match shows no result.
+  // STAT-07: a player in the team lists under the result opens their stats; the unscored
+  // match shows no result there either.
   const { rows: cap } = await sql(
     `select p.display_name as name from public.matches m join public.players p on p.id = m.captain_a
       where m.id = $1`,

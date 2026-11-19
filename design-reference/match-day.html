@@ -1,0 +1,744 @@
+<title>Match Day Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: a phone you can tap through on the left, a control panel and the reasoning on the right.
+   Single dark look on purpose: it is the app's own palette (The Ground). */
+:root{
+  color-scheme:dark;
+  --page:#071a0d; --bg:#0b2412; --surface:#10301a; --surface-2:#153b21; --deep:#071a0d;
+  --line:rgba(255,255,255,.12); --line-strong:rgba(255,255,255,.28);
+  --text:#fff; --text-2:rgba(255,255,255,.72); --text-3:rgba(255,255,255,.56);
+  --you:#ffe27a; --you-ink:#2a2000; --live:#ff5a4e; --live-ink:#1a0402; --win:#6ee7a0;
+  --a:#ffc93c; --a-ink:#1c1500; --a-tint:rgba(255,201,60,.14);
+  --b:#2bb3ff; --b-ink:#001a2b; --b-tint:rgba(43,179,255,.14);
+  --grass-1:#2f8f4a; --grass-2:#2a8444; --clay:#d9c08a;
+  --sans:'Inter','Inter Fallback',system-ui,Arial,sans-serif; --score:'Bebas Neue',Impact,'Arial Narrow',sans-serif;
+  --r:12px;
+}
+*{box-sizing:border-box}
+body{background:var(--page);color:var(--text);font-family:var(--sans);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:390px minmax(0,1fr);gap:32px;align-items:start}
+@media (max-width:860px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.intro{grid-column:1/-1}
+.intro h1{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+.intro p{margin:0;color:var(--text-2);font-size:14px;line-height:1.55;max-width:70ch}
+
+/* ---------- the phone ---------- */
+.phone{width:100%;max-width:390px;height:780px;max-height:calc(100dvh - 40px);min-height:620px;margin:0 auto;border-radius:40px;border:8px solid #1c2128;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.status{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font:600 12px var(--sans);color:var(--text-2)}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:0 20px 16px;display:flex;flex-direction:column;gap:12px}
+.foot{flex:none;padding:12px 20px 22px;display:flex;flex-direction:column;gap:8px;background:linear-gradient(to top,var(--bg) 70%,transparent)}
+.bar{flex:none;height:48px;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:0 8px 0 6px}
+.bar .mid{text-align:center;font:600 13px var(--sans);color:var(--text-2)}
+.icon{width:44px;height:44px;display:grid;place-items:center;border:none;background:none;border-radius:var(--r)}
+.icon:active{background:rgba(255,255,255,.08)}
+.icon:disabled{opacity:.3;cursor:default}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* type */
+.label{font:700 11px/14px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:0}
+.title{font:800 24px/30px var(--sans);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.cap{font:500 14px/20px var(--sans);color:var(--text-2);margin:0}
+.num{font-family:var(--score);font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+
+/* buttons */
+.btn{min-height:52px;width:100%;border:none;border-radius:var(--r);display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px var(--sans);padding:0 16px;transition:transform .1s,background-color .15s,opacity .15s}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.primary{background:#fff;color:var(--bg)}
+.btn.primary:active:not(:disabled){background:#e6e6e6}
+.btn.secondary{background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.btn.danger{background:var(--live);color:var(--live-ink)}
+.btn.sm{min-height:44px;font-size:14px}
+.btn:disabled{opacity:.38;cursor:default}
+.link{border:none;background:none;min-height:44px;padding:0 4px;font:600 14px var(--sans);color:var(--text);text-decoration:underline;text-underline-offset:3px;align-self:center}
+
+/* answer switch: one control, your answer is the lit half */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r);background:var(--surface)}
+.seg button{min-height:44px;border:none;border-radius:9px;background:none;font:700 14px var(--sans);color:var(--text-2);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.seg.white button[aria-pressed=true]{background:#fff;color:var(--bg)}
+
+/* discs: people are circles */
+.disc{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 12px var(--sans);background:var(--surface-2);border:1.5px dashed rgba(255,255,255,.55)}
+.disc.a{background:var(--a);color:var(--a-ink);border:2px solid #fff}
+.disc.b{background:var(--b);color:var(--b-ink);border:2px solid #fff}
+.disc.me{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--you)}
+.disc.lg{width:64px;height:64px;font-size:22px;border-width:3px}
+
+/* the "an over's worth" meter: six balls fill as players say they're in */
+.over{display:flex;gap:8px;align-items:center}
+.ball{width:22px;height:22px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.35)}
+.ball.on{border:1.5px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 30%,#ff8a7a,#c8231a 60%,#8e140e)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:16px;border-radius:var(--r);background:var(--surface)}
+.hero .big{font-size:64px}
+.hero .big small{font:700 15px var(--sans);color:var(--text-2);margin-left:6px;letter-spacing:0}
+
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:4px 12px 4px 4px;border-radius:99px;background:var(--surface);font:600 14px var(--sans);border:none}
+.chip.pickable{min-height:44px}
+.chip[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.chip:disabled{opacity:.38;cursor:default}
+
+/* the court, kept small and only where it carries meaning */
+.court{position:relative;border-radius:20px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--grass-1) 0 30px,var(--grass-2) 30px 60px);padding:18px}
+.court:after{content:"";position:absolute;inset:8px;border:2px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none}
+.pair{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 0}
+.pair .who{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 15px var(--sans)}
+.pair .who span{background:rgba(8,28,14,.85);padding:2px 8px;border-radius:6px}
+.vs{font:600 13px var(--sans);color:#fff;background:rgba(8,28,14,.85);padding:2px 8px;border-radius:6px}
+
+/* teams: two plain columns */
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{border-radius:var(--r);background:var(--surface);padding:10px 10px 6px;min-width:0;transition:box-shadow .2s,background-color .2s}
+.team.turn-A{background:var(--a-tint);box-shadow:inset 0 0 0 2px var(--a)}
+.team.turn-B{background:var(--b-tint);box-shadow:inset 0 0 0 2px var(--b)}
+.team h3{margin:0 0 6px;font:400 19px/1.1 var(--score);letter-spacing:.06em;display:flex;justify-content:space-between;align-items:baseline}
+.team h3 .n{font:700 12px var(--sans);color:var(--text-2);letter-spacing:0}
+.team ul{list-style:none;margin:0;padding:0}
+.team li{display:flex;align-items:center;gap:8px;min-height:40px;font:600 14px var(--sans);border-radius:8px;padding:0 4px;min-width:0}
+.team li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team li small{font:600 11px var(--sans);color:var(--text-3)}
+.team li.arrive{animation:arrive .35s ease-out}
+.team button.row{all:unset;display:flex;align-items:center;gap:8px;min-height:40px;width:100%;border-radius:8px;padding:0 4px;cursor:pointer;font:600 14px var(--sans)}
+.team button.row[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.team .empty{height:40px;border-radius:8px;border:1.5px dashed var(--line);margin:0 0 4px}
+@keyframes arrive{from{transform:translateY(12px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bench button{display:flex;align-items:center;gap:10px;min-height:56px;padding:0 12px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 15px var(--sans);text-align:left;transition:transform .1s}
+.bench button:active{transform:scale(.97)}
+.bench button .to{margin-left:auto;font:600 11px var(--sans);color:var(--text-3)}
+
+.turn{display:flex;align-items:center;gap:12px}
+.turn .stripe{width:6px;align-self:stretch;border-radius:3px}
+
+/* toss */
+.coinwrap{display:grid;place-items:center;padding:28px 0 8px;perspective:600px}
+.coin{width:120px;height:120px;border-radius:50%;display:grid;place-items:center;font:400 30px var(--score);letter-spacing:.04em;background:radial-gradient(circle at 35% 30%,#fff3b8,#e2b53c 60%,#a87c14);color:#3a2a00;border:3px solid rgba(255,255,255,.85);box-shadow:0 10px 24px rgba(0,0,0,.4)}
+.coin.flip{animation:flip 1.1s cubic-bezier(.3,.6,.4,1)}
+@keyframes flip{0%{transform:rotateY(0) translateY(0)}50%{transform:rotateY(900deg) translateY(-40px)}100%{transform:rotateY(1800deg) translateY(0)}}
+
+/* scoring */
+.sc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.sc-top .total{font-size:60px}
+.sc-top .right{text-align:right}
+.sc-top .need{font-size:28px}
+.ofv{font:600 13px var(--sans);color:var(--text-3);margin:0 3px}
+.batters{border-radius:var(--r);background:var(--surface);overflow:hidden}
+.batters .r{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font:600 15px var(--sans)}
+.batters .r+.r{border-top:1px solid var(--line)}
+.batters .r .st{width:10px;height:10px;border-radius:50%;background:var(--you);flex:none}
+.batters .r .st.off{background:none}
+.batters .r .fig{margin-left:auto;font-size:22px}
+.batters .r .fig small{font:500 13px var(--sans);color:var(--text-2);margin-left:4px}
+.overline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dots{display:flex;gap:4px}
+.dot{min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:grid;place-items:center;font:800 10px var(--sans);background:#c8231a;border:1.5px solid rgba(255,255,255,.8)}
+.dot.f{background:#1f6fd1}.dot.s{background:#e2b53c;color:#3a2a00}.dot.w{background:#fff;color:#c8231a}.dot.x{background:var(--surface-2)}.dot.e{background:none;border:1.5px dashed rgba(255,255,255,.35)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.key{height:60px;border-radius:var(--r);border:none;font:400 30px var(--score);background:radial-gradient(circle at 30% 25%,#ff8a7a,#c8231a 55%,#8e140e);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.key.f{background:radial-gradient(circle at 30% 25%,#8fd0ff,#1f6fd1 55%,#0d3f86)}
+.key.s{background:radial-gradient(circle at 30% 25%,#fff3b8,#e2b53c 55%,#a87c14);color:#3a2a00}
+.key:active{transform:scale(.96)}
+.extras{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+
+/* toast */
+.toast{position:absolute;left:12px;right:12px;bottom:16px;z-index:5;background:#fff;color:var(--bg);border-radius:var(--r);padding:4px 4px 4px 14px;display:flex;align-items:center;gap:10px;font:600 14px var(--sans);box-shadow:0 10px 24px rgba(0,0,0,.45);animation:up .2s ease-out}
+.toast button{margin-left:auto;min-height:44px;border:none;background:none;font:800 14px var(--sans);color:#1f6b3a;display:flex;align-items:center;gap:6px;padding:0 12px}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+
+/* sheet */
+.scrim{position:absolute;inset:0;z-index:8;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;animation:fade .15s}
+.sheet{width:100%;max-height:85%;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;border-top:1px solid var(--line-strong);padding:20px 20px 24px;display:flex;flex-direction:column;gap:12px;animation:up .2s ease-out}
+.sheet h2{margin:0;font:700 18px var(--sans)}
+.sheet .opts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sheet .opts.two{grid-template-columns:1fr 1fr}
+.opt{min-height:48px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 15px var(--sans)}
+.opt[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.menu button{display:flex;align-items:center;width:100%;min-height:52px;border:none;background:none;font:600 15px var(--sans);text-align:left;padding:0 4px;border-top:1px solid var(--line)}
+.menu button:first-child{border-top:none}
+.menu button.red{color:var(--live)}
+@keyframes fade{from{opacity:0}}
+
+/* home */
+.card{border-radius:var(--r);background:var(--surface);overflow:hidden;border:none;width:100%;text-align:left;padding:0;display:block}
+.card .row{display:flex;align-items:center;gap:12px;padding:14px 16px}
+.card .row+.row{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.tag{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:6px;font:700 11px var(--sans);white-space:nowrap}
+.tag.you{background:rgba(255,226,122,.16);color:var(--you)}
+.tag.live{background:rgba(255,90,78,.16);color:var(--live)}
+.tag.live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;height:44px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 20px var(--sans)}
+.stepper .num{font-size:34px;min-width:44px;text-align:center}
+.field{display:flex;flex-direction:column;gap:8px}
+.result{padding:22px 16px;border-radius:var(--r);background:var(--surface);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.result .num{font-size:34px}
+
+/* ---------- side panel ---------- */
+.panel{display:flex;flex-direction:column;gap:20px;min-width:0}
+.box{background:#0e2416;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.box h2{margin:0 0 10px;font:700 15px var(--sans)}
+.steps{display:flex;flex-wrap:wrap;gap:6px}
+.steps button{min-height:36px;padding:0 12px;border-radius:99px;border:1px solid var(--line-strong);background:none;font:600 13px var(--sans);color:var(--text-2)}
+.steps button[aria-current=true]{background:#fff;color:var(--bg);border-color:#fff}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tools button{min-height:40px;padding:0 14px;border-radius:10px;border:none;background:var(--surface-2);font:600 13px var(--sans)}
+.tools button:disabled{opacity:.35;cursor:default}
+.notes h3{margin:0 0 6px;font:800 18px var(--sans);letter-spacing:-.01em}
+.notes ul{margin:0;padding-left:18px;color:var(--text-2);font-size:14px;line-height:1.55}
+.notes li{margin-bottom:6px}
+.notes li b{color:var(--text)}
+.rules{color:var(--text-2);font-size:13px;line-height:1.55;margin:0}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Match day, simplified</h1>
+    <p>Tap through it like the app: say you're in, make teams, toss, pick in turns, start, score and see the result. Each screen has one job and one main button at the bottom; everything else moved into the ⋯ menu or a sheet. The panel lets you jump to any step, bring more players in, and explains what changed on the screen you're looking at.</p>
+  </header>
+
+  <div class="phone" id="phone" aria-label="Phone prototype">
+    <div class="status" aria-hidden="true"><span>7:02</span><span>OCL</span></div>
+    <div class="screen" id="screen"></div>
+  </div>
+
+  <aside class="panel">
+    <section class="box" aria-labelledby="jump-h">
+      <h2 id="jump-h">Jump to a step</h2>
+      <div class="steps" id="steps"></div>
+      <div class="tools">
+        <button type="button" id="t-join">Someone else joins</button>
+        <button type="button" id="t-sim">Bowl the rest of this over</button>
+        <button type="button" id="t-reset">Start over</button>
+      </div>
+    </section>
+    <section class="box notes" id="notes" aria-live="polite"></section>
+    <section class="box">
+      <h2>Rules this prototype follows</h2>
+      <p class="rules">6 players to make teams. Captains are suggested from who has captained least lately; anyone can change them. The toss decides first pick, then picks alternate and the smaller side always picks next. Anyone in the match can tap a pick. No LBW, no byes or leg byes, and no free hit after a no ball. A no ball or a wide is 1 run plus whatever is run, and the ball is bowled again.</p>
+    </section>
+  </aside>
+</div>
+
+<script>
+(() => {
+'use strict'
+const ME = 'Arpit'
+const POOL = ['Meera', 'Dev', 'Rahul', 'Kabir']
+const ICON = {
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+  check: '<path d="M5 12l5 5 9-10"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
+}
+const svg = (n, s = 22) => `<svg class="i" viewBox="0 0 24 24" style="width:${s}px;height:${s}px" aria-hidden="true">${ICON[n]}</svg>`
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const ini = (n) => n.slice(0, 1).toUpperCase()
+
+let S
+function fresh() {
+  return {
+    screen: 'home',
+    inList: ['Aman', 'Priya', 'Isha', 'Sachin', 'Neha'],
+    cantList: ['Karan'],
+    pool: POOL.slice(),
+    answer: null, // 'in' | 'out' | null
+    captains: null, // ['Aman','Priya']
+    firstPick: null, // 'A' | 'B'
+    teams: { A: [], B: [] },
+    picks: [], // history for undo: [{name, side}]
+    arrived: null,
+    swapMode: false,
+    swapSel: null,
+    sheet: null,
+    capSel: [],
+    tossing: false,
+    setup: null,
+    inn: [],
+    cur: 0,
+    hist: [],
+    toast: null,
+    result: null,
+  }
+}
+S = fresh()
+
+/* ---------------- team helpers ---------------- */
+const teamName = (side) => `Team ${S.captains ? S.captains[side === 'A' ? 0 : 1] : side}`
+const sideOf = (name) => (S.teams.A.includes(name) ? 'A' : S.teams.B.includes(name) ? 'B' : null)
+const bench = () => S.inList.filter((n) => !sideOf(n))
+// The smaller side picks next; level sides: the toss winner if picks so far are even.
+function turn() {
+  const a = S.teams.A.length, b = S.teams.B.length
+  if (a < b) return 'A'
+  if (b < a) return 'B'
+  return S.firstPick
+}
+function suggestCaptains() {
+  const order = ['Aman', 'Priya', 'Sachin', 'Isha', 'Neha', 'Arpit', 'Karan', 'Rohan', 'Meera', 'Dev', 'Rahul', 'Kabir']
+  return order.filter((n) => S.inList.includes(n)).slice(0, 2)
+}
+
+/* ---------------- scoring helpers ---------------- */
+const OVERS = (b) => `${Math.floor(b / 6)}.${b % 6}`
+function newInnings(bat, overs, openers, bowler, target) {
+  const bowlSide = bat === 'A' ? 'B' : 'A'
+  return {
+    bat, bowlSide, overs, target, runs: 0, wkts: 0, balls: 0,
+    striker: openers[0], non: openers[1], bowler, lastBowler: null,
+    thisOver: [], bats: { [openers[0]]: { r: 0, b: 0, out: false }, [openers[1]]: { r: 0, b: 0, out: false } },
+    bowls: { [bowler]: { b: 0, r: 0, w: 0 } }, done: false,
+  }
+}
+const I = () => S.inn[S.cur]
+const sideSize = (side) => S.teams[side].length
+function yetToBat(inn) {
+  return S.teams[inn.bat].filter((n) => !inn.bats[n])
+}
+function inningsOver(inn) {
+  return inn.balls >= inn.overs * 6 || inn.wkts >= sideSize(inn.bat) - 1 || (inn.target != null && inn.runs >= inn.target)
+}
+function snapshot() { S.hist.push(JSON.stringify({ inn: S.inn, cur: S.cur, sheet: S.sheet })) }
+function ball({ runs = 0, extra = null, wicket = null, outName = null, next = null }) {
+  snapshot()
+  const inn = I()
+  const bw = (inn.bowls[inn.bowler] ||= { b: 0, r: 0, w: 0 })
+  const bat = inn.bats[inn.striker]
+  let text, dot
+  if (extra === 'wd') {
+    inn.runs += 1 + runs; bw.r += 1 + runs
+    dot = { t: runs ? `Wd${runs}` : 'Wd', c: 'x' }
+    text = runs ? `Wide + ${runs}` : 'Wide'
+    if (runs % 2) [inn.striker, inn.non] = [inn.non, inn.striker]
+  } else if (extra === 'nb') {
+    inn.runs += 1 + runs; bw.r += 1 + runs; bat.r += runs; bat.b += 1
+    dot = { t: runs ? `Nb${runs}` : 'Nb', c: 'x' }
+    text = runs ? `No ball + ${runs} to ${inn.striker}` : 'No ball'
+    if (runs % 2) [inn.striker, inn.non] = [inn.non, inn.striker]
+  } else if (wicket) {
+    inn.wkts += 1; inn.balls += 1; bw.b += 1; bat.b += 1
+    if (wicket !== 'Run out') bw.w += 1
+    const out = outName || inn.striker
+    inn.bats[out].out = wicket
+    dot = { t: 'W', c: 'w' }
+    text = `Out: ${out}, ${wicket.toLowerCase()}`
+    if (next) { inn.bats[next] = { r: 0, b: 0, out: false }; if (out === inn.striker) inn.striker = next; else inn.non = next }
+  } else {
+    inn.runs += runs; inn.balls += 1; bw.b += 1; bw.r += runs; bat.r += runs; bat.b += 1
+    dot = { t: String(runs), c: runs === 4 ? 'f' : runs === 6 ? 's' : '' }
+    text = runs === 0 ? `Dot ball to ${inn.striker}` : runs === 4 ? `Four to ${inn.striker}` : runs === 6 ? `Six to ${inn.striker}` : `${runs} ${runs === 1 ? 'run' : 'runs'} to ${inn.striker}`
+    if (runs % 2) [inn.striker, inn.non] = [inn.non, inn.striker]
+  }
+  inn.thisOver.push(dot)
+  S.toast = { text, dot }
+  S.sheet = null
+  if (inningsOver(inn)) {
+    inn.done = true
+    if (S.cur === 0) { S.screen = 'break' } else { finish() }
+    return
+  }
+  if (!extra && inn.balls % 6 === 0) {
+    [inn.striker, inn.non] = [inn.non, inn.striker]
+    inn.lastBowler = inn.bowler
+    inn.bowler = null
+    inn.thisOver = []
+    S.sheet = 'bowler'
+  }
+}
+function undoBall() {
+  const h = S.hist.pop()
+  if (!h) return
+  const o = JSON.parse(h)
+  S.inn = o.inn; S.cur = o.cur; S.sheet = null; S.result = null
+  S.screen = 'scoring'
+  S.toast = { text: 'Last ball undone' }
+}
+function finish() {
+  const [a, b] = S.inn
+  let line
+  if (b.runs > a.runs) line = `${teamName(b.bat)} won by ${sideSize(b.bat) - 1 - b.wkts} ${sideSize(b.bat) - 1 - b.wkts === 1 ? 'wicket' : 'wickets'}`
+  else if (a.runs > b.runs) line = `${teamName(a.bat)} won by ${a.runs - b.runs} ${a.runs - b.runs === 1 ? 'run' : 'runs'}`
+  else line = 'Tied'
+  S.result = line
+  S.screen = 'result'
+}
+
+/* ---------------- screens ---------------- */
+const bar = (mid = '', right = '', back = 'home') =>
+  `<div class="bar"><button class="icon" data-go="${back}" aria-label="Back">${svg('back')}</button><div class="mid">${mid}</div>${right || '<span></span>'}</div>`
+const moreBtn = `<button class="icon" data-act="more" aria-label="More">${svg('more')}</button>`
+
+function vHome() {
+  const n = S.inList.length
+  const answer = S.answer === 'in' ? '<span class="tag you">You’re in</span>' : S.answer === 'out' ? '<span class="cap">Can’t make it</span>' : '<span class="cap">Answer</span>'
+  const stage = S.screen === 'home' && S.inn.length && !S.result ? '<span class="tag live">Live</span>' : answer
+  return `<div class="scroll" style="padding-top:8px">
+    <div><p class="label" style="color:var(--you)">Office Cricket League</p><p class="title" style="font-size:28px;line-height:34px">Hi, ${ME}</p></div>
+    <button class="card" data-go="${S.inn.length && !S.result ? 'scoring' : 'match'}">
+      <div class="row"><div class="grow"><div style="font:700 17px var(--sans)">Today · 7:00 PM</div><div class="cap">Box cricket, M3M Urbana · ${n} in</div></div>${stage}${svg('chev', 16)}</div>
+      <div class="row"><div class="over" aria-hidden="true">${[0,1,2,3,4,5].map((i) => `<span class="ball ${i < n ? 'on' : ''}"></span>`).join('')}</div><span class="cap" style="margin-left:auto">${n >= 6 ? 'Enough to play' : `${6 - n} more to play`}</span></div>
+    </button>
+    <p class="label" style="margin-top:12px">Coming up</p>
+    <div class="card"><div class="row"><div class="grow"><div style="font:600 15px var(--sans)">Sat 28 Nov · 9:00 AM</div><div class="cap">Box cricket, M3M Urbana · 4 in</div></div><span class="cap">Answer</span>${svg('chev', 16)}</div></div>
+  </div>
+  <div class="foot"><button class="btn secondary sm" data-go="propose">${svg('plus', 18)} Propose a match</button></div>`
+}
+
+function vPropose() {
+  return `${bar('', '', 'home')}<div class="scroll">
+    <p class="title">Propose a match</p><p class="cap">You’re counted in. Everyone gets a notification.</p>
+    <div class="field" style="margin-top:8px"><p class="label">When</p><div class="seg white"><button aria-pressed="true">Now</button><button aria-pressed="false">Pick a time</button></div></div>
+    <div class="field"><p class="label">Where</p><div class="card"><div class="row">Box cricket, M3M Urbana</div></div></div>
+  </div><div class="foot"><button class="btn primary" data-act="propose">Propose and join</button></div>`
+}
+
+function vMatch() {
+  const n = S.inList.length
+  const need = Math.max(0, 6 - n)
+  return `${bar('', moreBtn)}<div class="scroll">
+    <div><p class="title">Today · 7:00 PM</p><p class="cap">Box cricket, M3M Urbana</p></div>
+    <div class="hero"><div><div class="num big">${n}<small>in</small></div><div class="cap">${need ? `${need} more and you can make teams` : 'Enough to make teams'}</div></div>
+      <div class="over" aria-label="${Math.min(n, 6)} of 6 needed">${[0,1,2,3,4,5].map((i) => `<span class="ball ${i < n ? 'on' : ''}"></span>`).join('')}</div></div>
+    <div class="seg" role="group" aria-label="Your answer">
+      <button data-act="in" aria-pressed="${S.answer === 'in'}">${S.answer === 'in' ? svg('check', 18) + ' You’re in' : 'I’m in'}</button>
+      <button data-act="out" aria-pressed="${S.answer === 'out'}">${S.answer === 'out' ? svg('check', 18) + ' ' : ''}Can’t make it</button>
+    </div>
+    <p class="label" style="margin-top:8px">Who’s in</p>
+    <div class="names">${S.inList.map((x) => `<span class="chip"><span class="disc ${x === ME ? 'me' : ''}">${ini(x)}</span>${x === ME ? 'You' : esc(x)}</span>`).join('')}</div>
+    ${S.cantList.length ? `<p class="cap">${S.cantList.length} can’t make it: ${S.cantList.map(esc).join(', ')}</p>` : ''}
+  </div><div class="foot">
+    <button class="btn primary" data-act="maketeams" ${need ? 'disabled' : ''}>${need ? `Make teams · ${need} more needed` : 'Make teams'}</button>
+  </div>`
+}
+
+function vCaptains() {
+  const [a, b] = S.captains
+  return `${bar('Step 1 of 3', moreBtn, 'match')}<div class="scroll">
+    <div><p class="title">Captains</p><p class="cap">Suggested from who’s captained least lately.</p></div>
+    <div class="court"><div class="pair">
+      <div class="who"><span class="disc a lg ${a === ME ? 'me' : ''}">${ini(a)}</span><span>${a === ME ? 'You' : esc(a)}</span></div>
+      <span class="vs">v</span>
+      <div class="who"><span class="disc b lg ${b === ME ? 'me' : ''}">${ini(b)}</span><span>${b === ME ? 'You' : esc(b)}</span></div>
+    </div></div>
+    <button class="link" data-act="changecaps">Choose different captains</button>
+  </div><div class="foot"><button class="btn primary" data-act="toss">Toss for first pick</button></div>`
+}
+
+function vToss() {
+  const done = !S.tossing
+  const w = S.firstPick
+  const who = w ? S.captains[w === 'A' ? 0 : 1] : ''
+  return `${bar('Step 2 of 3', '', 'captains')}<div class="scroll" style="justify-content:center;text-align:center">
+    <div class="coinwrap"><div class="coin ${S.tossing ? 'flip' : ''}">${done ? 'OCL' : ''}</div></div>
+    ${done ? `<p class="title">${who === ME ? 'You pick' : esc(who) + ' picks'} first</p><p class="cap">Then you take turns. The smaller side always picks next.</p>` : '<p class="title">Tossing…</p><p class="cap">&nbsp;</p>'}
+  </div><div class="foot"><button class="btn primary" data-act="startpicking" ${done ? '' : 'disabled'}>Start picking</button></div>`
+}
+
+function teamCol(side, { pickable = false, highlight = false } = {}) {
+  const list = S.teams[side]
+  const cap = S.captains[side === 'A' ? 0 : 1]
+  const slots = Math.ceil(S.inList.length / 2) - list.length
+  const rows = list.map((n) => {
+    const meCls = n === ME ? 'me' : ''
+    const note = n === cap ? '<small>C</small>' : ''
+    const inner = `<span class="disc ${side.toLowerCase()} ${meCls}" style="width:28px;height:28px;font-size:11px">${ini(n)}</span><span class="nm">${n === ME ? 'You' : esc(n)}</span>${note}`
+    if (pickable && n !== cap) return `<li><button class="row" data-swap="${esc(n)}" aria-pressed="${S.swapSel === n}">${inner}</button></li>`
+    return `<li class="${S.arrived === n ? 'arrive' : ''}">${inner}</li>`
+  }).join('')
+  const empties = S.screen === 'picking' ? Array.from({ length: Math.max(0, slots) }, () => '<li class="empty" aria-hidden="true"></li>').join('') : ''
+  return `<div class="team ${highlight ? 'turn-' + side : ''}"><h3>${esc(teamName(side))}<span class="n">${list.length}</span></h3><ul>${rows}${empties}</ul></div>`
+}
+
+function vPicking() {
+  const t = turn()
+  const capName = S.captains[t === 'A' ? 0 : 1]
+  const total = S.inList.length - 2
+  const left = bench().length
+  const k = total - left + 1
+  return `${bar(`Step 3 of 3 · pick ${k} of ${total}`, `<button class="icon" data-act="undopick" aria-label="Undo last pick" ${S.picks.length ? '' : 'disabled'}>${svg('undo')}</button>`, 'match')}
+  <div class="scroll">
+    <div class="turn"><span class="stripe" style="background:var(--${t.toLowerCase()})"></span><div><p class="title">${capName === ME ? 'Your pick' : esc(capName) + '’s pick'}</p><p class="cap">${capName === ME ? 'Tap who you want.' : `${esc(capName)} says who; anyone can tap.`}</p></div></div>
+    <div class="teams">${teamCol('A', { highlight: t === 'A' })}${teamCol('B', { highlight: t === 'B' })}</div>
+    <p class="label" style="margin-top:4px">Still to pick · ${left}</p>
+    <div class="bench">${bench().map((n) => `<button data-pick="${esc(n)}"><span class="disc ${n === ME ? 'me' : ''}">${ini(n)}</span>${n === ME ? 'You' : esc(n)}</button>`).join('')}</div>
+  </div>`
+}
+
+function vTeams() {
+  return `${bar('', moreBtn, 'match')}<div class="scroll">
+    <div><p class="title">Teams are set</p><p class="cap">${S.inList.length} players · ${S.teams.A.length} v ${S.teams.B.length}${S.swapMode ? ' · tap one player on each side to swap' : ''}</p></div>
+    <div class="teams">${teamCol('A', { pickable: S.swapMode })}${teamCol('B', { pickable: S.swapMode })}</div>
+    <button class="link" data-act="swapmode">${S.swapMode ? 'Done swapping' : 'Swap Players'}</button>
+  </div><div class="foot"><button class="btn primary" data-act="askstart" ${S.swapMode ? 'disabled' : ''}>Start match</button></div>`
+}
+
+function vSetup() {
+  const st = S.setup
+  const second = S.cur === 1
+  const bat = st.bat, bowl = bat === 'A' ? 'B' : 'A'
+  const chips = (side, sel, key, max) => S.teams[side].map((n) => `<button class="chip pickable" data-setup="${key}" data-name="${esc(n)}" aria-pressed="${sel.includes(n)}"><span class="disc ${side.toLowerCase()}">${ini(n)}</span>${n === ME ? 'You' : esc(n)}</button>`).join('')
+  return `${bar('', '', 'teams')}<div class="scroll">
+    <div><p class="title">${second ? 'Second innings' : 'Before the first ball'}</p><p class="cap">${second ? `${esc(teamName(bat))} need ${S.inn[0].runs + 1} to win.` : 'Filled in for you. Change anything, then start.'} You’re scoring; anyone in the match can take over.</p></div>
+    ${second ? '' : `<div class="field"><p class="label">Overs</p><div class="stepper"><button data-act="overs-" aria-label="Fewer overs">−</button><span class="num">${st.overs}</span><button data-act="overs+" aria-label="More overs">+</button></div></div>
+    <div class="field"><p class="label">Batting first</p><div class="seg white"><button data-act="bat" data-side="A" aria-pressed="${bat === 'A'}">${esc(teamName('A'))}</button><button data-act="bat" data-side="B" aria-pressed="${bat === 'B'}">${esc(teamName('B'))}</button></div></div>`}
+    <div class="field"><p class="label">Openers · ${esc(teamName(bat))} · pick 2</p><div class="names">${chips(bat, st.openers, 'openers', 2)}</div></div>
+    <div class="field"><p class="label">Opening bowler · ${esc(teamName(bowl))}</p><div class="names">${chips(bowl, [st.bowler], 'bowler', 1)}</div></div>
+  </div><div class="foot"><button class="btn primary" data-act="startscoring" ${st.openers.length === 2 && st.bowler ? '' : 'disabled'}>Start scoring</button></div>`
+}
+
+function vScoring() {
+  const inn = I()
+  const ballsLeft = inn.overs * 6 - inn.balls
+  const right = inn.target != null
+    ? `<div class="right"><div class="cap">Need</div><div class="num need">${Math.max(0, inn.target - inn.runs)}<span class="ofv">off</span>${ballsLeft}</div></div>`
+    : `<div class="right"><div class="cap">Overs</div><div class="num need">${OVERS(inn.balls)}<span class="ofv">of</span>${inn.overs}</div></div>`
+  const row = (n, on) => { const b = inn.bats[n]; return `<div class="r"><span class="st ${on ? '' : 'off'}" aria-hidden="true"></span>${n === ME ? 'You' : esc(n)}${on ? '<span class="cap" style="font-size:12px">on strike</span>' : ''}<span class="num fig">${b.r}<small>(${b.b})</small></span></div>` }
+  const bw = inn.bowler ? inn.bowls[inn.bowler] : null
+  const over = inn.thisOver
+  const legal = over.filter((d) => !d.t.startsWith('Wd') && !d.t.startsWith('Nb')).length
+  const empties = Math.max(0, 6 - legal)
+  return `${bar(`<span class="tag live">Live</span>`, `<button class="icon" data-act="undoball" aria-label="Undo last ball" ${S.hist.length ? '' : 'disabled'}>${svg('undo')}</button>`, 'home')}
+  <div class="scroll">
+    <div class="sc-top"><div><div class="cap">${esc(teamName(inn.bat))} · over ${Math.floor(inn.balls / 6) + 1}, ball ${(inn.balls % 6) + 1}</div><div class="num total">${inn.runs}/${inn.wkts}</div></div>${right}</div>
+    <div class="batters">${row(inn.striker, true)}${row(inn.non, false)}</div>
+    <div class="overline"><span class="cap"><b style="color:#fff">${inn.bowler ? (inn.bowler === ME ? 'You' : esc(inn.bowler)) : '—'}</b> bowling${bw ? ` · ${OVERS(bw.b)}-${bw.r}-${bw.w}` : ''}</span>
+      <span class="dots" aria-label="This over">${over.map((d) => `<span class="dot ${d.c}">${esc(d.t)}</span>`).join('')}${Array.from({ length: empties }, () => '<span class="dot e"></span>').join('')}</span></div>
+    <div class="keys">${[0, 1, 2, 3, 4, 6].map((r) => `<button class="key ${r === 4 ? 'f' : r === 6 ? 's' : ''}" data-runs="${r}" aria-label="${r} ${r === 1 ? 'run' : 'runs'}">${r}</button>`).join('')}</div>
+    <div class="extras"><button class="btn secondary sm" data-act="wide">Wide</button><button class="btn secondary sm" data-act="noball">No ball</button><button class="btn danger sm" data-act="wicket">Out</button></div>
+  </div>`
+}
+
+function vBreak() {
+  const a = S.inn[0]
+  return `${bar('<span class="tag live">Live</span>', '', 'home')}<div class="scroll" style="justify-content:center">
+    <div class="result"><p class="label">Innings break</p><div class="num">${a.runs}/${a.wkts}</div><p class="cap">${esc(teamName(a.bat))} · ${OVERS(a.balls)} overs</p>
+    <p style="font:700 17px var(--sans);margin:10px 0 0">${esc(teamName(a.bowlSide))} need ${a.runs + 1} to win</p><p class="cap">from ${a.overs * 6} balls</p></div>
+  </div><div class="foot"><button class="btn primary" data-act="second">Start second innings</button><button class="btn secondary sm" data-act="undoball">${svg('undo', 18)} Undo last ball</button></div>`
+}
+
+function vResult() {
+  const [a, b] = S.inn
+  // Per team: top scorer from the innings they batted, top bowler (most wickets, then fewest runs) from the one they bowled.
+  const nm = (n) => (n === ME ? 'You' : esc(n))
+  const stars = (side) => {
+    const batInn = S.inn.find((x) => x.bat === side)
+    const bowlInn = S.inn.find((x) => x.bowlSide === side)
+    const bat = Object.entries(batInn.bats).map(([n, x]) => ({ n, ...x })).sort((p, q) => q.r - p.r || p.b - q.b)[0]
+    const bowl = Object.entries(bowlInn.bowls).map(([n, x]) => ({ n, ...x })).filter((x) => x.b > 0).sort((p, q) => q.w - p.w || p.r - q.r)[0]
+    const line = (label, who, fig) => `<div style="margin-top:10px"><p class="label" style="font-size:10px">${label}</p><div style="font:700 14px var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${who ? nm(who) : '—'}</div><div class="cap" style="font-size:13px">${fig}</div></div>`
+    return `${line('Top scorer', bat?.n, bat ? `${bat.r} off ${bat.b}` : 'No runs')}${line('Top bowler', bowl?.n, bowl ? `${bowl.w} for ${bowl.r} · ${OVERS(bowl.b)} ov` : 'No balls')}`
+  }
+  return `${bar('', '', 'home')}<div class="scroll">
+    <div class="result"><p class="label">Result</p><p class="title">${esc(S.result)}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;margin-top:10px">
+        <div style="min-width:0"><div class="num">${a.runs}/${a.wkts}</div><div class="cap">${esc(teamName(a.bat))}</div>${stars(a.bat)}</div>
+        <div style="min-width:0;border-left:1px solid var(--line)"><div class="num">${b.runs}/${b.wkts}</div><div class="cap">${esc(teamName(b.bat))}</div>${stars(b.bat)}</div></div></div>
+    <p class="label" style="margin-top:8px">Play again</p>
+    <div class="teams" style="grid-template-columns:1fr 1fr"><button class="btn secondary sm" data-act="again-same">Same teams</button><button class="btn secondary sm" data-act="again-new">New teams</button></div>
+  </div><div class="foot"><button class="btn primary" data-go="home">Done</button></div>`
+}
+
+/* ---------------- sheets ---------------- */
+function sheet() {
+  if (!S.sheet) return ''
+  let body = ''
+  const inn = I()
+  if (S.sheet === 'more') {
+    const items = []
+    if (S.screen === 'captains' || S.screen === 'teams') items.push('<button data-act="changecaps">Change captains</button>')
+    if (S.answer === 'in') items.push('<button data-act="out">I can’t make it any more</button>')
+    items.push('<button data-act="cancelmatch" class="red">Cancel match</button>')
+    body = `<h2>More</h2><div class="menu">${items.join('')}</div><button class="btn secondary sm" data-act="close">Close</button>`
+  } else if (S.sheet === 'caps') {
+    const full = S.capSel.length === 2
+    body = `<h2>Choose two captains</h2><p class="cap">${full ? '2 of 2 chosen · tap one to change' : `${S.capSel.length} of 2 chosen`}</p><div class="names">${S.inList.map((n) => `<button class="chip pickable" data-cap="${esc(n)}" aria-pressed="${S.capSel.includes(n)}" ${full && !S.capSel.includes(n) ? 'disabled' : ''}><span class="disc ${n === ME ? 'me' : ''}">${ini(n)}</span>${n === ME ? 'You' : esc(n)}</button>`).join('')}</div>
+      <button class="btn primary" data-act="setcaps" ${S.capSel.length === 2 ? '' : 'disabled'}>Make them captains</button><button class="btn secondary sm" data-act="close">Cancel</button>`
+  } else if (S.sheet === 'start') {
+    body = `<h2>Start the match?</h2><p class="cap">${S.inList.length} players, ${S.teams.A.length} v ${S.teams.B.length}. Teams can’t change after this.</p><button class="btn primary" data-act="start">Start</button><button class="btn secondary sm" data-act="close">Not yet</button>`
+  } else if (S.sheet === 'wide' || S.sheet === 'noball') {
+    const wd = S.sheet === 'wide'
+    const opts = wd ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 6]
+    body = `<h2>${wd ? 'Wide' : 'No ball'}</h2><p class="cap">${wd ? '1 run to the team, plus any runs they ran.' : `1 run to the team. Runs off the bat go to ${inn.striker === ME ? 'you' : esc(inn.striker)}. No free hit.`}</p>
+      <p class="label">${wd ? 'Runs they ran' : 'Runs off the bat'}</p><div class="opts">${opts.map((r) => `<button class="opt" data-extra="${wd ? 'wd' : 'nb'}" data-r="${r}">${r}</button>`).join('')}</div><button class="btn secondary sm" data-act="close">Cancel</button>`
+  } else if (S.sheet === 'wicket') {
+    const how = S.wk?.how
+    const who = S.wk?.who || inn.striker
+    const nextList = yetToBat(inn)
+    const lastMan = inn.wkts + 1 >= sideSize(inn.bat) - 1
+    body = `<h2>Out</h2><p class="label">How</p><div class="opts two">${['Bowled', 'Caught', 'Run out', 'Stumped'].map((h) => `<button class="opt" data-how="${h}" aria-pressed="${how === h}">${h}</button>`).join('')}</div>
+      ${how === 'Run out' ? `<p class="label">Who’s out</p><div class="opts two">${[inn.striker, inn.non].map((n) => `<button class="opt" data-who="${esc(n)}" aria-pressed="${who === n}">${n === ME ? 'You' : esc(n)}</button>`).join('')}</div>` : ''}
+      ${lastMan ? '<p class="cap">That’s the last wicket: the innings ends.</p>' : `<p class="label">Next batter</p><div class="opts two">${nextList.map((n) => `<button class="opt" data-next="${esc(n)}" aria-pressed="${S.wk?.next === n}">${n === ME ? 'You' : esc(n)}</button>`).join('')}</div>`}
+      <button class="btn danger" data-act="confirmout" ${how && (lastMan || S.wk?.next) ? '' : 'disabled'}>Out</button><button class="btn secondary sm" data-act="close">Cancel</button>`
+  } else if (S.sheet === 'bowler') {
+    const side = inn.bowlSide
+    body = `<h2>Who bowls next?</h2><p class="cap">End of over ${inn.balls / 6}. ${esc(teamName(inn.bat))} ${inn.runs}/${inn.wkts}.</p><div class="opts two">${S.teams[side].map((n) => `<button class="opt" data-bowler="${esc(n)}" ${n === inn.lastBowler ? 'disabled style="opacity:.38"' : ''}>${n === ME ? 'You' : esc(n)}${n === inn.lastBowler ? ' · last over' : ''}</button>`).join('')}</div>
+      <button class="btn secondary sm" data-act="undoball">${svg('undo', 18)} Undo last ball</button>`
+  }
+  const closable = S.sheet !== 'bowler'
+  return `<div class="scrim" ${closable ? 'data-act="close"' : ''}><div class="sheet" role="dialog" aria-modal="true" data-stop>${body}</div></div>`
+}
+
+/* ---------------- notes: what changed on this screen ---------------- */
+const NOTES = {
+  home: ['Home', ['<b>One match card</b> that opens the match. The six balls fill as people say they’re in: an over’s worth means you can play.', '<b>Your answer is a word</b> on the card (You’re in / Answer), not two buttons.', '<b>No court on Home.</b> Names and counters come one tap later, where they matter.']],
+  propose: ['Propose', ['Unchanged from v3: Now is selected, the venue is filled in, one button.']],
+  match: ['The match, before teams', ['<b>One question, one switch:</b> I’m in / Can’t make it is a single control; your answer is the lit half.', '<b>One count</b> with six balls for the 6 you need, instead of a big number plus a status line plus a court.', '<b>Names as a simple list.</b> The court is gone from this step.', '<b>Cancel match</b> moved into ⋯. It was a big button on every stage.', '<b>One main button</b> at the bottom: Make teams, which tells you how many more are needed.']],
+  captains: ['Step 1: captains', ['<b>Its own step.</b> Before, captain chips, “Pick any 2” and the toss line all sat above the teams while you picked.', '<b>One suggested pair,</b> not three chips. “Choose different captains” is a quiet link that opens a sheet.', 'The steps are numbered at the top (1 of 3) because they really are a sequence.']],
+  toss: ['Step 2: the toss', ['<b>The toss is a moment,</b> not a caption: the coin flips, then says who picks first and how turns work.', 'Every phone sees the same result (stored on the match, as today).']],
+  picking: ['Step 3: picking', ['<b>Whose pick</b> is the headline, with their team colour beside it. That team’s column is outlined.', '<b>Two plain columns</b> instead of a court split in halves. Empty slots show how many each side still gets.', '<b>Big name tiles</b> for who’s left (56px tall). Tap one: they slide into the picking team.', '<b>Undo</b> sits top right. Nothing else on screen: no answers, no captains panel, no Cancel, no disabled Start button.', 'When the last player is picked, it moves on by itself.']],
+  teams: ['Teams are set', ['<b>Swapping is deliberate:</b> “Swap Players”, then tap one on each side. Before, any tap on a player moved them across, which was easy to do by accident and made sides uneven.', '<b>Start match</b> asks once in a sheet, not an inline box that pushes the screen around.']],
+  setup: ['Before the first ball', ['<b>Pre-filled:</b> overs, who bats first, openers and the opening bowler are chosen for you. The umpire just taps Start scoring, or changes one thing.', 'Second innings asks only openers and bowler, with the target in the line above.']],
+  scoring: ['Scoring', ['<b>Big keys</b> in a 3 × 2 grid (60px tall) instead of six small balls in one row: fewer mis-taps with one thumb.', '<b>Batters as two rows</b> with a dot for who’s on strike, instead of counters on a court.', '<b>Every ball confirms</b> in a short message. Undo has one home: top right, always there.', '<b>Out</b> opens one sheet: how, who (run out only), next batter.', '<b>No free hit:</b> after a no ball the next ball is normal.', 'Try “Bowl the rest of this over” in the panel to move faster.']],
+  break: ['Innings break', ['The target, in words, and one button. Undo is there in case the last ball was wrong.']],
+  result: ['Result', ['The result comes from the score. One line says who won and by how much, then both totals. Under them, each team gets its top scorer and top bowler (most wickets, then fewest runs).', 'Play again offers same or new teams; Done goes Home.']],
+}
+
+/* ---------------- render ---------------- */
+const STEPS = [['home', 'Home'], ['match', 'The match'], ['captains', 'Captains'], ['picking', 'Picking'], ['teams', 'Teams set'], ['scoring', 'Scoring'], ['result', 'Result']]
+const screenEl = document.getElementById('screen')
+let toastTimer
+function render() {
+  const v = { home: vHome, propose: vPropose, match: vMatch, captains: vCaptains, toss: vToss, picking: vPicking, teams: vTeams, setup: vSetup, scoring: vScoring, break: vBreak, result: vResult }[S.screen]
+  const toast = S.toast ? `<div class="toast" role="status">${S.toast.dot ? `<span class="dot ${S.toast.dot.c}">${esc(S.toast.dot.t)}</span>` : ''}<span>${esc(S.toast.text)}</span></div>` : ''
+  screenEl.innerHTML = v() + (S.screen === 'scoring' || S.screen === 'break' ? toast : '') + sheet()
+  const n = NOTES[S.screen] || NOTES.match
+  document.getElementById('notes').innerHTML = `<p class="label">What’s simpler here</p><h3>${n[0]}</h3><ul>${n[1].map((x) => `<li>${x}</li>`).join('')}</ul>`
+  const cur = { propose: 'home', toss: 'captains', setup: 'scoring', break: 'scoring' }[S.screen] || S.screen
+  document.getElementById('steps').innerHTML = STEPS.map(([k, l]) => `<button type="button" data-jump="${k}" aria-current="${cur === k}">${l}</button>`).join('')
+  document.getElementById('t-join').disabled = !S.pool.length || !['home', 'match'].includes(S.screen)
+  document.getElementById('t-sim').disabled = S.screen !== 'scoring' || !!S.sheet
+  S.arrived = null
+}
+function showToast(t) {
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { S.toast = null; render() }, 4000)
+}
+
+/* ---------------- jump helpers: build a plausible state for any step ---------------- */
+function ensureIn() { if (!S.inList.includes(ME)) { S.inList.push(ME); S.answer = 'in' } while (S.inList.length < 8 && S.pool.length) S.inList.push(S.pool.shift()) }
+function ensureCaptains() { ensureIn(); if (!S.captains) S.captains = suggestCaptains() }
+function ensureToss() { ensureCaptains(); if (!S.firstPick) S.firstPick = Math.random() < .5 ? 'A' : 'B'; if (!S.teams.A.length) { S.teams.A = [S.captains[0]]; S.teams.B = [S.captains[1]] } }
+function ensureTeams() { ensureToss(); for (const n of bench()) S.teams[turn()].push(n); S.picks = [] }
+function ensureScoring() {
+  ensureTeams()
+  if (!S.inn.length) { S.setup = defaultSetup('A'); startScoring() }
+}
+function defaultSetup(bat) {
+  const bowl = bat === 'A' ? 'B' : 'A'
+  return { overs: S.setup?.overs ?? 3, bat, openers: S.teams[bat].slice(0, 2), bowler: S.teams[bowl][S.teams[bowl].length - 1] }
+}
+function startScoring() {
+  const st = S.setup
+  if (S.cur === 0 && !S.inn.length) S.inn = [newInnings(st.bat, st.overs, st.openers, st.bowler, null)]
+  else S.inn[1] = newInnings(st.bat, S.inn[0].overs, st.openers, st.bowler, S.inn[0].runs + 1)
+  S.screen = 'scoring'
+}
+function simulateOver() {
+  const pickRand = () => { const r = Math.random(); return r < .3 ? 0 : r < .55 ? 1 : r < .7 ? 2 : r < .78 ? 3 : r < .9 ? 4 : r < .95 ? 6 : -1 }
+  let guard = 0
+  while (S.screen === 'scoring' && !S.sheet && guard++ < 12) {
+    const r = pickRand()
+    if (r === -1) {
+      const inn = I()
+      const last = inn.wkts + 1 >= sideSize(inn.bat) - 1
+      ball({ wicket: 'Bowled', next: last ? null : yetToBat(inn)[0] })
+    } else ball({ runs: r })
+  }
+  if (S.sheet === 'bowler') { const inn = I(); const nb = S.teams[inn.bowlSide].find((n) => n !== inn.lastBowler); setBowler(nb) }
+}
+function setBowler(n) { const inn = I(); inn.bowler = n; inn.bowls[n] ||= { b: 0, r: 0, w: 0 }; S.sheet = null }
+
+/* ---------------- events ---------------- */
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('button,[data-act],[data-go]')
+  if (!t) return
+  if (t.closest('[data-stop]') && t.matches('.sheet')) return
+  if (t.classList.contains('scrim') && e.target !== t) return
+  const d = t.dataset
+  if (t.id === 't-reset') { S = fresh() }
+  else if (t.id === 't-join') { const n = S.pool.shift(); if (n) S.inList.push(n) }
+  else if (t.id === 't-sim') { simulateOver(); showToast() }
+  else if (d.jump) {
+    S.sheet = null; S.swapMode = false
+    if (d.jump === 'home' || d.jump === 'match') { if (S.inn.length) { const keep = S.inList.slice(); S = fresh(); S.inList = keep; S.answer = keep.includes(ME) ? 'in' : null } }
+    if (d.jump === 'captains') { if (S.inn.length || S.teams.A.length > 1) { const keep = S.inList.slice(); S = fresh(); S.inList = keep; S.answer = 'in' } ensureCaptains() }
+    if (d.jump === 'picking') { S.inn = []; S.hist = []; S.result = null; ensureToss(); S.teams = { A: [S.captains[0]], B: [S.captains[1]] }; S.picks = [] }
+    if (d.jump === 'teams') { S.inn = []; S.hist = []; S.result = null; ensureTeams() }
+    if (d.jump === 'scoring') { if (S.result) { S.inn = []; S.hist = []; S.cur = 0; S.result = null } ensureScoring() }
+    if (d.jump === 'result') { ensureScoring(); let g = 0; while (S.screen !== 'result' && g++ < 200) { if (S.screen === 'break') { S.cur = 1; S.setup = defaultSetup(S.inn[0].bowlSide); startScoring() } else simulateOver() } }
+    S.screen = d.jump
+  }
+  else if (d.go) { S.sheet = null; S.screen = d.go }
+  else if (d.pick) {
+    const side = turn(); S.teams[side].push(d.pick); S.picks.push({ name: d.pick, side }); S.arrived = d.pick
+    if (!bench().length) { S.screen = 'teams'; S.picks = [] }
+  }
+  else if (d.swap) {
+    if (!S.swapSel) S.swapSel = d.swap
+    else if (S.swapSel === d.swap) S.swapSel = null
+    else if (sideOf(S.swapSel) === sideOf(d.swap)) S.swapSel = d.swap
+    else { const a = S.swapSel, b = d.swap, sa = sideOf(a), sb = sideOf(b); S.teams[sa][S.teams[sa].indexOf(a)] = b; S.teams[sb][S.teams[sb].indexOf(b)] = a; S.swapSel = null }
+  }
+  else if (d.cap) { S.capSel = S.capSel.includes(d.cap) ? S.capSel.filter((x) => x !== d.cap) : S.capSel.length < 2 ? [...S.capSel, d.cap] : S.capSel }
+  else if (d.setup) {
+    const st = S.setup
+    if (d.setup === 'bowler') st.bowler = d.name
+    else st.openers = st.openers.includes(d.name) ? st.openers.filter((x) => x !== d.name) : st.openers.length < 2 ? [...st.openers, d.name] : [st.openers[1], d.name]
+  }
+  else if (d.runs) { ball({ runs: +d.runs }); showToast() }
+  else if (d.extra) { ball({ runs: +d.r, extra: d.extra }); showToast() }
+  else if (d.how) { S.wk = { ...S.wk, how: d.how, who: d.how === 'Run out' ? S.wk?.who : null } }
+  else if (d.who) { S.wk = { ...S.wk, who: d.who } }
+  else if (d.next) { S.wk = { ...S.wk, next: d.next } }
+  else if (d.bowler) { setBowler(d.bowler) }
+  else if (d.act) {
+    const a = d.act
+    if (a === 'close') { S.sheet = null; S.wk = null }
+    else if (a === 'more') S.sheet = 'more'
+    else if (a === 'in') { S.answer = 'in'; S.cantList = S.cantList.filter((x) => x !== ME); if (!S.inList.includes(ME)) S.inList.push(ME) }
+    else if (a === 'out') { S.answer = 'out'; S.sheet = null; S.inList = S.inList.filter((x) => x !== ME); if (!S.cantList.includes(ME)) S.cantList.push(ME); if (S.screen !== 'match') S.screen = 'match'; S.captains = null; S.firstPick = null; S.teams = { A: [], B: [] } }
+    else if (a === 'propose') { S = fresh(); S.inList = [ME]; S.cantList = []; S.answer = 'in'; S.screen = 'match' }
+    else if (a === 'cancelmatch') { S = fresh(); S.screen = 'home' }
+    else if (a === 'maketeams') { S.captains = suggestCaptains(); S.screen = 'captains' }
+    else if (a === 'changecaps') { S.capSel = S.captains ? S.captains.slice() : []; S.sheet = 'caps' }
+    else if (a === 'setcaps') { S.captains = S.capSel.slice(); S.sheet = null; S.firstPick = null; S.teams = { A: [], B: [] }; S.picks = []; S.screen = 'captains' }
+    else if (a === 'toss') {
+      S.teams = { A: [S.captains[0]], B: [S.captains[1]] }; S.picks = []
+      S.firstPick = Math.random() < .5 ? 'A' : 'B'; S.tossing = true; S.screen = 'toss'
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      setTimeout(() => { S.tossing = false; render() }, reduce ? 50 : 1150)
+    }
+    else if (a === 'startpicking') S.screen = 'picking'
+    else if (a === 'undopick') { const p = S.picks.pop(); if (p) S.teams[p.side] = S.teams[p.side].filter((x) => x !== p.name) }
+    else if (a === 'swapmode') { S.swapMode = !S.swapMode; S.swapSel = null }
+    else if (a === 'askstart') S.sheet = 'start'
+    else if (a === 'start') { S.sheet = null; S.cur = 0; S.inn = []; S.hist = []; S.setup = defaultSetup(S.firstPick === 'A' ? 'A' : 'B'); S.screen = 'setup' }
+    else if (a === 'overs-') S.setup.overs = Math.max(1, S.setup.overs - 1)
+    else if (a === 'overs+') S.setup.overs = Math.min(20, S.setup.overs + 1)
+    else if (a === 'bat') S.setup = { ...defaultSetup(d.side), overs: S.setup.overs }
+    else if (a === 'startscoring') { startScoring(); S.toast = null }
+    else if (a === 'wide') S.sheet = 'wide'
+    else if (a === 'noball') S.sheet = 'noball'
+    else if (a === 'wicket') { S.wk = { how: null, who: null, next: null }; S.sheet = 'wicket' }
+    else if (a === 'confirmout') { const w = S.wk; S.wk = null; ball({ wicket: w.how, outName: w.how === 'Run out' ? (w.who || I().striker) : null, next: w.next }); showToast() }
+    else if (a === 'undoball') { undoBall(); showToast() }
+    else if (a === 'second') { S.cur = 1; S.setup = defaultSetup(S.inn[0].bowlSide); S.screen = 'setup'; S.toast = null }
+    else if (a === 'again-same') { S.inn = []; S.hist = []; S.cur = 0; S.result = null; S.setup = defaultSetup(S.firstPick || 'A'); S.screen = 'setup' }
+    else if (a === 'again-new') { const keep = S.inList.slice(); S = fresh(); S.inList = keep; S.answer = 'in'; S.captains = suggestCaptains(); S.screen = 'captains' }
+  }
+  render()
+})
+render()
+})()
+</script>

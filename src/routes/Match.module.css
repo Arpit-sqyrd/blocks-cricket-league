@@ -1,27 +1,36 @@
-/* The Match screen (docs/PLAN.md → Screens → Match), on The Ground v3 system
-   (design-reference/ground-v3.html): buttons, type, tags and cards come from ui.module.css.
-   4-point grid: 12 between related items, 24 between sections. Gold is only you / selected /
-   current. */
+/* The Match screen (docs/PLAN.md → Task 47, design-reference/match-day.html), on The Ground v3
+   system (ground-v3.html): buttons, type, tags and cards come from ui.module.css. Each step has one
+   job and one main button at the bottom (.foot). 4-point grid: 12 between related items, 24
+   between sections. Gold is only you / selected. Team A yellow, Team B blue. */
 .screen {
+  min-height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top));
   padding: 0 var(--gutter) 24px;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
 }
 
-/* The title bar runs to the page edge; the title sits close under it (8, not 24). */
+/* The title bar runs to the page edge. */
 .bar {
-  margin: 0 calc(-1 * var(--gutter)) -16px;
+  margin: 0 calc(-1 * var(--gutter)) -8px;
+}
+
+/* "Step 1 of 3", "Step 3 of 3 · pick 2 of 4" */
+.mid {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
 }
 
 .header {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
   overflow-wrap: anywhere;
 }
 
-/* Venue · stage tag. As tall as the tag, loading or loaded, so nothing jumps (UX-14). */
+/* Venue · stage tag, as tall as the tag so nothing jumps (UX-14). */
 .meta {
   display: flex;
   flex-wrap: wrap;
@@ -35,9 +44,10 @@
 }
 
 .stage {
+  flex-grow: 1;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 16px;
   animation: slide-in 0.25s ease-out;
 }
 
@@ -48,35 +58,28 @@
   }
 }
 
-/* A section: its label, then its content, 12 apart. */
-.section,
-.actions,
-.captains,
-.picker {
+.section {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.card {
+/* The one main button (and anything that belongs with it) sits at the bottom of the screen. */
+.foot {
+  margin-top: auto;
+  padding-top: 8px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 16px;
-  border-radius: var(--radius-md);
-  background: var(--color-panel);
+  gap: 8px;
 }
 
-.count {
+.footNote {
   margin: 0;
-  display: flex;
-  align-items: baseline;
-}
-
-.countOf {
-  font-size: 15px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 18px;
   color: var(--color-text-muted);
+  text-align: center;
 }
 
 /* ---- Buttons (all from the system) ---- */
@@ -93,225 +96,495 @@
 }
 
 .danger {
-  composes: btn danger sm from '../styles/ui.module.css';
+  composes: btn danger from '../styles/ui.module.css';
 }
 
 .retry {
   composes: btn secondary sm auto from '../styles/ui.module.css';
 }
 
-.cancel {
-  composes: btn secondary sm from '../styles/ui.module.css';
-  color: var(--color-text-muted);
-}
-
 .scorecard {
   composes: btn secondary sm from '../styles/ui.module.css';
 }
 
-/* I'm in / Can't make it: your answer is the gold one, with a tick (fix 12). */
-.answers {
+/* A quiet underlined action ("Choose different captains", "Swap Players"). */
+.link {
+  composes: text from '../styles/ui.module.css';
+  align-self: center;
+}
+
+.twoUp {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
 }
 
-.answer {
-  composes: btn secondary sm from '../styles/ui.module.css';
-}
-
-.answerOn {
-  composes: btn selected sm from '../styles/ui.module.css';
-}
-
-.answer,
-.answerOn {
-  padding: 0 8px;
-}
-
-.pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.pair > * {
+.twoUp > * {
   min-width: 0;
   padding: 6px 10px;
 }
 
-/* ---- Captains ---- */
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-/* Captain suggestions: a single row that scrolls sideways, so its height is the same before and
-   after the suggestions load (no layout shift). */
-.chipRow {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  min-height: var(--tap-target);
-}
-
-.chipRow::-webkit-scrollbar {
-  display: none;
-}
-
-.chipRow > * {
-  flex: none;
-}
-
-.chip {
-  composes: btn secondary sm auto from '../styles/ui.module.css';
-}
-
-.chipOn {
-  composes: btn selected sm auto from '../styles/ui.module.css';
-}
-
-.chip,
-.chipOn {
-  padding: 0 14px;
-}
-
-/* The current pair is selected, not unavailable: no dimming. */
-.chipOn[aria-pressed='true']:disabled {
-  opacity: 1;
-  cursor: default;
-}
-
-/* ---- The court ---- */
-.boardCourt {
-  min-height: 300px;
-}
-
-.whoCourt {
-  padding: 24px 12px;
-  min-height: 160px;
-  display: grid;
-  align-content: center;
-}
-
-.resultCourt {
-  min-height: 300px;
-}
-
-/* A team's flag on its half (a Tag in Bebas Neue), with its count. */
-.sideTitle {
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.flagRow {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 100%;
-}
-
-/* A counter on the court: tap to move to the other team (while teams can change), or open stats. */
-.player,
-.playerStatic,
-.poolPlayer {
-  min-height: var(--tap-target);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 2px;
-  border-radius: var(--radius-md);
-  border: none;
-  background: none;
-  color: var(--color-text);
-  font: inherit;
-}
-
-button.player,
-button.poolPlayer {
-  cursor: pointer;
-}
-
-button.player:disabled,
-button.poolPlayer:disabled {
-  cursor: wait;
-}
-
-/* Names and faces open the player's stats (Phase 6g). */
-a.playerStatic,
-a.face {
-  color: var(--color-text);
-  text-decoration: none;
-}
-
-.face {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* ---- Who's in ---- */
+.hero > :first-child {
   min-width: 0;
 }
 
-/* The toss: a gold ball on the halfway line at the side, clear of the captains. */
-.coin {
-  position: absolute;
-  right: 18px;
-  top: 50%;
-  z-index: 2;
-  width: 64px;
-  height: 64px;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  border: 3px solid #fff;
-  background: var(--ball-gold);
-  color: #3a2a00;
-  display: grid;
-  place-items: center;
-  font-family: var(--font-display);
-  font-size: 20px;
-  letter-spacing: 0.06em;
-  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.4);
-  animation: toss 0.6s ease-out;
-}
-
-@keyframes toss {
-  from {
-    transform: translateY(-50%) rotateY(720deg) scale(0.6);
-  }
-}
-
-/* The bench while picking: everyone still to pick, a counter with a name each (fix 21). */
-.bench {
+.hero {
   display: flex;
-  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
   gap: 12px;
-  animation: pick-in 0.18s ease-out;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
 }
 
-.pool {
+.count {
+  margin: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.count > :first-child {
+  font-size: 64px;
+}
+
+.countOf {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+}
+
+/* An over's worth: six balls fill as players say they're in. */
+.balls {
+  flex: none;
+  display: flex;
+  gap: 5px;
+  padding-bottom: 4px;
+}
+
+.ball,
+.ballOn {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.ball {
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+}
+
+.ballOn {
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: var(--ball-red);
+}
+
+/* Your answer is the gold half of the switch (gold = yours). */
+.answer[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.answer:disabled {
+  cursor: wait;
+}
+
+.names {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px 16px;
+  gap: 8px;
 }
 
-@keyframes pick-in {
+/* A name as a pill with a small disc; a link to their stats, or a choice in the captains sheet. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: var(--tap-target);
+  padding: 4px 14px 4px 6px;
+  border: none;
+  border-radius: 99px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button.chip {
+  background: var(--color-panel-raised);
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.chip:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.chipName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* People are circles: dashed before they have a side, then their team's colour. */
+.disc {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.55);
+  background: var(--color-panel-raised);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.discA {
+  border: 2px solid #fff;
+  background: var(--team-a);
+  color: var(--team-a-ink);
+}
+
+.discB {
+  border: 2px solid #fff;
+  background: var(--team-b);
+  color: var(--team-b-ink);
+}
+
+.discMe {
+  box-shadow:
+    0 0 0 2px var(--color-ground),
+    0 0 0 4px var(--color-gold);
+}
+
+/* ---- Step 1: captains ---- */
+.pairCourt {
+  padding: 20px 12px;
+}
+
+.pair {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.whoName {
+  position: relative;
+  z-index: 1;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-board);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vs,
+.pairNote {
+  position: relative;
+  z-index: 1;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--color-board);
+  color: #fff;
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pairNote {
+  margin: 24px auto;
+  width: fit-content;
+}
+
+/* ---- Step 2: the toss ---- */
+.toss {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  padding-top: 24px;
+  text-align: center;
+}
+
+.coinWrap {
+  display: grid;
+  place-items: center;
+  padding: 16px 0 8px;
+  perspective: 600px;
+}
+
+.coin {
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  background: var(--ball-gold);
+  color: #3a2a00;
+  font-family: var(--font-display);
+  font-size: 30px;
+  letter-spacing: 0.04em;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+  animation: flip 1.1s cubic-bezier(0.3, 0.6, 0.4, 1);
+}
+
+@keyframes flip {
+  50% {
+    transform: rotateY(900deg) translateY(-40px);
+  }
+  to {
+    transform: rotateY(1800deg);
+  }
+}
+
+/* Who won appears as the coin lands. */
+.tossText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: land 0.25s ease-out 1.1s backwards;
+}
+
+@keyframes land {
   from {
     opacity: 0;
     transform: translateY(6px);
   }
 }
 
-/* ---- Confirms ---- */
-.confirm,
-.cancelConfirm {
+/* ---- Step 3: picking ---- */
+.turn {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.stripeA,
+.stripeB {
+  width: 6px;
+  flex: none;
+  border-radius: 3px;
+}
+
+.stripeA {
+  background: var(--team-a);
+}
+
+.stripeB {
+  background: var(--team-b);
+}
+
+/* Teams: two plain columns. */
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.team {
+  min-width: 0;
+  padding: 10px 8px 6px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  transition:
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.turnA {
+  background: color-mix(in srgb, var(--team-a) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--team-a);
+}
+
+.turnB {
+  background: color-mix(in srgb, var(--team-b) 14%, transparent);
+  box-shadow: inset 0 0 0 2px var(--team-b);
+}
+
+.teamHead {
+  margin: 0 0 6px;
+  padding: 0 4px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.06em;
+}
+
+.teamName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.teamCount {
+  flex: none;
+  font-family: var(--font-heading);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap-target);
+  padding: 0 4px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+button.row[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+button.row:disabled {
+  cursor: wait;
+}
+
+.rowName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cap {
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-faint);
+}
+
+button.row[aria-pressed='true'] .cap {
+  color: inherit;
+}
+
+.arrive {
+  animation: arrive 0.35s ease-out;
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.9);
+  }
+}
+
+.empty {
+  height: 40px;
+  margin: 2px 0;
+  border-radius: var(--radius-sm);
+  border: 1.5px dashed var(--color-border-strong);
+}
+
+/* Who's left: big name tiles, anyone in the match taps one. */
+.bench {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.tile:disabled {
+  cursor: wait;
+}
+
+.tileStatic {
+  cursor: default;
+  opacity: 0.7;
+}
+
+/* ---- Confirm (End match) ---- */
+.confirm {
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -320,11 +593,6 @@ a.face {
   background: var(--color-panel);
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
   animation: confirm-in 0.18s ease-out;
-}
-
-/* Cancel is destructive: a red edge, like the error card. */
-.cancelConfirm {
-  box-shadow: inset 3px 0 0 var(--color-live);
 }
 
 .confirmText {
@@ -339,16 +607,6 @@ a.face {
     transform: translateY(-4px);
     opacity: 0;
   }
-}
-
-/* Stands where Make teams appears once you're in, at the same height, so joining doesn't push
-   the list of who's in down the screen. */
-.makeHint {
-  min-height: var(--button-height);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
 }
 
 /* ---- Live ---- */
@@ -374,26 +632,55 @@ a.face {
 }
 
 /* ---- The result ---- */
-/* A team's total painted on its half, like a logo on the turf. */
-.painted {
-  position: relative;
-  z-index: 1;
-  align-self: center;
-  margin: 0;
-  color: #fff;
-  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.paintedOvers {
-  font-family: var(--font-heading);
+.resultCols {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin-top: 10px;
+}
+
+.resultCol {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.resultCol + .resultCol {
+  border-left: 1px solid var(--color-border);
+  padding-left: 8px;
+}
+
+.resultCol p {
+  margin: 0;
+}
+
+.star {
+  margin-top: 10px;
+}
+
+.starTitle {
+  composes: label from '../styles/ui.module.css';
+  font-size: 10px;
+}
+
+.starWho {
   font-size: 13px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.resultLine {
-  composes: headline from '../styles/ui.module.css';
-  text-align: center;
+  line-height: 18px;
 }
 
 .rateCard {
@@ -406,6 +693,48 @@ a.face {
   gap: 2px;
   flex: 1;
   min-width: 0;
+}
+
+/* ---- Sheets ---- */
+.sheet {
+  gap: 12px;
+}
+
+.sheetTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 4px;
+  border: none;
+  border-top: 1px solid var(--color-border);
+  background: none;
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu button:first-child {
+  border-top: none;
+}
+
+.menu .menuDanger {
+  color: var(--color-loss);
 }
 
 .error {
@@ -422,9 +751,14 @@ a.face {
   .stage,
   .pop,
   .coin,
-  .bench,
-  .confirm,
-  .cancelConfirm {
+  .tossText,
+  .arrive,
+  .confirm {
     animation: none;
+  }
+
+  .team,
+  .tile {
+    transition: none;
   }
 }

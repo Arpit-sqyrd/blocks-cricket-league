@@ -203,3 +203,31 @@ export function topPerformers(score: Score): TopPerformers {
   }
   return { bat, bowl }
 }
+
+export type TeamStars = {
+  /** The team's best batter in the innings it batted: most runs, fewer balls breaks a tie. */
+  bat: { player_id: string; runs: number; balls: number } | null
+  /** Its best bowler in the innings it bowled: most wickets, then fewest runs. */
+  bowl: { player_id: string; wickets: number; runs: number; legal_balls: number } | null
+}
+
+/** One team's top scorer and top bowler, for the Result card (Task 47, DAY-06). */
+export function teamStars(score: Score, team: Team): TeamStars {
+  let bat: TeamStars['bat'] = null
+  for (const b of score.innings.find((i) => i.batting_team === team)?.batters ?? []) {
+    if (!bat || b.runs > bat.runs || (b.runs === bat.runs && b.balls < bat.balls))
+      bat = { player_id: b.player_id, runs: b.runs, balls: b.balls }
+  }
+  let bowl: TeamStars['bowl'] = null
+  for (const b of score.innings.find((i) => i.batting_team === other(team))?.bowlers ?? []) {
+    if (b.legal_balls === 0 && b.runs === 0 && b.wickets === 0) continue
+    if (!bowl || b.wickets > bowl.wickets || (b.wickets === bowl.wickets && b.runs < bowl.runs))
+      bowl = {
+        player_id: b.player_id,
+        wickets: b.wickets,
+        runs: b.runs,
+        legal_balls: b.legal_balls,
+      }
+  }
+  return { bat, bowl }
+}

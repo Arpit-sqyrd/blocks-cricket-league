@@ -30,6 +30,16 @@ async function liveMatch() {
 const pick = (page: Page, group: string, name: string) =>
   page.getByRole('group', { name: group }).getByRole('button', { name, exact: true }).click()
 
+/** The setup comes filled in; clear the pre-picked openers, then choose these two in order. */
+async function openers(page: Page, striker: string, nonStriker: string) {
+  const chosen = page
+    .getByRole('group', { name: 'Opening batters' })
+    .getByRole('button', { pressed: true })
+  while ((await chosen.count()) > 0) await chosen.first().click()
+  await pick(page, 'Opening batters', striker)
+  await pick(page, 'Opening batters', nonStriker)
+}
+
 async function ball(page: Page, label: string) {
   await page.getByRole('button', { name: label, exact: true }).click()
 }
@@ -49,11 +59,11 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await sachin.getByRole('link', { name: 'Score this match' }).click()
     await expect(sachin.getByRole('heading', { level: 1, name: 'Live score' })).toBeVisible()
     for (let i = 0; i < 5; i++) await sachin.getByRole('button', { name: 'Fewer overs' }).click()
-    await pick(sachin, 'Opening batters', 'Priya')
-    await pick(sachin, 'Opening batters', 'Isha')
+    await expect(sachin.getByRole('heading', { name: 'Before the first ball' })).toBeVisible()
+    await openers(sachin, 'Priya', 'Isha')
     await pick(sachin, 'Opening bowler', 'Neha')
     await sachin.getByRole('button', { name: 'Start scoring' }).click()
-    await expect(sachin.getByText('6 balls left', { exact: true })).toBeVisible()
+    await expect(sachin.getByText('0 of 1', { exact: true })).toBeVisible()
 
     // First innings: 1, 4, 0, 6, a wide, 2, 1 = 15 off the over.
     await ball(sachin, '1 run')
@@ -68,9 +78,10 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await ball(sachin, '0 runs')
     await ball(sachin, '6 runs')
     await sachin.getByRole('button', { name: 'Wide' }).click()
+    // One tap in the Wide sheet records it: no runs run.
     await sachin
-      .getByRole('dialog', { name: 'Wide · runs run?' })
-      .getByRole('button', { name: 'Done' })
+      .getByRole('dialog', { name: 'Wide' })
+      .getByRole('button', { name: '0 runs', exact: true })
       .click()
     await expect(sachin.getByText('12/0', { exact: true })).toBeVisible()
     await ball(sachin, '2 runs')
@@ -83,10 +94,11 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
       timeout: 10_000,
     })
 
-    await pick(sachin, 'Opening batters', 'Aman')
-    await pick(sachin, 'Opening batters', 'Neha')
-    await pick(sachin, 'Opening bowler', 'Priya')
     await sachin.getByRole('button', { name: 'Start second innings' }).click()
+    await expect(sachin.getByRole('heading', { name: 'Second innings' })).toBeVisible()
+    await openers(sachin, 'Aman', 'Neha')
+    await pick(sachin, 'Opening bowler', 'Priya')
+    await sachin.getByRole('button', { name: 'Start scoring' }).click()
     await expect(sachin.getByText('16 off 6', { exact: true })).toBeVisible()
 
     await ball(sachin, '6 runs')

@@ -469,6 +469,9 @@ export const api = {
   undoPick: (matchId: string) => rpc<void>('undo_pick', { p_match_id: matchId }),
   movePlayer: (matchId: string, playerId: string) =>
     rpc<Balance>('move_player', { p_match_id: matchId, p_player_id: playerId }),
+  /** Task 47: two non-captains on opposite sides change places in one step. */
+  swapPlayers: (matchId: string, playerA: string, playerB: string) =>
+    rpc<Balance>('swap_players', { p_match_id: matchId, p_player_a: playerA, p_player_b: playerB }),
   startMatch: (matchId: string) => rpc<void>('start_match', { p_match_id: matchId }),
   undoStart: (matchId: string) => rpc<void>('undo_start', { p_match_id: matchId }),
   /** The result comes only from the live score; nobody declares a winner. */

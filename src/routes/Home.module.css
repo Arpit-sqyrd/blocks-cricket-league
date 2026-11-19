@@ -47,83 +47,6 @@
 }
 
 /* The match card's court: square to the card's top, 8 spots in two rows of four. */
-.court {
-  border-radius: 0;
-  padding: 18px 12px 14px;
-}
-
-.spots {
-  position: relative;
-  z-index: 1;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 4px;
-  justify-items: center;
-}
-
-.spots > li {
-  min-width: 0;
-  max-width: 100%;
-}
-
-.spot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-}
-
-.spotDisc {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 2px dashed rgba(255, 255, 255, 0.75);
-  background: var(--color-panel-raised);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
-}
-
-.spotEmpty {
-  opacity: 0.55;
-  font-size: 15px;
-}
-
-.spotLabel {
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--color-board);
-  color: rgba(255, 255, 255, 0.85);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 1.35;
-  white-space: nowrap;
-}
-
-.cardFoot {
-  padding: 0 16px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.answers {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.error {
-  margin: 0;
-  font-size: 13px;
-  color: var(--color-negative);
-}
-
 .errorTitle {
   margin: 0;
   font-size: 15px;
@@ -171,19 +94,6 @@
   text-align: center;
 }
 
-.emptyCourt {
-  width: 90px;
-  height: 52px;
-  margin-bottom: 10px;
-  border-radius: 10px;
-  padding: 0;
-}
-
-.emptyCourt::after {
-  inset: 6px;
-  border-radius: 8px;
-}
-
 .emptyText {
   margin: 4px 0 14px;
 }
@@ -194,15 +104,40 @@
   flex-direction: column;
 }
 
-.skelCourt {
-  height: 132px;
-  border-radius: 0;
-}
-
 .skelRow {
   padding: 14px 16px 16px;
 }
 
-.emptyCourt > span {
-  width: 12px;
+/* The match card (Task 47): the whole card opens the match. */
+.matchCard {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.matchCard > * + * {
+  border-top: 1px solid var(--color-border);
+}
+
+.state {
+  margin-left: auto;
+}
+
+/* An over's worth of balls: one lights up per player in. */
+.balls {
+  display: flex;
+  gap: 8px;
+}
+
+.ball,
+.ballOn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(255, 255, 255, 0.35);
+}
+
+.ballOn {
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: radial-gradient(circle at 35% 30%, #ff8a7a, #c8231a 60%, #8e140e);
 }

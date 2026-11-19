@@ -1,21 +1,39 @@
-/* Live score: design-reference/ground-v3.html → "Live scoring (umpire)" (fixes 26–30). Buttons,
-   type, tags and cards come from src/styles/ui.module.css; this file lays the screen out. */
+/* Live score: design-reference/match-day.html → "Before the first ball", "Scoring", "Innings
+   break" and their sheets (Phase 6i, Task 47). Buttons, type, tags and cards come from
+   src/styles/ui.module.css; this file lays the screen out. */
 .screen {
+  min-height: calc(100dvh - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
-  padding-bottom: calc(var(--gutter) + env(safe-area-inset-bottom));
-}
-
-/* The pad keeps room at the foot for the confirmation toast, so it never covers the keys. */
-.screenPad {
-  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
 .body {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 4px var(--gutter) 0;
+  padding: 4px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
+}
+
+/* The pad keeps room at the foot for the ball message, so it never covers Wide, No ball, Out. */
+.screenPad .body {
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
+}
+
+.bodyCentre {
+  justify-content: center;
+}
+
+/* One main button at the bottom of the setup and the innings break. */
+.foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px var(--gutter) calc(16px + env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--color-ground) 70%, transparent);
 }
 
 /* The heading in the title bar: the red Live tag, or "Scorecard". */
@@ -34,26 +52,12 @@
   vertical-align: middle;
 }
 
-.barAction {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--tap-target);
-  min-width: var(--tap-target);
-  padding: 0 10px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-text);
-  font-family: var(--font-heading);
+.cap {
+  margin: 0;
   font-size: 14px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.barAction:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--color-text-muted);
 }
 
 .panel {
@@ -63,10 +67,6 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   background: var(--color-panel);
-}
-
-.breakScore {
-  margin: 0;
 }
 
 .line {
@@ -81,12 +81,6 @@
 .dim {
   color: var(--color-text-muted);
   font-size: 13px;
-}
-
-.sep {
-  border: none;
-  border-top: 1px solid var(--color-border);
-  margin: 2px 0;
 }
 
 .error {
@@ -110,18 +104,150 @@
 .skTotal {
   display: block;
   width: 120px;
-  height: 50px;
+  height: 54px;
 }
 
-.skCourt {
+.skBatters {
   display: block;
-  height: 150px;
-  border-radius: var(--radius-court);
+  height: 97px;
+  border-radius: var(--radius-md);
 }
 
 .skRow {
   display: block;
-  height: 22px;
+  height: 24px;
+}
+
+.skKeys {
+  display: block;
+  height: 130px;
+  border-radius: var(--radius-md);
+}
+
+/* ---------------------------------------------------------------- before the first ball */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.step {
+  width: var(--tap-target);
+  height: var(--tap-target);
+  border: none;
+  border-radius: var(--radius-md);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.step:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.stepNum {
+  min-width: var(--tap-target);
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* A name with its team counter; gold means chosen. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--tap-target);
+  max-width: 100%;
+  padding: 4px 14px 4px 6px;
+  border: none;
+  border-radius: 99px;
+  background: var(--color-panel);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.disc,
+.discA,
+.discB {
+  width: 32px;
+  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid #fff;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.discA {
+  background: var(--team-a);
+  color: var(--team-a-ink);
+}
+
+.discB {
+  background: var(--team-b);
+  color: var(--team-b-ink);
+}
+
+/* ---------------------------------------------------------------- innings break */
+
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 22px 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  text-align: center;
+}
+
+.result p {
+  margin: 0;
+}
+
+.resultNum {
+  font-family: var(--font-display);
+  font-size: 34px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.result .resultLine {
+  margin-top: 10px;
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
 }
 
 /* ---------------------------------------------------------------- the scorer's header */
@@ -130,7 +256,7 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
+  gap: 8px;
 }
 
 .head p {
@@ -147,77 +273,110 @@
   text-align: right;
 }
 
-/* ---------------------------------------------------------------- the crease (fixes 26–27) */
-
-.crease {
-  height: 150px;
-  display: flex;
-  align-items: center;
+.total,
+.need {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
-/* The pitch lies across the court, a batter at each end. */
-.creasePitch {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 46%;
-  height: 24px;
-  transform: translate(-50%, -50%);
-  background: var(--clay);
-  border: 2px solid #fff;
-  border-radius: 4px;
-  z-index: 0;
+.total {
+  font-size: 60px;
+  line-height: 0.9;
 }
 
-.creaseList {
-  position: relative;
-  z-index: 1;
-  flex: 1;
-  min-width: 0;
+.need {
+  font-size: 28px;
+}
+
+/* "of" and "off": words, so Inter, small and quiet between two Bebas numbers. */
+.ofv {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
+}
+
+/* ---------------------------------------------------------------- batters and bowler */
+
+.batters {
   list-style: none;
   margin: 0;
-  padding: 0 4px;
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
+  padding: 0;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  overflow: hidden;
 }
 
-.atCrease {
-  min-width: 0;
-  max-width: 50%;
+.batter {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 15px;
+  font-weight: 600;
 }
 
-/* "Rohan 24 (15)" on one line, on a solid label so it reads in sunlight. */
-.creaseLabel {
-  max-width: 100%;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: var(--color-board);
-  color: #fff;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
-  white-space: nowrap;
+.batter + .batter {
+  border-top: 1px solid var(--color-border);
+}
+
+.strike,
+.strikeOff {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-gold);
+}
+
+.strikeOff {
+  background: none;
+}
+
+.batterName {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onStrike {
+  flex: none;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.fig {
+  margin-left: auto;
+  flex: none;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;
 }
 
-.creaseLabel b {
-  font-weight: 800;
+.fig small {
+  font-family: var(--font-heading);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-text-muted);
 }
 
-.overRow {
+.overline {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .bowlerName {
@@ -226,12 +385,11 @@
 }
 
 .figures {
-  color: var(--color-text-faint);
   font-variant-numeric: tabular-nums;
 }
 
 /* This over, as small cricket balls: red runs, blue four, gold six, white wicket with a red W,
-   extras dark; dashed slots for the balls still to come. */
+   extras dark; dashed slots for the legal balls still to come. */
 .dots {
   list-style: none;
   margin: 0;
@@ -247,10 +405,10 @@
 .dotOut,
 .dotExtra,
 .dotEmpty {
-  min-width: 22px;
-  height: 22px;
+  min-width: 24px;
+  height: 24px;
   padding: 0 4px;
-  border-radius: 11px;
+  border-radius: 12px;
   display: inline-grid;
   place-items: center;
   font-family: var(--font-heading);
@@ -258,7 +416,7 @@
   font-weight: 800;
   line-height: 1;
   background: var(--ball-red);
-  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.8);
   color: #fff;
 }
 
@@ -282,10 +440,10 @@
 }
 
 .dotEmpty {
-  width: 22px;
+  width: 24px;
   background: transparent;
   border-style: dashed;
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.35);
 }
 
 .freeHit {
@@ -303,34 +461,31 @@
   font-weight: 700;
 }
 
-/* ---------------------------------------------------------------- the runs pad (fix 28) */
+/* ---------------------------------------------------------------- the keys */
 
-/* A cricket ball per score, 8px apart so a thumb can't hit the wrong run. */
-.pad {
+/* Big keys in a 3 × 2 grid, 60px tall: fewer mis-taps with one thumb. Ball colours: 4 blue,
+   6 gold, the rest red. */
+.keys {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  justify-items: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
 
 .key,
 .keyFour,
 .keySix {
-  width: 100%;
-  max-width: 56px;
-  min-width: var(--tap-target);
-  aspect-ratio: 1;
-  min-height: var(--tap-target);
+  height: 60px;
   padding: 0;
-  border-radius: 50%;
+  border: none;
+  border-radius: var(--radius-md);
   background: var(--ball-red);
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5);
   color: #fff;
   font-family: var(--font-display);
-  font-size: 24px;
+  font-size: 30px;
   font-weight: 400;
   line-height: 1;
-  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
   cursor: pointer;
 }
 
@@ -341,12 +496,13 @@
 .keySix {
   background: var(--ball-gold);
   color: #3a2a00;
+  text-shadow: none;
 }
 
-/* Selected (in a sheet): gold means selected. */
-.keyOn {
-  outline: 3px solid var(--color-gold);
-  outline-offset: 2px;
+.key:active:not(:disabled),
+.keyFour:active:not(:disabled),
+.keySix:active:not(:disabled) {
+  transform: scale(0.96);
 }
 
 .key:disabled,
@@ -362,15 +518,16 @@
   gap: 8px;
 }
 
-/* ---------------------------------------------------------------- the toast (fix 29) */
+/* ---------------------------------------------------------------- the ball message */
 
-/* Fixed above the home indicator, so it never moves the page. */
+/* Fixed above the home indicator, so it never moves the page. It holds no buttons (Undo is top
+   right only), so taps go straight through to whatever is under it. */
 .toastRegion {
   position: fixed;
   left: 50%;
   bottom: calc(16px + env(safe-area-inset-bottom));
   z-index: 10;
-  width: min(calc(100% - 2 * var(--gutter)), calc(var(--column-max) - 2 * var(--gutter)));
+  width: min(calc(100% - 24px), calc(var(--column-max) - 24px));
   transform: translateX(-50%);
   pointer-events: none;
 }
@@ -380,7 +537,7 @@
   align-items: center;
   gap: 10px;
   min-height: 52px;
-  padding: 4px 4px 4px 14px;
+  padding: 4px 14px;
   border-radius: var(--radius-md);
   background: var(--color-cta);
   color: var(--color-cta-ink);
@@ -388,7 +545,6 @@
   font-size: 14px;
   font-weight: 600;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
-  pointer-events: auto;
   animation: toast-in 0.2s ease-out;
 }
 
@@ -396,72 +552,14 @@
   flex: none;
 }
 
-.toastUndo {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: var(--tap-target);
-  padding: 0 12px;
-  border: none;
-  border-radius: var(--radius-md);
-  background: none;
-  color: var(--color-cta-ink);
-  font-family: var(--font-heading);
-  font-size: 14px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.toastUndo:active:not(:disabled) {
-  background: rgba(11, 36, 18, 0.08);
-}
-
-.toastUndo:disabled {
-  opacity: 0.38;
-}
-
 @keyframes toast-in {
   from {
-    transform: translateY(8px);
+    transform: translateY(10px);
     opacity: 0;
   }
 }
 
-/* ---------------------------------------------------------------- setup and sheets */
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.stepper {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.stepper p {
-  margin: 0;
-}
-
-.step {
-  width: var(--tap-target);
-  height: var(--tap-target);
-  border: none;
-  border-radius: var(--radius-md);
-  box-shadow: inset 0 0 0 1.5px var(--color-border-strong);
-  background: none;
-  color: var(--color-text);
-  font-size: 22px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.step:disabled {
-  opacity: 0.38;
-  cursor: not-allowed;
-}
+/* ---------------------------------------------------------------- sheets */
 
 .linkButton {
   align-self: center;
@@ -485,26 +583,73 @@
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(3, 12, 6, 0.6);
-  animation: fade-in 0.2s ease-out;
+  background: rgba(0, 0, 0, 0.5);
+  animation: fade-in 0.15s ease-out;
 }
 
 .sheet {
   width: 100%;
   max-width: var(--column-max);
-  max-height: 88dvh;
+  max-height: 85dvh;
   overflow-y: auto;
-  padding: 20px var(--gutter) calc(var(--gutter) + env(safe-area-inset-bottom));
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
-  background: var(--color-panel-elevated);
+  padding: 20px var(--gutter) calc(24px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-court) var(--radius-court) 0 0;
+  background: var(--color-panel);
   display: flex;
   flex-direction: column;
   gap: 12px;
-  animation: sheet-up 0.22s ease-out;
+  animation: sheet-up 0.2s ease-out;
 }
 
-.sheet .panel {
+.sheetTitle {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.optGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.opts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.opts4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.opt {
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 8px;
+  border: none;
+  border-radius: var(--radius-md);
   background: var(--color-panel-raised);
+  color: var(--color-text);
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* Gold means chosen. */
+.opt[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.opt:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 @keyframes sheet-up {

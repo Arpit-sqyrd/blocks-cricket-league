@@ -684,6 +684,14 @@ export const api = {
     p.team = p.team === 'A' ? 'B' : 'A'
     return wait(balance(matchId), 250)
   },
+  swapPlayers: (matchId: string, playerA: string, playerB: string): Promise<Balance> => {
+    const ps = row(matchId).participants
+    const a = ps.find((x) => x.player_id === playerA)!
+    const b = ps.find((x) => x.player_id === playerB)!
+    if (!a.team || !b.team || a.team === b.team) throw new RpcError('INVALID_TRANSITION')
+    ;[a.team, b.team] = [b.team, a.team]
+    return wait(balance(matchId), 250)
+  },
   startMatch: (matchId: string) => {
     if (row(matchId).participants.some((p) => !p.left_at && !p.team)) {
       throw new RpcError('PICKS_LEFT')

@@ -87,4 +87,38 @@ describe('Home with ratings off', () => {
     expect(api.getPendingRating).not.toHaveBeenCalled()
     expect(api.getProfile).not.toHaveBeenCalled()
   })
+
+  it('DAY-07 the match card opens the match, shows your answer as a word and an over of balls', async () => {
+    const ids = ['p-Aman', 'p-Priya', 'p-Isha', 'p-Neha', 'p-Dev']
+    vi.mocked(api.listUpcomingMatches).mockResolvedValue([
+      {
+        match: {
+          id: 'm1',
+          proposed_by: 'p-Priya',
+          starts_at: '2026-11-19T13:30:00Z',
+          venue: 'Box cricket, M3M Urbana',
+          status: 'proposed',
+          captain_a: null,
+          captain_b: null,
+          started_at: null,
+          over_at: null,
+        },
+        participants: ids.map((player_id) => ({
+          match_id: 'm1',
+          player_id,
+          team: null,
+          joined_at: '',
+          left_at: null,
+        })),
+      },
+    ])
+    renderHome()
+    const card = await screen.findByRole('link', { name: /Box cricket, M3M Urbana · 5 in/ })
+    expect(card.getAttribute('href')).toBe('/matches/m1')
+    expect(screen.getByText('You’re in')).toBeTruthy()
+    expect(screen.getByRole('img', { name: '5 of 6 needed' })).toBeTruthy()
+    expect(screen.getByText('1 more to play')).toBeTruthy()
+    // No answer buttons on Home: you answer on the match.
+    expect(screen.queryByRole('button', { name: /I’m in|Can’t make it/ })).toBeNull()
+  })
 })

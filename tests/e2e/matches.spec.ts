@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test'
 import { signIn, expectHome, sql } from './helpers.ts'
 
 // The Match screen (Tasks 30–31): propose now (counted in), others join, anyone makes teams,
-// moves a player, starts with a confirm, undoes, starts again, ends it and plays again.
+// swaps two players, starts with a confirm, undoes, starts again, ends it and plays again.
 
 const VENUE = 'E2E quick box'
 
-test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, start, undo, over, play again', async ({
+test('MR-01/10/12 TEAM-01 SWAP-01 DAY-01 LIFE-01/03/05/18/19 propose now, make teams, swap, start, undo, over, play again', async ({
   browser,
 }) => {
   try {
@@ -22,7 +22,7 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
     await sachin.getByRole('button', { name: 'Propose and join' }).click()
     await expect(sachin.getByText('Proposed by Sachin')).toBeVisible()
     await expect(sachin.getByText('Sachin (you)')).toBeVisible()
-    await expect(sachin.getByText('5 more to make teams')).toBeVisible()
+    await expect(sachin.getByText('5 more and you can make teams')).toBeVisible()
     const matchId = sachin.url().split('/').pop()!
 
     // Four more join (test data straight into the table), making 5.
@@ -32,8 +32,10 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
       [matchId],
     )
     await sachin.reload()
-    await expect(sachin.getByText('1 more to make teams')).toBeVisible() // MR-10
-    await expect(sachin.getByRole('button', { name: 'Make teams' })).toBeDisabled()
+    await expect(sachin.getByText('1 more and you can make teams')).toBeVisible() // MR-10
+    // DAY-01: six balls, five lit; the one button says how many more.
+    await expect(sachin.getByRole('img', { name: '5 of 6 needed' })).toBeVisible()
+    await expect(sachin.getByRole('button', { name: 'Make teams · 1 more needed' })).toBeDisabled()
 
     // The 6th joins from their own browser and makes the teams.
     const aman = await browser.newPage()
@@ -41,21 +43,23 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
     await expectHome(aman, 'Aman')
     await aman.goto(`/matches/${matchId}`)
     await aman.getByRole('button', { name: 'I’m in' }).click()
-    await expect(aman.getByText('Ready to make teams')).toBeVisible()
+    await expect(aman.getByText('Enough to make teams')).toBeVisible()
+    // Task 47: Make teams opens the captains step; with ratings on its button makes balanced teams.
     await aman.getByRole('button', { name: 'Make teams' }).click()
-    await expect(aman.getByText(/^Captains · /)).toBeVisible() // TEAM-01
+    await expect(aman.getByRole('heading', { level: 1, name: 'Captains' })).toBeVisible()
+    await aman.getByRole('button', { name: 'Make teams' }).click()
+    await expect(aman.getByRole('heading', { level: 1, name: 'Teams are set' })).toBeVisible() // TEAM-01
     await expect(aman.getByRole('meter', { name: 'How even the teams are' })).toBeVisible()
 
-    // TEAM-07: Sachin's phone shows the same sides; tapping a player moves them across.
+    // SWAP-01: Sachin's phone shows the same sides; Swap Players, then one on each side.
     await sachin.reload()
     const before = await sql(
       `select player_id, team from public.match_participants where match_id = $1 order by player_id`,
       [matchId],
     )
-    await sachin
-      .getByRole('button', { name: /move to Team/ })
-      .first()
-      .click()
+    await sachin.getByRole('button', { name: 'Swap Players' }).click()
+    await sachin.locator('[data-team="A"] button[aria-pressed]').first().click()
+    await sachin.locator('[data-team="B"] button[aria-pressed]').first().click()
     await expect
       .poll(async () => {
         const after = await sql(
@@ -64,21 +68,24 @@ test('MR-01/10/12 TEAM-01/07 LIFE-01/03/05/18/19 propose now, make teams, move, 
         )
         return after.rows.filter((r, i) => r.team !== before.rows[i].team).length
       })
-      .toBe(1)
+      .toBe(2)
+    await sachin.getByRole('button', { name: 'Done swapping' }).click()
 
     // LIFE-19 / LIFE-01: start asks first.
     await sachin.getByRole('button', { name: 'Start match' }).click()
-    await expect(
-      sachin.getByText('Start with 6 players? Teams can’t change after this.'),
-    ).toBeVisible()
-    await sachin.getByRole('button', { name: 'Start', exact: true }).click()
+    const sheet = sachin.getByRole('dialog', { name: 'Start the match?' })
+    await expect(sheet.getByText('6 players, 3 v 3. Teams can’t change after this.')).toBeVisible()
+    await sheet.getByRole('button', { name: 'Start', exact: true }).click()
     await expect(sachin.getByText('Match on', { exact: true }).first()).toBeVisible()
 
     // LIFE-03: undo within 5 minutes, then start again.
     await sachin.getByRole('button', { name: /^Undo start · / }).click()
     await expect(sachin.getByRole('button', { name: 'Start match' })).toBeVisible()
     await sachin.getByRole('button', { name: 'Start match' }).click()
-    await sachin.getByRole('button', { name: 'Start', exact: true }).click()
+    await sachin
+      .getByRole('dialog', { name: 'Start the match?' })
+      .getByRole('button', { name: 'Start', exact: true })
+      .click()
     await expect(sachin.getByRole('button', { name: 'End match' })).toBeVisible()
 
     // LIFE-05: anyone in the match ends it (Aman, after a reload).

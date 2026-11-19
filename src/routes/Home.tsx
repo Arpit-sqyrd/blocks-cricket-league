@@ -1,26 +1,21 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link } from 'react-router'
 import { adminRequestsQuery, playersQuery, ratingsOn, useMe } from '../auth/session.ts'
-import { Counter, Court } from '../components/Ground.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { api, type Participant } from '../lib/api.ts'
-import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime } from '../lib/format.ts'
 import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
 import { introSeen } from '../lib/intro.ts'
-import { playersIn, statusLine } from '../lib/match.ts'
+import { playersIn } from '../lib/match.ts'
 import ui from '../styles/ui.module.css'
 import styles from './Home.module.css'
 
 // Home (docs/PLAN.md → Screens → Home; design-reference/ground-v3.html → Home): the greeting, the
 // admins' waiting card, one "What's next" card, then what's coming up. Home is only about what's
 // next; match history lives on each player's page (Jerry, 2026-11-17).
-
-/** Counters on the small court: 8 spots, so the picture always agrees with the count (fix 10). */
-const SPOTS = 8
 
 type Answer = 'in' | 'out' | null
 
@@ -30,103 +25,17 @@ function answerOf(participants: Participant[], meId: string): Answer {
   return mine.left_at ? 'out' : 'in'
 }
 
-/** Everyone who's in, on a small court; an empty spot says how many more teams need. */
-function WhoGround({
-  participants,
-  names,
-  meId,
-  need,
-}: {
-  participants: Participant[]
-  names: Map<string, string>
-  meId: string
-  need: number
-}) {
-  const inList = playersIn(participants)
-  // You first, so your own counter is always on the court.
-  const sorted = [...inList].sort(
-    (a, b) => Number(b.player_id === meId) - Number(a.player_id === meId),
-  )
-  const overflow = sorted.length > SPOTS ? sorted.length - (SPOTS - 1) : 0
-  const shown = overflow ? sorted.slice(0, SPOTS - 1) : sorted
+/**
+ * An over's worth of balls (Task 47, design-reference/match-day.html): one lights up for each
+ * player who's in, so a full over means there are enough to make teams.
+ */
+export function Balls({ count, of }: { count: number; of: number }) {
   return (
-    <Court pitch compact className={styles.court}>
-      <ul className={styles.spots} aria-label="Who’s in">
-        {shown.map((p) => (
-          <li key={p.player_id}>
-            <Counter
-              name={names.get(p.player_id) ?? 'Someone'}
-              label={p.player_id === meId ? 'You' : undefined}
-              side={p.team}
-              me={p.player_id === meId}
-              size="s"
-            />
-          </li>
-        ))}
-        {overflow > 0 && (
-          <li className={styles.spot}>
-            <span className={styles.spotDisc} aria-hidden="true">
-              +{overflow}
-            </span>
-            <span className={styles.spotLabel}>{overflow} more</span>
-          </li>
-        )}
-        {!overflow && need > 0 && shown.length < SPOTS && (
-          <li className={styles.spot} aria-hidden="true">
-            <span className={`${styles.spotDisc} ${styles.spotEmpty}`}>+</span>
-            <span className={styles.spotLabel}>{need} more</span>
-          </li>
-        )}
-      </ul>
-    </Court>
-  )
-}
-
-/** Your answer as a state (fix 12): the chosen one is gold with a tick, the other stays a button. */
-function Answers({
-  answer,
-  busy,
-  onIn,
-  onOut,
-}: {
-  answer: Answer
-  busy: boolean
-  onIn: () => void
-  onOut: () => void
-}) {
-  return (
-    <div className={styles.answers}>
-      {answer === 'in' ? (
-        <span className={`${ui.btn} ${ui.sm} ${ui.selected}`}>
-          <Icon name="check" size={18} />
-          You’re in
-        </span>
-      ) : (
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.sm} ${ui.primary}`}
-          disabled={busy}
-          onClick={onIn}
-        >
-          I’m in
-        </button>
-      )}
-      {answer === 'out' ? (
-        <span className={`${ui.btn} ${ui.sm} ${ui.selected}`}>
-          <Icon name="check" size={18} />
-          Can’t make it
-        </span>
-      ) : (
-        <button
-          type="button"
-          className={`${ui.btn} ${ui.sm} ${ui.secondary}`}
-          disabled={busy}
-          onClick={onOut}
-        >
-          Can’t make it
-        </button>
-      )}
-    </div>
+    <span className={styles.balls} role="img" aria-label={`${Math.min(count, of)} of ${of} needed`}>
+      {Array.from({ length: of }, (_, i) => (
+        <span key={i} className={i < count ? styles.ballOn : styles.ball} />
+      ))}
+    </span>
   )
 }
 
@@ -170,8 +79,6 @@ function LinkCard({ to, title, sub }: { to: string; title: string; sub: string }
 
 export default function Home() {
   const { data: me } = useMe()
-  const queryClient = useQueryClient()
-  const navigate = useNavigate()
   const players = useQuery(playersQuery)
   const matches = useQuery({ queryKey: ['matches'], queryFn: api.listUpcomingMatches })
   // Phase 6g: with ratings off there is nothing to rate, no Season 0 and no player card.
@@ -191,26 +98,8 @@ export default function Home() {
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
   // "How it works", once per device after a first sign-in (Task 40).
   const [showIntro, setShowIntro] = useState(() => !introSeen())
-  // I'm in from the match card, with the same soft rating gate as the Match screen.
-  const join = useMutation({
-    mutationFn: async (matchId: string) => {
-      if (await api.getPendingRating(matchId)) {
-        navigate(`/rate?join=${matchId}`)
-        return
-      }
-      await api.joinMatch(matchId)
-      navigate(`/matches/${matchId}`, { state: { joined: true } })
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
-  })
-  // Can't make it stays on Home: the card shows the new answer.
-  const leave = useMutation({
-    mutationFn: (matchId: string) => api.leaveMatch(matchId),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['matches'] }),
-  })
   if (!me) return null
 
-  const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
   const r = standing.data?.ratings
   const ready = matches.isSuccess && (!on || !pending.isPending)
@@ -227,7 +116,6 @@ export default function Home() {
       })
     : null
   const heroId = next?.kind === 'mine' || next?.kind === 'next' ? next.item.match.id : null
-  const actionError = join.error ?? leave.error
 
   let hero = null
   if (next?.kind === 'rate') {
@@ -245,44 +133,42 @@ export default function Home() {
   } else if (next?.kind === 'mine' || next?.kind === 'next') {
     const { match, participants } = next.item
     const inCount = playersIn(participants).length
-    const need = Math.max(0, me.config.min_players - inCount)
+    const min = me.config.min_players
     const answer = answerOf(participants, me.id)
-    const open = match.status === 'proposed' || match.status === 'teams_set'
     const live = match.status === 'live'
+    const state = live
+      ? 'Match on'
+      : match.status === 'teams_set'
+        ? 'Teams are set'
+        : inCount >= min
+          ? 'Enough to play'
+          : `${min - inCount} more to play`
+    // One card that opens the match; your answer is a word on it, not two buttons (Task 47).
     hero = (
-      <div className={ui.card}>
-        <WhoGround participants={participants} names={names} meId={me.id} need={need} />
-        <Link to={`/matches/${match.id}`} className={ui.row}>
+      <Link to={`/matches/${match.id}`} className={`${ui.card} ${styles.matchCard}`}>
+        <span className={ui.row}>
           <span className={ui.grow}>
-            <span className={styles.cardTitle}>
-              {live ? 'Match on' : formatDateTime(match.starts_at)}
-            </span>
+            <span className={styles.cardTitle}>{formatDateTime(match.starts_at)}</span>
             <span className={`${ui.caption} ${styles.block}`}>
               {match.venue} · {inCount} in
-              {open
-                ? `, ${statusLine(match.status, inCount, me.config.min_players).toLowerCase()}`
-                : ''}
             </span>
           </span>
-          {live && <span className={ui.tagLive}>Live</span>}
+          {live ? (
+            <span className={ui.tagLive}>Live</span>
+          ) : answer === 'in' ? (
+            <span className={ui.tagYou}>You’re in</span>
+          ) : answer === 'out' ? (
+            <span className={ui.caption}>Can’t make it</span>
+          ) : (
+            <span className={ui.caption}>Answer</span>
+          )}
           <Icon name="chevron" size={16} className={ui.chev} />
-        </Link>
-        {open && (
-          <div className={styles.cardFoot}>
-            <Answers
-              answer={answer}
-              busy={join.isPending || leave.isPending}
-              onIn={() => join.mutate(match.id)}
-              onOut={() => leave.mutate(match.id)}
-            />
-            {actionError && (
-              <p className={styles.error} role="alert">
-                {errorMessage(actionError)}
-              </p>
-            )}
-          </div>
-        )}
-      </div>
+        </span>
+        <span className={ui.row}>
+          <Balls count={inCount} of={min} />
+          <span className={`${ui.caption} ${styles.state}`}>{state}</span>
+        </span>
+      </Link>
     )
   } else if (next?.kind === 'season0') {
     hero = (
@@ -296,7 +182,6 @@ export default function Home() {
     // The empty state: a friendly line and one action.
     hero = (
       <div className={`${ui.card} ${styles.empty}`}>
-        <Court pitch compact className={styles.emptyCourt} />
         <h2 className={styles.cardTitle}>No matches yet</h2>
         <p className={`${ui.caption} ${styles.emptyText}`}>
           Propose one and your teammates get a notification.
@@ -322,10 +207,12 @@ export default function Home() {
         <div className={styles.loading} role="status">
           <span className={ui.srOnly}>Loading…</span>
           <div className={ui.card} aria-hidden="true">
-            <div className={`${ui.skel} ${styles.skelCourt}`} />
             <div className={styles.skelRow}>
               <div className={ui.skel} style={{ height: 16, width: '60%' }} />
               <div className={ui.skel} style={{ height: 12, width: '80%', marginTop: 8 }} />
+            </div>
+            <div className={styles.skelRow}>
+              <div className={ui.skel} style={{ height: 20, width: '50%' }} />
             </div>
           </div>
         </div>

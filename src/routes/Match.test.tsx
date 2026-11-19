@@ -3,9 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, MemoryRouter, Route, RouterProvider, Routes } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { meQuery, playersQuery, type Me } from '../auth/session.ts'
-import { api, type Match, type Participant } from '../lib/api.ts'
+import { api, type Innings, type Match, type Participant, type Score } from '../lib/api.ts'
 import { enablePush, markAlertsOffered, shouldOfferAlerts } from '../lib/push.ts'
 import { routes } from '../routes.tsx'
 import MatchScreen from './Match.tsx'
@@ -31,6 +31,7 @@ vi.mock('../lib/api.ts', () => ({
     suggestCaptains: vi.fn(),
     makeTeams: vi.fn(),
     movePlayer: vi.fn(),
+    swapPlayers: vi.fn(),
     pickPlayer: vi.fn(),
     undoPick: vi.fn(),
     startMatch: vi.fn(),
@@ -70,6 +71,8 @@ const ME: Me = {
   isAdmin: false,
   config: { season0_reveal_at: null, min_players: 6 },
 }
+// Phase 6g: ratings switched off.
+const OFF: Me = { ...ME, config: { ...ME.config, ratings_enabled: false } }
 
 const MATCH: Match = {
   id: 'm1',
@@ -136,6 +139,17 @@ function renderAt(path: string, me: Me = ME) {
   return userEvent.setup()
 }
 
+// jsdom has no modal dialogs: the sheets (and the alerts prompt) use these.
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    this.open = false
+    this.dispatchEvent(new Event('close'))
+  }
+})
+
 beforeEach(() => {
   vi.mocked(api.getScore).mockResolvedValue(null)
   vi.mocked(api.getMatch).mockResolvedValue({
@@ -154,6 +168,7 @@ beforeEach(() => {
     { captain_a: id('Neha'), captain_b: id('Rohan') },
   ])
   vi.mocked(api.movePlayer).mockResolvedValue(BALANCE)
+  vi.mocked(api.swapPlayers).mockResolvedValue(BALANCE)
   for (const fn of [
     api.joinMatch,
     api.leaveMatch,
@@ -179,28 +194,49 @@ describe('Match screen: who’s in', () => {
   it('MR-10 shows who’s in and how many more until teams can be made', async () => {
     renderAt('/matches/m1')
     expect(await screen.findByText('Proposed by Karan')).toBeTruthy()
-    expect(screen.getByText('2 more to make teams')).toBeTruthy()
-    expect(screen.getByText('1 can’t make it')).toBeTruthy()
+    expect(screen.getByText('2 more and you can make teams')).toBeTruthy()
+    expect(screen.getByText('1 can’t make it: Kabir')).toBeTruthy()
     expect(screen.getByText('Sachin (you)')).toBeTruthy()
-    expect((screen.getByRole('button', { name: 'Make teams' }) as HTMLButtonElement).disabled).toBe(
-      true,
-    )
+    expect(
+      (screen.getByRole('button', { name: 'Make teams · 2 more needed' }) as HTMLButtonElement)
+        .disabled,
+    ).toBe(true)
   })
 
-  it('MR-10 from 6 in, anyone in the match makes teams', async () => {
+  it('DAY-01 one switch, six balls with 5 lit, Make teams · 1 more needed, Cancel only in ⋯', async () => {
+    vi.mocked(api.getMatch).mockResolvedValue({
+      match: { ...MATCH, proposed_by: id('Sachin') },
+      participants: NAMES.slice(0, 5).map((n) => player(n)),
+    })
+    const user = renderAt('/matches/m1')
+    const answer = await screen.findByRole('group', { name: 'Your answer' })
+    expect(within(answer).getByRole('button', { name: 'You’re in' })).toBeTruthy()
+    expect(within(answer).getByRole('button', { name: 'Can’t make it' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '5 of 6 needed' })).toBeTruthy()
+    const make = screen.getByRole('button', { name: 'Make teams · 1 more needed' })
+    expect((make as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Cancel match' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    const more = screen.getByRole('dialog', { name: 'More' })
+    expect(within(more).getByRole('button', { name: 'Cancel match' })).toBeTruthy()
+    expect(within(more).getByRole('button', { name: 'I can’t make it any more' })).toBeTruthy()
+  })
+
+  it('MR-10 from 6 in, Make teams opens the captains step without a server call', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({
       match: MATCH,
       participants: NAMES.slice(0, 6).map((n) => player(n)),
     })
     const user = renderAt('/matches/m1')
     await user.click(await screen.findByRole('button', { name: 'Make teams' }))
-    expect(api.makeTeams).toHaveBeenCalledWith('m1', undefined)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Captains' })).toBeTruthy()
+    expect(api.makeTeams).not.toHaveBeenCalled()
   })
 
   it('MR-03 I’m in joins and Can’t make it leaves', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({ match: MATCH, participants: [player('Karan')] })
     const user = renderAt('/matches/m1')
-    expect(await screen.findByText(/once 6 are in/)).toBeTruthy()
+    expect(await screen.findByText('Anyone who’s in can make teams.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'I’m in' }))
     expect(api.joinMatch).toHaveBeenCalledWith('m1')
     await user.click(screen.getByRole('button', { name: 'Can’t make it' }))
@@ -218,14 +254,6 @@ describe('Match screen: who’s in', () => {
   })
 
   it('UX-06 the first join offers match alerts once; Turn on subscribes', async () => {
-    // jsdom has no modal dialogs.
-    HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
-      this.open = true
-    }
-    HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
-      this.open = false
-      this.dispatchEvent(new Event('close'))
-    }
     vi.mocked(shouldOfferAlerts).mockReturnValue(true)
     vi.mocked(enablePush).mockResolvedValue(true)
     vi.mocked(api.getMatch).mockResolvedValue({ match: MATCH, participants: [player('Karan')] })
@@ -263,15 +291,17 @@ describe('Match screen: who’s in', () => {
     expect(api.joinMatch).not.toHaveBeenCalled()
   })
 
-  it('MR-09 the proposer can cancel after confirming; nobody else sees it', async () => {
+  it('MR-09 the proposer can cancel from ⋯ after confirming; nobody else sees it', async () => {
     const user = renderAt('/matches/m1', { ...ME, id: id('Karan'), name: 'Karan' })
-    await user.click(await screen.findByRole('button', { name: 'Cancel match' }))
+    await user.click(await screen.findByRole('button', { name: 'More' }))
+    await user.click(screen.getByRole('button', { name: 'Cancel match' }))
     expect(api.cancelMatch).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+    const confirm = screen.getByRole('dialog', { name: 'Cancel this match?' })
+    await user.click(within(confirm).getByRole('button', { name: 'Yes, cancel it' }))
     expect(api.cancelMatch).toHaveBeenCalledWith('m1')
     cleanup()
-    renderAt('/matches/m1')
-    await screen.findByText('2 more to make teams')
+    const other = renderAt('/matches/m1')
+    await other.click(await screen.findByRole('button', { name: 'More' }))
     expect(screen.queryByRole('button', { name: 'Cancel match' })).toBeNull()
   })
 
@@ -287,59 +317,108 @@ describe('Match screen: who’s in', () => {
   })
 })
 
+describe('Match screen: captains', () => {
+  beforeEach(() => {
+    vi.mocked(api.getMatch).mockResolvedValue({
+      match: MATCH,
+      participants: NAMES.slice(0, 6).map((n) => player(n)),
+    })
+  })
+
+  it('DAY-02 captains step: the suggested pair; choosing greys out others at two; Toss calls make_teams', async () => {
+    const user = renderAt('/matches/m1', OFF)
+    await user.click(await screen.findByRole('button', { name: 'Make teams' }))
+    expect(screen.getByText('Step 1 of 3')).toBeTruthy()
+    expect(await screen.findByText('Aman')).toBeTruthy()
+    expect(screen.getByText('Priya')).toBeTruthy()
+    expect(api.suggestCaptains).toHaveBeenCalledWith('m1')
+
+    await user.click(screen.getByRole('button', { name: 'Choose different captains' }))
+    const sheet = screen.getByRole('dialog', { name: 'Choose two captains' })
+    expect(within(sheet).getByText('2 of 2 chosen · tap one to change')).toBeTruthy()
+    const neha = within(sheet).getByRole('button', { name: 'Neha' }) as HTMLButtonElement
+    expect(neha.disabled).toBe(true)
+    expect(within(sheet).getByRole('button', { name: 'Aman' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    await user.click(within(sheet).getByRole('button', { name: 'Aman' }))
+    expect(neha.disabled).toBe(false)
+    await user.click(neha)
+    await user.click(within(sheet).getByRole('button', { name: 'Make them captains' }))
+    expect(api.makeTeams).not.toHaveBeenCalled()
+    expect(screen.getByText('Neha')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'Toss for first pick' }))
+    expect(api.makeTeams).toHaveBeenCalledWith('m1', {
+      captain_a: id('Priya'),
+      captain_b: id('Neha'),
+    })
+  })
+
+  it('TEAM-01 with ratings on the captains step makes balanced teams straight away', async () => {
+    const user = renderAt('/matches/m1')
+    await user.click(await screen.findByRole('button', { name: 'Make teams' }))
+    expect(screen.queryByText('Step 1 of 3')).toBeNull()
+    await screen.findByText('Priya')
+    await user.click(screen.getByRole('button', { name: 'Make teams' }))
+    expect(api.makeTeams).toHaveBeenCalledWith('m1', {
+      captain_a: id('Aman'),
+      captain_b: id('Priya'),
+    })
+  })
+})
+
 describe('Match screen: teams', () => {
   beforeEach(() => {
     vi.mocked(api.getMatch).mockResolvedValue({ match: TEAMS_SET, participants: TEAMS })
   })
 
-  it('TEAM-11 shows the captains, the suggestions, the two sides and the balance', async () => {
-    renderAt('/matches/m1')
-    expect(await screen.findByText('Captains · Aman v Priya')).toBeTruthy()
-    const current = await screen.findByRole('button', { name: 'Aman v Priya' })
-    expect(current.getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByRole('button', { name: 'Neha v Rohan' })).toBeTruthy()
-    expect(await screen.findByText('91% even')).toBeTruthy()
-    expect(screen.getByText('3 v 4')).toBeTruthy()
-    // Captains aren't buttons; everyone else is.
-    expect(screen.queryByRole('button', { name: /^AAman/ })).toBeNull()
-    expect(screen.getByRole('button', { name: /Rohan.*move to Team Priya/ })).toBeTruthy()
-    expect(screen.getAllByText('7.4').length).toBe(TEAMS.length)
+  it('DAY-04 Teams are set: two columns; Swap Players swaps one from each side; Start asks in a sheet', async () => {
+    const user = renderAt('/matches/m1')
+    expect(await screen.findByRole('heading', { level: 1, name: 'Teams are set' })).toBeTruthy()
+    expect(screen.getByText('7 players · 3 v 4')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Aman 3' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Priya 4' })).toBeTruthy()
+    // No tap-to-move: rows aren't buttons until Swap Players.
+    expect(screen.queryByRole('button', { name: /Rohan/ })).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Swap Players' }))
+    expect(screen.getByText('7 players · 3 v 4 · tap one player on each side to swap')).toBeTruthy()
+    expect(
+      (screen.getByRole('button', { name: 'Start match' }) as HTMLButtonElement).disabled,
+    ).toBe(true)
+    // Captains can't be swapped.
+    expect(screen.queryByRole('button', { name: /^Aman/ })).toBeNull()
+    const rohan = screen.getByRole('button', { name: 'Rohan' })
+    await user.click(rohan)
+    expect(rohan.getAttribute('aria-pressed')).toBe('true')
+    await user.click(screen.getByRole('button', { name: 'Neha' }))
+    expect(api.swapPlayers).toHaveBeenCalledWith('m1', id('Rohan'), id('Neha'))
+    expect(api.movePlayer).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Done swapping' }))
+    await user.click(screen.getByRole('button', { name: 'Start match' }))
+    const sheet = screen.getByRole('dialog', { name: 'Start the match?' })
+    expect(within(sheet).getByText('7 players, 3 v 4. Teams can’t change after this.')).toBeTruthy()
+    expect(api.startMatch).not.toHaveBeenCalled()
+    await user.click(within(sheet).getByRole('button', { name: 'Start' }))
+    expect(api.startMatch).toHaveBeenCalledWith('m1')
   })
 
-  it('TEAM-11 tapping a player moves them; a chip remakes teams with that pair', async () => {
+  it('TEAM-11 ratings on: the balance meter, captains marked C; Change captains remakes teams', async () => {
     const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: /Neha.*move to Team Aman/ }))
-    expect(api.movePlayer).toHaveBeenCalledWith('m1', id('Neha'))
-    await user.click(await screen.findByRole('button', { name: 'Neha v Rohan' }))
+    expect(await screen.findByText('91% even')).toBeTruthy()
+    expect(screen.getAllByText('C').length).toBe(2)
+    await user.click(screen.getByRole('button', { name: 'More' }))
+    await user.click(screen.getByRole('button', { name: 'Change captains' }))
+    const sheet = screen.getByRole('dialog', { name: 'Choose two captains' })
+    await user.click(within(sheet).getByRole('button', { name: 'Aman' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Rohan' }))
+    await user.click(within(sheet).getByRole('button', { name: 'Make them captains' }))
     expect(api.makeTeams).toHaveBeenCalledWith('m1', {
-      captain_a: id('Neha'),
+      captain_a: id('Priya'),
       captain_b: id('Rohan'),
     })
-  })
-
-  it('TEAM-05 Pick any 2 makes the chosen pair captains', async () => {
-    const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: 'Pick any 2' }))
-    const picker = screen.getByText('Pick 2 captains (0 of 2)').parentElement!
-    await user.click(within(picker).getByRole('button', { name: 'Isha' }))
-    await user.click(within(picker).getByRole('button', { name: 'Karan' }))
-    expect(
-      (within(picker).getByRole('button', { name: 'Neha' }) as HTMLButtonElement).disabled,
-    ).toBe(true)
-    await user.click(screen.getByRole('button', { name: 'Make them captains' }))
-    expect(api.makeTeams).toHaveBeenCalledWith('m1', {
-      captain_a: id('Isha'),
-      captain_b: id('Karan'),
-    })
-  })
-
-  it('LIFE-19 Start match asks first, then starts', async () => {
-    const user = renderAt('/matches/m1')
-    await user.click(await screen.findByRole('button', { name: 'Start match' }))
-    expect(screen.getByText('Start with 7 players? Teams can’t change after this.')).toBeTruthy()
-    expect(api.startMatch).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Start' }))
-    expect(api.startMatch).toHaveBeenCalledWith('m1')
   })
 
   it('MR-08 below 6 in, Start is disabled with how many more', async () => {
@@ -357,11 +436,68 @@ describe('Match screen: teams', () => {
   it('a player not in the match sees the teams but can’t change them', async () => {
     renderAt('/matches/m1', { ...ME, id: id('Dev'), name: 'Dev' })
     expect(await screen.findByText('Rohan')).toBeTruthy()
-    expect(screen.queryByRole('button', { name: /move to Team/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Swap Players' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Start match' })).toBeNull()
     expect(screen.getByRole('button', { name: 'I’m in' })).toBeTruthy()
   })
 })
+
+const inn = (over: Partial<Innings>): Innings => ({
+  number: 1,
+  batting_team: 'A',
+  overs: 1,
+  runs: 0,
+  wickets: 0,
+  legal_balls: 6,
+  extras: 0,
+  ended: true,
+  striker_id: null,
+  non_striker_id: null,
+  bowler_id: null,
+  last_over_bowler_id: null,
+  free_hit: false,
+  batters: [],
+  bowlers: [],
+  this_over: [],
+  recent: [],
+  ...over,
+})
+const bat = (n: string, runs: number, balls: number) => ({
+  player_id: id(n),
+  runs,
+  balls,
+  fours: 0,
+  sixes: 0,
+  how_out: null,
+  fielder_id: null,
+  bowler_id: null,
+  out: false,
+})
+// Team Aman 20/1 off the over; Team Priya 18/2 in reply: Team Aman won by 2 runs.
+const SCORE: Score = {
+  scorer_id: id('Sachin'),
+  target: 21,
+  result: { winner: 'A', tie: false, by_runs: 2, by_wickets: null },
+  innings: [
+    inn({
+      runs: 20,
+      wickets: 1,
+      batters: [bat('Rohan', 8, 4), bat('Sachin', 12, 5)],
+      bowlers: [{ player_id: id('Neha'), legal_balls: 6, runs: 20, wickets: 1 }],
+    }),
+    inn({
+      number: 2,
+      batting_team: 'B',
+      runs: 18,
+      wickets: 2,
+      batters: [bat('Priya', 10, 3), bat('Isha', 8, 4)],
+      bowlers: [
+        { player_id: id('Aman'), legal_balls: 3, runs: 8, wickets: 0 },
+        { player_id: id('Rohan'), legal_balls: 3, runs: 10, wickets: 2 },
+      ],
+    }),
+  ],
+}
 
 describe('Match screen: live and over', () => {
   it('LIFE-19 STAT-08 live shows End match and Undo start; End match only confirms, nobody picks a winner', async () => {
@@ -373,6 +509,7 @@ describe('Match screen: live and over', () => {
     })
     const user = renderAt('/matches/m1')
     expect(await screen.findByText('Match on', { selector: 'p' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Aman 3' })).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Undo start · 4:00' }))
     expect(api.undoStart).toHaveBeenCalledWith('m1')
     await user.click(screen.getByRole('button', { name: 'End match' }))
@@ -385,7 +522,7 @@ describe('Match screen: live and over', () => {
     expect(api.markOver).toHaveBeenCalledWith('m1')
   })
 
-  it('STAT-08 an unscored match that is over shows "No score kept" and no result', async () => {
+  it('STAT-08 RES-01 an unscored match that is over shows "No score kept" and no result', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({
       match: {
         ...TEAMS_SET,
@@ -397,7 +534,39 @@ describe('Match screen: live and over', () => {
     })
     renderAt('/matches/m1')
     expect(await screen.findByText('No score kept')).toBeTruthy()
-    expect(screen.queryByText(/ won$|^Tied$/)).toBeNull()
+    expect(screen.queryByText(/ won /)).toBeNull()
+    expect(screen.queryByText('Top scorer')).toBeNull()
+    // The teams stay, each player a link to their stats.
+    expect(screen.getByRole('link', { name: /^Aman/ }).getAttribute('href')).toBe(
+      `/players/${id('Aman')}`,
+    )
+    expect(screen.getByRole('link', { name: 'Done' }).getAttribute('href')).toBe('/')
+  })
+
+  it('DAY-06 the result: the line, both totals, each team’s top scorer and top bowler', async () => {
+    vi.mocked(api.getMatch).mockResolvedValue({
+      match: {
+        ...TEAMS_SET,
+        status: 'over',
+        started_at: '2020-01-01T00:00:00Z',
+        over_at: '2020-01-01T01:00:00Z',
+      },
+      participants: TEAMS,
+    })
+    vi.mocked(api.getScore).mockResolvedValue(SCORE)
+    renderAt('/matches/m1')
+    expect(await screen.findByText('Team Aman won by 2 runs')).toBeTruthy()
+    expect(screen.getByText('20/1')).toBeTruthy()
+    expect(screen.getByText('18/2')).toBeTruthy()
+    expect(screen.getAllByText('Top scorer').length).toBe(2)
+    expect(screen.getAllByText('Top bowler').length).toBe(2)
+    // Team Aman: Sachin top-scored; Rohan took 2 for 10 bowling at Team Priya.
+    expect(screen.getByText('Sachin (you) · 12 off 5')).toBeTruthy()
+    expect(screen.getByText('Rohan · 2 for 10 · 0.3 ov')).toBeTruthy()
+    // Team Priya: Priya top-scored; Neha bowled the first innings.
+    expect(screen.getByText('Priya · 10 off 3')).toBeTruthy()
+    expect(screen.getByText('Neha · 1 for 20 · 1 ov')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Scorecard' })).toBeTruthy()
   })
 
   it('LIFE-19 no Undo start after 5 minutes', async () => {
@@ -496,17 +665,39 @@ describe('old links', () => {
           <RouterProvider router={router} />
         </QueryClientProvider>,
       )
-      expect(await screen.findByText('Captains · Aman v Priya')).toBeTruthy()
+      expect(await screen.findByRole('heading', { level: 1, name: 'Teams are set' })).toBeTruthy()
       expect(router.state.location.pathname).toBe('/matches/m1')
     },
   )
 })
 
 // Phase 6g: ratings switched off. Captains pick in turns; no balance meter, overalls or Rate.
-const OFF: Me = { ...ME, config: { ...ME.config, ratings_enabled: false } }
-
 describe('Match screen: ratings off', () => {
-  it('PICK-12 mid-pick: whose pick, the named bench, both sides with counts, Undo last pick; Start waits', async () => {
+  it('DAY-03 toss: the coin says who picks first; Start picking opens picking', async () => {
+    vi.mocked(api.getMatch).mockResolvedValue({
+      match: { ...TEAMS_SET, first_pick: 'B' },
+      participants: [
+        player('Aman', 'A'),
+        player('Priya', 'B'),
+        player('Sachin'),
+        player('Rohan'),
+        player('Neha'),
+        player('Isha'),
+      ],
+    })
+    const user = renderAt('/matches/m1', OFF)
+    expect(await screen.findByRole('heading', { level: 1, name: 'Priya picks first' })).toBeTruthy()
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy()
+    expect(
+      screen.getByText('Then you take turns. The smaller side always picks next.'),
+    ).toBeTruthy()
+    expect(screen.queryByRole('group', { name: 'Pick teams' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Start picking' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Priya’s pick' })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Pick teams' })).toBeTruthy()
+  })
+
+  it('PICK-12 mid-pick: whose pick, both columns with counts, the tiles, Undo last pick; no Start', async () => {
     // Aman (A) won the toss and picked Sachin; Priya (B) picks next.
     vi.mocked(api.getMatch).mockResolvedValue({
       match: { ...TEAMS_SET, first_pick: 'A' },
@@ -520,19 +711,15 @@ describe('Match screen: ratings off', () => {
       ],
     })
     const user = renderAt('/matches/m1', OFF)
-    // PICK-12 the turn is the page title; the bar counts picks (captains aren't picked).
+    // A pick already made: no toss, straight to picking.
     expect(await screen.findByRole('heading', { level: 1, name: 'Priya’s pick' })).toBeTruthy()
-    expect(screen.getByText('Pick 2 of 4')).toBeTruthy()
-    expect(screen.getByText('Toss: Aman picks first')).toBeTruthy()
-    // PICK-12 each flag has its count; the picking side says so.
-    expect(screen.getByRole('heading', { level: 2, name: 'Team Aman · 2' })).toBeTruthy()
-    expect(screen.getByRole('heading', { level: 2, name: 'Team Priya · 1 · Picking' })).toBeTruthy()
-    // PICK-12 the next step is on screen but waits until everyone is picked.
-    expect(screen.queryByRole('button', { name: 'Start match' })).toBeNull()
-    const waiting = screen.getByRole('button', { name: 'Start match · 3 left to pick' })
-    expect((waiting as HTMLButtonElement).disabled).toBe(true)
+    expect(screen.getByText('Step 3 of 3 · pick 2 of 4')).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Aman 2' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Team Priya 1' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Start match/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'More' })).toBeNull()
     const pool = screen.getByRole('group', { name: 'Pick teams' })
-    // PICK-12 bench players show their names, not just initials.
+    expect(within(pool).getByText('Still to pick · 3')).toBeTruthy()
     for (const n of ['Rohan', 'Neha', 'Isha']) expect(within(pool).getByText(n)).toBeTruthy()
     await user.click(within(pool).getByRole('button', { name: /Rohan/ }))
     expect(api.pickPlayer).toHaveBeenCalledWith('m1', id('Rohan'))
@@ -540,15 +727,33 @@ describe('Match screen: ratings off', () => {
     expect(api.undoPick).toHaveBeenCalledWith('m1')
   })
 
-  it('PICK-13 everyone picked: the normal board with moves and Start', async () => {
+  it('PICK-12 a player not in the match sees the tiles but can’t tap them', async () => {
+    vi.mocked(api.getMatch).mockResolvedValue({
+      match: { ...TEAMS_SET, first_pick: 'A' },
+      participants: [
+        player('Aman', 'A'),
+        { ...player('Sachin', 'A'), picked_at: '2026-11-14T01:00:00Z' },
+        player('Priya', 'B'),
+        player('Rohan'),
+      ],
+    })
+    renderAt('/matches/m1', { ...OFF, id: id('Dev'), name: 'Dev' })
+    const pool = await screen.findByRole('group', { name: 'Pick teams' })
+    expect(within(pool).getByText('Rohan')).toBeTruthy()
+    expect(within(pool).queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Undo last pick' })).toBeNull()
+  })
+
+  it('PICK-13 everyone picked: Teams are set with Swap Players and Start', async () => {
     vi.mocked(api.getMatch).mockResolvedValue({
       match: { ...TEAMS_SET, first_pick: 'A' },
       participants: TEAMS,
     })
     renderAt('/matches/m1', OFF)
-    expect(await screen.findByRole('button', { name: 'Start match' })).toBeTruthy()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Teams are set' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Start match' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Swap Players' })).toBeTruthy()
     expect(screen.queryByRole('group', { name: 'Pick teams' })).toBeNull()
-    expect(screen.getByRole('button', { name: /Rohan.*move to Team Priya/ })).toBeTruthy()
   })
 
   it('OFF-09 no balance meter, no overall numbers, and no Rate card', async () => {

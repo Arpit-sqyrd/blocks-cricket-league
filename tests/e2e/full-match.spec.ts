@@ -2,7 +2,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test'
 import { expectHome, signIn, sql } from './helpers.ts'
 
 // Task 24: one match day end to end with the fixture players (docs/PLAN.md → Task 24, E2E-01).
-// Sachin proposes, 7 more join, teams are made and one player moved, start → undo → start, a
+// Sachin proposes, 7 more join, teams are made and two players swapped, start → undo → start, a
 // non-captain marks it over, Play again with the same sides, start, over. Everyone rates both
 // games (Sachin through the Rate screen with one "didn't see" skip, the rest as test data), except
 // Rohan, who leaves game 2 unrated. tick() closes the day; Rohan joins tomorrow's match through
@@ -90,7 +90,7 @@ function amanRow(page: Page, matches: number) {
     .getByRole('link', { name: new RegExp(`^\\d+\\. Aman, .*, ${count}(,|$)`) })
 }
 
-test('E2E-01 full match: propose, join, teams, move, start, undo, over, play again, rate, close, rankings', async ({
+test('E2E-01 full match: propose, join, teams, swap, start, undo, over, play again, rate, close, rankings', async ({
   browser,
 }) => {
   // Two games, 21 rating cards through the UI and four signed-in phones.
@@ -148,11 +148,14 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     const aman = await phone(browser, 'Aman')
     await aman.goto(`/matches/${game1}`)
     await aman.getByRole('button', { name: 'I’m in' }).click()
-    await expect(aman.getByText('Ready to make teams')).toBeVisible()
+    await expect(aman.getByText('Enough to make teams')).toBeVisible()
+    // Task 47: Make teams opens the captains step; with ratings on its button makes balanced teams.
     await aman.getByRole('button', { name: 'Make teams' }).click()
-    await expect(aman.getByText(/^Captains · /)).toBeVisible()
+    await expect(aman.getByRole('heading', { level: 1, name: 'Captains' })).toBeVisible()
+    await aman.getByRole('button', { name: 'Make teams' }).click()
+    await expect(aman.getByRole('heading', { level: 1, name: 'Teams are set' })).toBeVisible()
 
-    // TEAM-07: one player moved across from Sachin's phone.
+    // SWAP-01: Swap Players from Sachin's phone, one from each side.
     await sachin.reload()
     const teams = () =>
       sql(
@@ -160,19 +163,23 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
         [game1],
       )
     const split = (await teams()).rows
-    await sachin
-      .getByRole('button', { name: /move to Team/ })
-      .first()
-      .click()
+    await sachin.getByRole('button', { name: 'Swap Players' }).click()
+    await sachin.locator('[data-team="A"] button[aria-pressed]').first().click()
+    await sachin.locator('[data-team="B"] button[aria-pressed]').first().click()
     await expect
       .poll(async () => (await teams()).rows.filter((r, i) => r.team !== split[i].team).length)
-      .toBe(1)
+      .toBe(2)
+    await sachin.getByRole('button', { name: 'Done swapping' }).click()
 
     // LIFE-19 / LIFE-03: start with a confirm, undo, start again.
     const start = async (page: Page) => {
       await page.getByRole('button', { name: 'Start match' }).click()
-      await expect(page.getByText(/^Start with 8 players\?/)).toBeVisible()
-      await page.getByRole('button', { name: 'Start', exact: true }).click()
+      // Task 47: Start match asks once, in a sheet.
+      const sheet = page.getByRole('dialog', { name: 'Start the match?' })
+      await expect(
+        sheet.getByText(/^8 players, \d v \d\. Teams can’t change after this\.$/),
+      ).toBeVisible()
+      await sheet.getByRole('button', { name: 'Start', exact: true }).click()
     }
     await start(sachin)
     await sachin.getByRole('button', { name: /^Undo start · / }).click()
@@ -262,7 +269,8 @@ test('E2E-01 full match: propose, join, teams, move, start, undo, over, play aga
     // RATE-16: I'm in sends Rohan to Rate first; he joins now and rates later.
     const rohan = await phone(browser, 'Rohan')
     const banner = 'Rate your last match to see the latest rankings ›'
-    await expect(rohan.getByRole('link', { name: banner })).toBeVisible()
+    // v3: Home shows it as a card; Rankings and Me keep the one-line banner.
+    await expect(rohan.getByRole('link', { name: /^Rate your last match/ })).toBeVisible()
     await rohan.goto(`/matches/${nextId}`)
     await rohan.getByRole('button', { name: 'I’m in' }).click()
     await expect(rohan.getByRole('button', { name: 'Join now, rate later' })).toBeVisible()

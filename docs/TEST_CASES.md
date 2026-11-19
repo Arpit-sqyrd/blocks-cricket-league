@@ -114,7 +114,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | TEAM-08 | Match day only | `make_teams` and `start_match` on a match whose start is tomorrow in league time | `NOT_MATCH_DAY` both times | DB | P1 |
 | TEAM-09 | Captain leaves | Captain A taps Can't make it at `teams_set` | The next suggestion without them becomes captains; fresh split; status stays `teams_set` | DB | P1 |
 | TEAM-10 | Teams-out push | First `make_teams`; then `make_teams` again | Every participant gets one `teams_made`; the second call sends nothing | DB | P1 |
-| TEAM-11 | Teams UI | Match screen at `teams_set` | Suggestion chips and "Pick any 2"; tapping a non-captain calls `move_player` and the meter updates; captains marked (C) and not tappable; overalls only, never individual ratings | Unit | P1 |
+| TEAM-11 | Teams UI | Match screen at `teams_set` | Two plain team columns, captains marked (C); "Change captains" in the ⋯ sheet calls `make_teams` with the new pair; "Swap Players" then one non-captain on each side calls `swap_players` (captains not tappable; tap-to-move gone since Task 47); the balance meter only when ratings are on, never individual ratings | Unit | P1 |
 
 ## BAL — Team balancing and backfill
 
@@ -156,7 +156,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | LIFE-16 | Leaving and arriving between games | After play again, two players tap Can't make it and one new player joins | Leavers removed without a rebalance; joiner backfilled; `start_match` refused with `NOT_ENOUGH_PLAYERS` below 6 | DB | P1 |
 | LIFE-17 | Match day uses league time | Games at 05:00 and 07:00 IST on the same date (the first is the previous UTC day) | Same match day | DB | P1 |
 | LIFE-18 | Play again UI | A player opens the Match screen after End match | Same teams / New teams shown to players in the match; the new match shows "Match 2 today" | E2E | P1 |
-| LIFE-19 | Start and undo UI | Tap Start match; confirm; within 5 minutes tap Undo start | Confirm reads "Start with 8 players? Teams can't change after this."; Live shows End match and Undo start with the time left; Undo returns to Teams | Unit | P1 |
+| LIFE-19 | Start and undo UI | Tap Start match; confirm; within 5 minutes tap Undo start | A "Start the match?" sheet reads "8 players, 4 v 4. Teams can’t change after this." with Start / Not yet; Live shows End match and Undo start with the time left; Undo returns to Teams | Unit | P1 |
 
 ## RATE — Post-match rating and the rating gate
 
@@ -392,6 +392,21 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | STAT-06 | No ratings in stats | `get_player_stats` keys | No rating, rater, vote or overall field | DB | P0 |
 | STAT-07 | Stats page | Fake stats | Header, Batting, Bowling, Fielding, history with results | Unit | P0 |
 | STAT-08 | End match is a plain confirm | An unscored live match, then over | End match only confirms (no Team / Tie / Skip) and sends no winner; the over match shows "No score kept" and no result | Unit | P0 |
+
+## DAY — Match day, simplified (Phase 6i)
+
+| ID | Case | Setup / steps | Expected | Type | P |
+|----|------|---------------|----------|------|---|
+| SWAP-01 | Swap two players | All picked; a participant swaps one from each side | They change sides; the sides keep their sizes | DB | P0 |
+| SWAP-02 | Who and what can be swapped | A captain; two on the same side; a non-participant | INVALID_TRANSITION; INVALID_TRANSITION; NOT_A_PARTICIPANT | DB | P0 |
+| SWAP-03 | When | While picking; after the start | PICKS_LEFT; INVALID_TRANSITION | DB | P1 |
+| DAY-01 | One switch, one button | A proposed match with 5 in | I'm in / Can't make it as one switch; six balls, 5 lit; "Make teams · 1 more needed" disabled; Cancel match only in ⋯ | Unit | P0 |
+| DAY-02 | Captains step | 6 in, Make teams | Step 1 of 3 shows the suggested pair; Choose different captains greys out others at 2; Toss for first pick calls make_teams with the pair | Unit | P0 |
+| DAY-03 | Toss step | Teams made, nobody picked yet | The coin says who picks first; Start picking opens picking | Unit | P1 |
+| DAY-04 | Teams are set | All picked | Two columns; Swap Players then one on each side calls swap_players; Start match asks in a sheet | Unit | P0 |
+| DAY-05 | Ball message | Score a ball | "2 runs to Aman" shows with no Undo button; Undo is the top-right icon | Unit | P1 |
+| DAY-06 | Result | A scored match over | The result line, both totals, each team's top scorer and top bowler | Unit | P0 |
+| DAY-07 | Home match card | A proposed match with you and 4 others in | One card that opens the match; "You’re in" as a word; six balls, 5 lit; "1 more to play"; no answer buttons on Home | Unit | P1 |
 
 ## E2E — Full journeys
 
