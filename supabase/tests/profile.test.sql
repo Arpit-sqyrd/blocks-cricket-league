@@ -77,11 +77,11 @@ select throws_ok($$ select public.set_display_name('SACHIN') $$, 'P0001', 'NAME_
   'PROF-01 another player''s name is taken, ignoring case');
 select throws_ok($$ select public.set_display_name('   ') $$, 'P0001', 'NAME_INVALID',
   'PROF-01 a blank name is refused');
-select throws_ok($$ select public.set_display_name(repeat('a', 21)) $, 'P0001', 'NAME_INVALID',
+select throws_ok($$ select public.set_display_name(repeat('a', 21)) $$, 'P0001', 'NAME_INVALID',
   'PROF-01 21 letters is too long (same rules as sign-up)');
 select lives_ok($$ select public.set_display_name('ISHA RAO') $$,
   'PROF-01 changing only the case of your own name is fine');
-select lives_ok($ select public.set_display_name(repeat('a', 20)) $, 'PROF-01 20 letters is fine');
+select lives_ok($$ select public.set_display_name(repeat('a', 20)) $$, 'PROF-01 20 letters is fine');
 
 -- ---------------------------------------------------------------- PROF-03 becoming a spectator
 -- Karan is in m1 (proposed), m2 (teams_set, not a captain) and m3 (live).
