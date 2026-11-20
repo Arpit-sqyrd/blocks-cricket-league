@@ -25,7 +25,8 @@
 }
 
 .sheet::backdrop {
-  background: rgba(6, 14, 31, 0.7);
+  /* bench green, not the old navy (Jerry, 2026-11-20: "the UI feels blue") */
+  background: rgba(3, 13, 6, 0.72);
   animation: fade-in 0.22s ease-out;
 }
 
