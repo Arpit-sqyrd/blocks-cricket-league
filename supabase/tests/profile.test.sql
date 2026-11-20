@@ -178,11 +178,19 @@ select is(public.get_my_access() ->> 'kind', 'spectator', 'PROF-06 get_my_access
 
 -- ---------------------------------------------------------------- PROF-07 storage
 -- The bucket row needs the full storage schema; the CI stack runs with storage off.
+-- Dynamic SQL, so a stack without storage.buckets never parses the name (ci #156).
+create function pg_temp.avatars_public() returns boolean language plpgsql as $f$
+declare v boolean;
+begin
+  execute $q$ select (to_jsonb(b) ->> 'public')::boolean from storage.buckets b where b.id = 'avatars' $q$
+     into v;
+  return v;
+end
+$f$;
 select case
   when exists (select 1 from pg_attribute
                 where attrelid = to_regclass('storage.buckets') and attname = 'public' and not attisdropped)
-  then is((select (to_jsonb(b) ->> 'public')::boolean from storage.buckets b where b.id = 'avatars'), true,
-          'PROF-07 the avatars bucket exists and is public')
+  then is(pg_temp.avatars_public(), true, 'PROF-07 the avatars bucket exists and is public')
   else skip('PROF-07 storage is off in this stack, so there is no bucket row to check', 1)
 end;
 select case
