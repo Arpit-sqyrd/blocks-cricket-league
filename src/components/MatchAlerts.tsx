@@ -33,7 +33,7 @@ export function MatchAlerts() {
       } else if (await enablePush()) {
         setOn(true)
       } else {
-        setNote('Notifications are blocked. Allow them in your browser settings, then try again.')
+        setNote('Notifications are blocked. Allow them in browser settings.')
       }
     } catch {
       setNote('Couldn’t change match alerts. Try again.')
@@ -47,7 +47,7 @@ export function MatchAlerts() {
       <h3 id="alerts-title" className={styles.heading}>
         Match alerts
       </h3>
-      <p className={styles.hint}>New matches, teams out, and a reminder to rate.</p>
+      <p className={styles.hint}>New matches and teams.</p>
       <button
         type="button"
         className={styles.player}
@@ -55,7 +55,7 @@ export function MatchAlerts() {
         disabled={busy || on === null}
         onClick={toggle}
       >
-        {on ? 'On for this phone · Turn off' : 'Turn on match alerts'}
+        {on ? 'On · Turn off' : 'Turn on match alerts'}
       </button>
       {note && <p className={styles.hint}>{note}</p>}
     </section>

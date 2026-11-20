@@ -13,7 +13,7 @@ export function statusLine(status: MatchStatus, inCount: number, minPlayers: num
     case 'matchup_vote': // no longer entered; old rows read as proposed
       return need ? `${need} more to make teams` : 'Ready to make teams'
     case 'teams_set':
-      return need ? `${need} more to start` : 'Teams are out'
+      return need ? `${need} more to start` : 'Teams are set'
     case 'live':
       return 'Match on'
     case 'over':

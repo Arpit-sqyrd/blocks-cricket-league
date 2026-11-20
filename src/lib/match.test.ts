@@ -10,7 +10,7 @@ describe('statusLine', () => {
 
   it('MR-08 dropping below 6 after teams are made says how many more to start', () => {
     expect(statusLine('teams_set', 5, 6)).toBe('1 more to start')
-    expect(statusLine('teams_set', 8, 6)).toBe('Teams are out')
+    expect(statusLine('teams_set', 8, 6)).toBe('Teams are set')
     expect(statusLine('live', 8, 6)).toBe('Match on')
   })
 })

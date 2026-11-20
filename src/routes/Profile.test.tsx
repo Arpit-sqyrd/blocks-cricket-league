@@ -126,12 +126,10 @@ describe('Profile screen', () => {
       ],
     })
     renderProfile()
-    const history = within(
-      (await screen.findByRole('heading', { name: 'Match history' })).parentElement!,
-    )
+    const history = within((await screen.findByRole('heading', { name: 'Matches' })).parentElement!)
     expect(history.getByText('Won')).toBeTruthy()
     expect(history.getByText('72/4 v 64/5')).toBeTruthy()
-    expect(history.getByText('No score kept')).toBeTruthy()
+    expect(history.getByText('Not scored')).toBeTruthy()
     // The per-match ratings stay in the Form chart only.
     expect(history.queryByText(/\d\.\d · \d\.\d/)).toBeNull()
   })

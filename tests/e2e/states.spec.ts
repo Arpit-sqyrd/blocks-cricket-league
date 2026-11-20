@@ -51,7 +51,7 @@ async function shot(page: Page, name: string) {
 test('Task 21 empty data: each screen says so instead of breaking', async ({ page }) => {
   await fakeEmpty(page, PAST)
   const cases: [string, string | RegExp][] = [
-    ['/', 'Propose one and your teammates get a notification.'],
+    ['/', 'Propose one and everyone gets notified.'],
     ['/rankings', 'No one is ranked yet.'],
     ['/rate', 'You’re all caught up. Nobody is waiting on your ratings.'],
     ['/me', 'No matches yet.'],

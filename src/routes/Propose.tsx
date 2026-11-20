@@ -1,13 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { useMe } from '../auth/session.ts'
+import { playersQuery, showTips, useMe } from '../auth/session.ts'
 import { Counter } from '../components/Ground.tsx'
 import { Icon, type IconName } from '../components/Icon.tsx'
 import { TitleBar } from '../components/TitleBar.tsx'
 import { api } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
 import { formatDateTime } from '../lib/format.ts'
+import { photoOf } from '../lib/players.ts'
 import ui from '../styles/ui.module.css'
 import styles from './Propose.module.css'
 
@@ -40,6 +41,7 @@ const CHOICES: { when: When; label: string; icon: IconName }[] = [
 
 export default function Propose() {
   const { data: me } = useMe()
+  const players = useQuery(playersQuery)
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   // Now is selected first (Jerry, 2026-11-17): most matches are proposed at the ground.
@@ -86,7 +88,6 @@ export default function Propose() {
       <TitleBar back="/" backLabel="Back to Home" />
       <header className={styles.header}>
         <h1>Propose a match</h1>
-        <p className={ui.caption}>You’re counted in. Everyone gets a notification.</p>
       </header>
       <form className={styles.form} onSubmit={submit} noValidate>
         <div className={styles.group}>
@@ -145,10 +146,17 @@ export default function Propose() {
           </label>
         </div>
         <div className={`${ui.card} ${ui.row} ${styles.summary}`}>
-          {me && <Counter name={me.name} me showName={false} />}
+          {me && (
+            <Counter name={me.name} me showName={false} photo={photoOf(players.data, me.id)} />
+          )}
           <span className={ui.grow}>
             <span className={styles.summaryTitle}>{summary}</span>
-            <span className={ui.caption}>Make teams once {me?.config.min_players ?? 6} are in</span>
+            {/* A first-visit tip (Task 48): gone after your 2nd match. */}
+            {showTips(me) && (
+              <span className={ui.caption}>
+                Make teams once {me?.config.min_players ?? 6} are in
+              </span>
+            )}
           </span>
         </div>
         <p className={styles.error} role="alert">

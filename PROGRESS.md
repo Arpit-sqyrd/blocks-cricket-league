@@ -98,7 +98,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6j — You, your photo, and how you take part
 
-- [ ] 48. Photo, name, player or spectator — plus the alerts sheet after approval and keep-awake while scoring. Proposed 2026-11-19, waiting for Jerry's approval.
+- [ ] 48. (IN PROGRESS 2026-11-20, paused at 67% usage. Done, uncommitted: api/mock contract, Counter photo prop, lib/players.ts, migration 20261125100000_you_photo_kind.sql + profile.test.sql (renames use clean_name), SPECTATOR/BAD_KIND in PLAN. Half-done, uncommitted: profile/photo/sign-up/admin screens and match-day screens (tips, spectator view, wake lock, copy, smoke fixes) — resume both helpers, then tsc/lint/vitest, mock check, commit, CI.) Photo, name, player or spectator — plus the alerts sheet after approval and keep-awake while scoring. Proposed 2026-11-19, waiting for Jerry's approval.
 
 ## Phase 7 — Ship
 

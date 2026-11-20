@@ -268,6 +268,14 @@ button.chip {
   color: var(--team-b-ink);
 }
 
+/* Task 48: a photo fills the disc inside its ring. */
+.discPhoto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 .discMe {
   box-shadow:
     0 0 0 2px var(--color-ground),
@@ -609,26 +617,29 @@ button.row[aria-pressed='true'] .cap {
   }
 }
 
-/* ---- Live ---- */
-.pop {
-  margin: 0;
-  align-self: center;
-  font-family: var(--font-heading);
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 28px;
-  letter-spacing: -0.02em;
-  animation: pop 0.4s ease-out;
+/* ---- Spectators (Task 48): one line where the switch or the buttons would be ---- */
+.watching {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  text-align: left;
 }
 
-@keyframes pop {
-  from {
-    transform: scale(0.6);
-    opacity: 0;
-  }
-  70% {
-    transform: scale(1.08);
-  }
+.watchingTitle {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.watching a {
+  color: var(--color-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- The result ---- */
@@ -749,7 +760,6 @@ button.row[aria-pressed='true'] .cap {
 
 @media (prefers-reduced-motion: reduce) {
   .stage,
-  .pop,
   .coin,
   .tossText,
   .arrive,

@@ -1,5 +1,6 @@
-/* Player stats (ground-v3.html → Player stats): a small court with the player's counter, the
-   record and form, Batting / Bowling / Fielding tabs over one scoreboard, then match history. */
+/* Player stats (task-48/you-flow.html → profileBody): the player card on the grass, one row of
+   key numbers, form, Batting / Bowling / Fielding tabs that lead with the main number, then
+   Matches. */
 .screen {
   padding-bottom: 24px;
 }
@@ -8,51 +9,165 @@
   padding: 0 var(--gutter);
 }
 
-.meTitle {
-  padding: 16px var(--gutter) 12px;
+.top {
+  padding-top: 12px;
 }
 
-.barTitle {
-  font-size: 17px;
-  line-height: 22px;
-  letter-spacing: 0;
+.gap {
+  margin-top: 14px;
+}
+
+/* The card: grass, a chalk line, the player's circle and their name on a dark board. */
+.card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 20px;
+  border-radius: var(--radius-court);
+  background: var(--grass);
   overflow: hidden;
-  text-overflow: ellipsis;
+  isolation: isolate;
 }
 
-.court {
-  height: 104px;
-  display: grid;
-  place-items: center;
-  padding: 0;
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--chalk);
+  border-radius: 14px;
+  pointer-events: none;
 }
 
-.court > * {
+.card > * {
   position: relative;
   z-index: 1;
 }
 
-.record {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  margin-top: 14px;
-}
-
-.played {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 22px;
-}
-
-.formWrap {
+.plate {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--color-board);
+}
+
+.name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  composes: tag from '../styles/ui.module.css';
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+/* Your card is one big button (the pencil marks it); it sits over the card, under nothing. */
+.card > .edit {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border: none;
+  border-radius: var(--radius-court);
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.edit:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.edit:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.pencil {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color-board);
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+
+/* Played · Won · Win rate · Runs */
+.keys {
+  margin: 14px 0 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+}
+
+.keys > div,
+.cells > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 4px;
+  min-width: 0;
+}
+
+.keys > div + div,
+.cells > div + div {
+  border-left: 1px solid var(--color-border);
+}
+
+.keys dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.keys dt,
+.cells dt,
+.main dt {
+  font-family: var(--font-heading);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+  text-align: center;
+}
+
+.record {
+  margin: 8px 0 0;
+  text-align: center;
+}
+
+.formRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  margin-top: 8px;
 }
 
 .form {
@@ -63,53 +178,93 @@
   gap: 4px;
 }
 
-.formNote {
-  font-size: 11px;
-  font-weight: 500;
+.tabs {
+  margin: 6px var(--gutter) 14px;
+}
+
+/* A tab: the main number and the best on top, the rest in one row. */
+.stat {
+  border-radius: var(--radius-md);
+  background: var(--color-panel);
+  overflow: hidden;
+}
+
+.lead {
+  margin: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.main {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+}
+
+.main dt {
+  text-align: left;
+}
+
+.main dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 52px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.best {
+  text-align: right;
+}
+
+.best dt {
+  font-size: 13px;
   color: var(--color-text-muted);
 }
 
-.tabs {
-  margin: 14px var(--gutter) 14px;
+.best dd {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
 }
 
-/* One scoreboard: three across, hairlines between, the number over its label. */
-.board {
+.cells {
   margin: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1px;
-  border-radius: var(--radius-md);
-  overflow: hidden;
-  background: var(--color-border);
 }
 
-.cell {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: center;
-  gap: 4px;
-  padding: 10px 4px 9px;
-  background: var(--color-panel);
-  text-align: center;
+.cells > div {
+  padding: 10px 4px;
+  gap: 3px;
 }
 
-.cell dt {
-  font-size: 10px;
-  letter-spacing: 0.05em;
-}
-
-.value {
+.cells dd {
   margin: 0;
-  color: var(--color-text);
+  font-family: var(--font-display);
+  font-size: 22px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
-.note {
-  padding-top: 10px;
+.emptyTitle {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .errorTitle {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
+}
+
+/* Leave the pencil its corner. */
+.card:has(.edit) {
+  padding-right: 56px;
 }

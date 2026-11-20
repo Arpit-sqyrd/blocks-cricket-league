@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
-import { playersQuery, useMe } from '../auth/session.ts'
+import { playersQuery, showTips, useMe } from '../auth/session.ts'
 import {
   api,
   type Ball,
@@ -15,6 +15,7 @@ import {
   type WicketKind,
 } from '../lib/api.ts'
 import { errorMessage } from '../lib/errors.ts'
+import { photoOf } from '../lib/players.ts'
 import {
   allowedWickets,
   ballLabel,
@@ -49,6 +50,8 @@ import styles from './Score.module.css'
 // every run and decides every rule; this screen only sends what happened on each ball.
 // Look: design-reference/match-day.html (Phase 6i, Task 47): "Before the first ball", "Scoring"
 // and "Innings break", with the Wide, No ball, Out and "Who bowls next?" sheets.
+// Task 48: spectators only watch; "on strike" and the No ball rule are first-visit tips; the
+// scorer's screen stays awake while scoring.
 
 type Names = (id: string | null | undefined) => string
 type Ctx = {
@@ -57,6 +60,10 @@ type Ctx = {
   nameOf: Names
   teamName: (team: Team) => string
   meId: string | undefined
+  /** First-visit tips (Task 48): shown until your 2nd match. */
+  tips: boolean
+  /** A player's photo URL, or null for the initial. */
+  photo: (id: string) => string | null
 }
 type SheetState = null | { kind: 'extra'; extra: Extra } | { kind: 'wicket'; extra: Extra | null }
 /** The short message after each ball. It never carries Undo: that lives top right (DAY-05). */
@@ -66,6 +73,46 @@ const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boo
 const BTN = cx(ui.btn, ui.primary)
 const BTN_2 = cx(ui.btn, ui.secondary, ui.sm)
 const TOAST_MS = 4_000
+
+type Lock = { release: () => Promise<void> }
+type WakeLockApi = { request: (type: 'screen') => Promise<Lock> }
+
+/**
+ * Task 48 (PROF-14): keep the scorer's screen on while `active` (Screen Wake Lock API, where the
+ * browser has it). The browser drops the lock when the app goes to the back, so it's taken again
+ * when the page is visible; released when scoring ends or the screen closes. Errors are ignored:
+ * at worst the phone dims as it always did.
+ */
+function useWakeLock(active: boolean) {
+  useEffect(() => {
+    const wakeLock = (navigator as Navigator & { wakeLock?: WakeLockApi }).wakeLock
+    if (!active || !wakeLock) return
+    let lock: Lock | null = null
+    let done = false
+    const take = () => {
+      Promise.resolve()
+        .then(() => wakeLock.request('screen'))
+        .then(
+          (taken) => {
+            if (done) void taken.release().catch(() => {})
+            else lock = taken
+          },
+          () => {},
+        )
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') take()
+    }
+    take()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      done = true
+      document.removeEventListener('visibilitychange', onVisible)
+      void lock?.release().catch(() => {})
+      lock = null
+    }
+  }, [active])
+}
 
 export default function ScoreScreen() {
   const { matchId } = useParams()
@@ -97,6 +144,8 @@ function ScoreView({ matchId }: { matchId: string }) {
   const [toast, setToast] = useState<Toast | null>(null)
   // At the innings break the scorer taps "Start second innings" to get its openers and bowler.
   const [secondSetup, setSecondSetup] = useState(false)
+  // You're the scorer of a live match: keep the screen awake (Task 48).
+  useWakeLock(live && !!score.data && score.data.scorer_id === me?.id)
 
   // The toast leaves on its own after a few seconds; a new ball restarts the clock.
   useEffect(() => {
@@ -184,8 +233,12 @@ function ScoreView({ matchId }: { matchId: string }) {
     nameOf,
     teamName: (team) => teamLabel(team, match, nameOf),
     meId: me?.id,
+    tips: showTips(me),
+    photo: (id) => photoOf(players.data, id),
   }
-  const amIn = participants.some((p) => p.player_id === me?.id && !p.left_at)
+  // Spectators (Task 48) watch: no scoring and no take over.
+  const amIn =
+    me?.kind !== 'spectator' && participants.some((p) => p.player_id === me?.id && !p.left_at)
   const sc = score.data ?? null
   const busy = act.isPending
   const run = (call: () => Promise<Score | null>, after?: () => void) =>
@@ -242,7 +295,7 @@ function ScoreView({ matchId }: { matchId: string }) {
       ) : (
         inBody(
           <p className={ui.caption}>
-            {live ? 'Nobody is scoring this match yet.' : 'This match wasn’t scored.'}
+            {live ? 'Nobody’s scoring yet.' : 'This match wasn’t scored.'}
           </p>,
         )
       )
@@ -328,14 +381,18 @@ function ScoreView({ matchId }: { matchId: string }) {
     <section className={cx(styles.screen, padding && styles.screenPad)}>
       {bar(right)}
       {content}
-      {/* Always in the page so screen readers hear each new message. */}
+      {/* Always in the page so screen readers hear each new message. The dot's label is drawn by
+          CSS, not text, so the message reads as just its words ("2 runs to Karan", not "22 runs
+          to Karan": smoke test 2026-11-20). */}
       <div className={styles.toastRegion} role="status">
         {toast && (
           <div className={styles.toast} key={toast.id}>
             {toast.dot && (
-              <span className={cx(styles.toastDot, toast.dot.className)} aria-hidden="true">
-                {toast.dot.label}
-              </span>
+              <span
+                className={cx(styles.toastDot, toast.dot.className)}
+                data-label={toast.dot.label}
+                aria-hidden="true"
+              />
             )}
             <span className={ui.grow}>{toast.text}</span>
           </div>
@@ -378,14 +435,9 @@ function ballToast(ball: BallInput, innings: Innings, nameOf: Names): Omit<Toast
   if (ball.extra === 'wide') return { text: extraRuns > 0 ? `Wide + ${extraRuns}` : 'Wide', dot }
   if (ball.extra === 'no_ball')
     return { text: ball.runs > 0 ? `No ball + ${ball.runs} to ${striker}` : 'No ball', dot }
-  const words =
-    ball.runs === 0
-      ? 'Dot ball'
-      : ball.runs === 4
-        ? 'Four'
-        : ball.runs === 6
-          ? 'Six'
-          : runsName(ball.runs)
+  // A dot ball needs no name (copy-audit.json); runs keep the batter's.
+  if (ball.runs === 0) return { text: 'Dot ball', dot }
+  const words = ball.runs === 4 ? 'Four' : ball.runs === 6 ? 'Six' : runsName(ball.runs)
   return { text: `${words} to ${striker}`, dot }
 }
 
@@ -452,13 +504,9 @@ function Setup({
     <>
       <div className={styles.body}>
         <div>
-          <h2 className={ui.title}>{first ? 'Second innings' : 'Before the first ball'}</h2>
-          <p className={styles.cap}>
-            {first
-              ? `${ctx.teamName(battingTeam)} need ${target} to win.`
-              : 'Filled in for you. Change anything, then start.'}{' '}
-            You’re scoring; anyone in the match can take over.
-          </p>
+          {/* The target was on the break screen just before (copy-regulars.json). */}
+          <h2 className={ui.title}>{first ? 'Second innings' : 'First innings'}</h2>
+          {first && <p className={ui.srOnly}>{`${ctx.teamName(battingTeam)} need ${target}`}</p>}
         </div>
         {!first && (
           <>
@@ -512,11 +560,7 @@ function Setup({
           ctx={ctx}
           group="Opening batters"
           label={`Openers · ${ctx.teamName(battingTeam)} · pick 2`}
-          hint={
-            openers.length === 2
-              ? `${ctx.nameOf(openers[0])} faces the first ball.`
-              : 'Your first pick takes strike.'
-          }
+          hint={openers.length === 2 ? `${ctx.nameOf(openers[0])} on strike` : undefined}
           team={battingTeam}
           ids={batting}
           chosen={openers}
@@ -594,7 +638,11 @@ function Chips({
                 className={cx(styles.disc, team === 'A' ? styles.discA : styles.discB)}
                 aria-hidden="true"
               >
-                {name.slice(0, 1).toUpperCase()}
+                {ctx.photo(id) ? (
+                  <img className={styles.discPhoto} src={ctx.photo(id)!} alt="" />
+                ) : (
+                  name.slice(0, 1).toUpperCase()
+                )}
               </span>
               {name}
             </button>
@@ -849,11 +897,12 @@ function ExtraSheet({
   const penalty = `${PENALTY} run${PENALTY === 1 ? '' : 's'} to the team`
   return (
     <Sheet title={wide ? 'Wide' : 'No ball'} onClose={onClose}>
-      <p className={styles.cap}>
-        {wide
-          ? `${penalty}, plus any runs they ran.`
-          : `${penalty}. Runs off the bat go to ${ctx.nameOf(innings.striker_id)}. No free hit.`}
-      </p>
+      {/* The No ball rule is a first-visit tip; the wide's is gone for everyone (Task 48). */}
+      {!wide && ctx.tips && (
+        <p className={styles.cap}>
+          {`${penalty}. Runs off the bat go to ${ctx.nameOf(innings.striker_id)}.`}
+        </p>
+      )}
       <Opts
         label={wide ? 'Runs they ran' : 'Runs off the bat'}
         four
@@ -920,15 +969,8 @@ function WicketSheet({
     })
 
   return (
+    // The How options list only what's allowed, so no line explains it (copy-regulars.json).
     <Sheet title="Out" onClose={onClose}>
-      {extra && (
-        <p className={styles.cap}>
-          On a {extra === 'wide' ? 'wide' : 'no ball'}
-          {innings.free_hit ? ' (free hit)' : ''}: only{' '}
-          {kinds.map((k) => WICKET_NAMES[k].toLowerCase()).join(' or ')}.
-        </p>
-      )}
-      {!extra && innings.free_hit && <p className={styles.cap}>Free hit: only a run out.</p>}
       <Opts
         label="How"
         options={kinds.map((k) => ({ id: k, name: WICKET_NAMES[k] }))}
@@ -967,7 +1009,7 @@ function WicketSheet({
         </>
       )}
       {last ? (
-        <p className={styles.cap}>That’s the last wicket: the innings ends.</p>
+        <p className={styles.cap}>Last wicket. Innings ends.</p>
       ) : (
         <Opts label="Next batter" options={comingIn.map(name)} chosen={[next]} onPick={setNext} />
       )}
@@ -1003,10 +1045,7 @@ function BowlerSheet({
   const last = innings.last_over_bowler_id
   return (
     <Sheet title="Who bowls next?">
-      <p className={styles.cap}>
-        End of over {overLabel(innings.legal_balls)}. {ctx.teamName(innings.batting_team)}{' '}
-        {total(innings)}.
-      </p>
+      <p className={styles.cap}>End of over {overLabel(innings.legal_balls)}</p>
       <Opts
         label="Bowler"
         showLabel={false}
@@ -1024,7 +1063,8 @@ function BowlerSheet({
 
 // ---------------------------------------------------------------- the scorer's header and batters
 
-/** "Team Priya · over 4, ball 5" over the total; on the right what's needed, or the overs. */
+/** "Team Priya" over the total; on the right the overs, or what's needed while chasing (then the
+ * left adds "over 4, ball 5", since the right no longer shows the overs). */
 function ScoreHead({ ctx, score, innings }: { ctx: Ctx; score: Score; innings: Innings }) {
   const legal = innings.legal_balls
   const chasing = innings.number === 2 && score.target != null
@@ -1032,8 +1072,8 @@ function ScoreHead({ ctx, score, innings }: { ctx: Ctx; score: Score; innings: I
     <div className={styles.head}>
       <div className={styles.headLeft}>
         <p className={styles.cap}>
-          {ctx.teamName(innings.batting_team)} · over {Math.floor(legal / 6) + 1}, ball{' '}
-          {(legal % 6) + 1}
+          {ctx.teamName(innings.batting_team)}
+          {chasing && ` · over ${Math.floor(legal / 6) + 1}, ball ${(legal % 6) + 1}`}
         </p>
         <p className={styles.total}>{total(innings)}</p>
       </div>
@@ -1069,7 +1109,9 @@ function Batters({ ctx, innings }: { ctx: Ctx; innings: Innings }) {
       <li className={styles.batter} key={id}>
         <span className={onStrike ? styles.strike : styles.strikeOff} aria-hidden="true" />
         <span className={styles.batterName}>{ctx.nameOf(id)}</span>
-        {onStrike && <span className={styles.onStrike}> on strike</span>}{' '}
+        {/* The gold dot marks the striker; the words are a first-visit tip (screen readers
+            always hear them). */}
+        {onStrike && <span className={ctx.tips ? styles.onStrike : ui.srOnly}> on strike</span>}{' '}
         <span className={styles.fig}>
           {b?.runs ?? 0} <small>({b?.balls ?? 0})</small>
         </span>
@@ -1146,13 +1188,15 @@ function LiveView({ ctx, score }: { ctx: Ctx; score: Score }) {
   const need = needText(score)
   const rrr = requiredRate(score)
   const crr = runRate(cur)
+  // A headline only when it says something the label and the numbers above don't: the result or
+  // the break. "Team X batting" and "need N from M balls" repeated them (smoke test 2026-11-20).
   const headline = score.result
     ? resultText(score.result, ctx.teamName)
-    : (need &&
-        `${ctx.teamName(cur.batting_team)} ${need.charAt(0).toLowerCase()}${need.slice(1)}`) ||
-      (cur.ended && cur.number === 1
-        ? `Innings break · ${ctx.teamName(other(cur.batting_team))} need ${score.target ?? cur.runs + 1}`
-        : `${ctx.teamName(cur.batting_team)} batting`)
+    : cur.ended && cur.number === 1
+      ? `Innings break · ${ctx.teamName(other(cur.batting_team))} need ${score.target ?? cur.runs + 1}`
+      : null
+  const chaseWords =
+    need && `${ctx.teamName(cur.batting_team)} ${need.charAt(0).toLowerCase()}${need.slice(1)}`
   const atCrease = !cur.ended && !score.result
   const striker = cur.batters.find((b) => b.player_id === cur.striker_id)
   const nonStriker = cur.batters.find((b) => b.player_id === cur.non_striker_id)
@@ -1204,16 +1248,19 @@ function LiveView({ ctx, score }: { ctx: Ctx; score: Score }) {
             <>
               <span>Target {score.target}</span>
               <span className={styles.bReqBig}>
-                {Math.max(0, score.target - cur.runs)} off {ballsLeft(cur)}
+                <span aria-hidden="true">
+                  {Math.max(0, score.target - cur.runs)} off {ballsLeft(cur)}
+                </span>
+                {chaseWords && <span className={ui.srOnly}>{chaseWords}</span>}
               </span>
-              {rrr && <span>Req. rate {rrr}</span>}
+              {rrr && <span>Req. RR {rrr}</span>}
             </>
           ) : (
             crr && <span>Run rate {crr}</span>
           )}
         </div>
       </div>
-      <p className={styles.bHeadline} aria-live="polite">
+      <p className={headline ? styles.bHeadline : ui.srOnly} aria-live="polite">
         {headline}
       </p>
       {atCrease && cur.free_hit && <p className={styles.bFreeHit}>Free hit</p>}
@@ -1380,17 +1427,17 @@ export function MatchScoreCard({
           </span>
         </div>
       ))}
-      <p className={ui.headline}>
-        {score.result
-          ? resultText(score.result, teamName)
-          : (need ??
-            (cur.ended && cur.number === 1
-              ? `Target ${score.target ?? cur.runs + 1}`
-              : `${teamName(cur.batting_team)} batting`))}
-      </p>
+      {/* No "Team X batting": the line above names the side with its score. */}
+      {(score.result || need || (cur.ended && cur.number === 1)) && (
+        <p className={ui.headline}>
+          {score.result
+            ? resultText(score.result, teamName)
+            : (need ?? `Target ${score.target ?? cur.runs + 1}`)}
+        </p>
+      )}
       <Link to={link} className={BTN_2}>
         {live && score.scorer_id === meId
-          ? 'Open scoring ›'
+          ? 'Back to scoring ›'
           : live
             ? 'Live score ›'
             : 'Scorecard ›'}

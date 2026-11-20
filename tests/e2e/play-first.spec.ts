@@ -44,7 +44,8 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
   await page.reload()
   // Task 47: Step 1 captains (the suggested pair), Step 2 the toss, Step 3 picking.
   await page.getByRole('button', { name: 'Make teams' }).click()
-  await expect(page.getByText('Step 1 of 3')).toBeVisible()
+  // "Step 1 of 3" is a first-visit tip (Task 48), so it depends on Sachin's matches played.
+  await expect(page.getByRole('heading', { level: 1, name: 'Captains' })).toBeVisible()
   await page.getByRole('button', { name: 'Toss for first pick' }).click()
 
   // PICK-01: captains and the toss; no balance meter while ratings are off (OFF-09).
@@ -110,9 +111,12 @@ test('PICK-14 RES-01 STAT-07 play first: propose, pick teams in turns, start, en
     .click()
   await expect(page.getByRole('heading', { level: 1, name: captainA })).toBeVisible()
   // Other specs leave matches for the fixture players, so check this match's own history row.
-  await expect(page.getByText(/^\d+ match(es)?$/)).toBeVisible()
-  await expect(page.getByText(/^\d+ won · \d+ lost$/)).toBeVisible()
+  // Task 48: the key numbers row (Played · Won · Win rate · Runs).
+  await expect(page.getByText('Played', { exact: true })).toBeVisible()
+  await expect(page.getByText('Win rate', { exact: true })).toBeVisible()
+  // The unscored match: a dash, read as "Not scored", and no W / L / T.
   const row = page.locator(`a[href="/matches/${matchId}"]`)
-  await expect(row.getByText('No score kept')).toBeVisible()
+  await expect(row.getByText('Not scored', { exact: true })).toHaveCount(1)
+  await expect(row.getByText('–', { exact: true })).toBeVisible()
   await expect(row.getByText(/^(Won|Lost|Tied)$/)).toHaveCount(0)
 })

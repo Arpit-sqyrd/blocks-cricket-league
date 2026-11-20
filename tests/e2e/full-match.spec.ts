@@ -176,9 +176,7 @@ test('E2E-01 full match: propose, join, teams, swap, start, undo, over, play aga
       await page.getByRole('button', { name: 'Start match' }).click()
       // Task 47: Start match asks once, in a sheet.
       const sheet = page.getByRole('dialog', { name: 'Start the match?' })
-      await expect(
-        sheet.getByText(/^8 players, \d v \d\. Teams can’t change after this\.$/),
-      ).toBeVisible()
+      await expect(sheet.getByText(/^\d v \d\. Teams lock after this\.$/)).toBeVisible()
       await sheet.getByRole('button', { name: 'Start', exact: true }).click()
     }
     await start(sachin)

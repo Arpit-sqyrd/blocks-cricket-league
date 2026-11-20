@@ -16,6 +16,7 @@ vi.mock('../lib/api.ts', () => ({
     adminDecideReset: vi.fn(),
     adminSetAdmin: vi.fn(),
     adminSetActive: vi.fn(),
+    adminRemoveAvatar: vi.fn(),
   },
 }))
 
@@ -41,20 +42,24 @@ function renderAdmin() {
 
 beforeEach(() => {
   vi.mocked(api.adminListRequests).mockResolvedValue({
-    joins: [{ id: 'j1', display_name: 'Rahul', created_at: '2026-11-10T10:00:00Z' }],
+    joins: [
+      { id: 'j1', display_name: 'Rahul', created_at: '2026-11-10T10:00:00Z', kind: 'spectator' },
+    ],
     resets: [
       { id: 'r1', player_id: 'p-Dev', display_name: 'Dev', created_at: '2026-11-10T10:05:00Z' },
     ],
   })
   vi.mocked(api.adminListPlayers).mockResolvedValue([
     { id: 'p-Aman', display_name: 'Aman', is_admin: true, active: true },
-    { id: 'p-Priya', display_name: 'Priya', is_admin: false, active: true },
+    { id: 'p-Priya', display_name: 'Priya', is_admin: false, active: true, avatar_version: 3 },
+    { id: 'p-Kabir', display_name: 'Kabir', is_admin: false, active: true, kind: 'spectator' },
   ])
   for (const fn of [
     api.adminDecideJoin,
     api.adminDecideReset,
     api.adminSetAdmin,
     api.adminSetActive,
+    api.adminRemoveAvatar,
   ]) {
     vi.mocked(fn).mockResolvedValue(undefined)
   }
@@ -65,13 +70,13 @@ afterEach(() => {
 })
 
 describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
-  it('AUTH-24 Reject asks first with action-labelled buttons; Keep waiting changes nothing', async () => {
+  it('AUTH-24 Reject asks first with action-labelled buttons; Keep request changes nothing', async () => {
     const confirmSpy = vi.spyOn(window, 'confirm')
     const user = renderAdmin()
     await user.click(await screen.findByRole('button', { name: 'Reject Rahul' }))
     const box = screen.getByRole('group', { name: 'Reject request' })
     expect(within(box).getByText(/Reject Rahul’s request\?/)).toBeTruthy()
-    await user.click(within(box).getByRole('button', { name: 'Keep waiting' }))
+    await user.click(within(box).getByRole('button', { name: 'Keep request' }))
     expect(screen.queryByRole('group', { name: 'Reject request' })).toBeNull()
     expect(api.adminDecideJoin).not.toHaveBeenCalled()
     expect(confirmSpy).not.toHaveBeenCalled()
@@ -99,5 +104,27 @@ describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
     await user.click(await screen.findByRole('button', { name: 'Approve Rahul' }))
     expect(api.adminDecideJoin).toHaveBeenCalledWith('j1', true)
     expect(screen.queryByRole('group')).toBeNull()
+  })
+
+  it('PROF-02 requests and players show Spectator; your own row has no Remove', async () => {
+    renderAdmin()
+    expect(await screen.findByText(/^Spectator · /)).toBeTruthy() // Rahul's request
+    expect(await screen.findByText('Kabir')).toBeTruthy()
+    expect(screen.getByText('Spectator')).toBeTruthy() // Kabir's row; plain players carry no tag
+    expect(screen.queryByText('Player')).toBeNull()
+    expect(screen.getByText('Aman (you)')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Remove: Aman' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove admin: Aman' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Remove: Priya' })).toBeTruthy()
+  })
+
+  it('PROF-05 an admin removes someone’s photo after a confirm', async () => {
+    const user = renderAdmin()
+    expect(screen.queryByRole('button', { name: 'Remove photo: Kabir' })).toBeNull()
+    await user.click(await screen.findByRole('button', { name: 'Remove photo: Priya' }))
+    expect(api.adminRemoveAvatar).not.toHaveBeenCalled()
+    const box = screen.getByRole('group', { name: 'Remove photo' })
+    await user.click(within(box).getByRole('button', { name: 'Remove photo' }))
+    expect(api.adminRemoveAvatar).toHaveBeenCalledWith('p-Priya')
   })
 })

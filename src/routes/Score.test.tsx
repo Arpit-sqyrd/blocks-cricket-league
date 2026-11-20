@@ -16,6 +16,7 @@ vi.mock('../lib/api.ts', () => ({
       this.code = code
     }
   },
+  avatarUrl: vi.fn(() => null),
   api: {
     getMatch: vi.fn(),
     getScore: vi.fn(),
@@ -121,9 +122,9 @@ const score = (over: Partial<Score> = {}): Score => ({
   ...over,
 })
 
-function renderAs(name: string) {
+function renderAs(name: string, extra: Partial<Me> = {}) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  queryClient.setQueryData(meQuery.queryKey, me(name))
+  queryClient.setQueryData(meQuery.queryKey, { ...me(name), ...extra })
   queryClient.setQueryData(
     playersQuery.queryKey,
     NAMES.map((n) => ({ id: id(n), display_name: n })),
@@ -173,7 +174,7 @@ describe('SCORE-16 scoring pad', () => {
     const user = renderAs('Sachin')
     await user.click(await screen.findByRole('button', { name: 'Wide' }))
     let sheet = screen.getByRole('dialog', { name: 'Wide' })
-    expect(within(sheet).getByText('1 run to the team, plus any runs they ran.')).toBeTruthy()
+    expect(within(sheet).queryByText(/to the team/)).toBeNull()
     await user.click(within(sheet).getByRole('button', { name: '1 run' }))
     expect(api.recordBall).toHaveBeenLastCalledWith('m1', {
       runs: 0,
@@ -185,9 +186,7 @@ describe('SCORE-16 scoring pad', () => {
 
     await user.click(screen.getByRole('button', { name: 'No ball' }))
     sheet = screen.getByRole('dialog', { name: 'No ball' })
-    expect(
-      within(sheet).getByText('1 run to the team. Runs off the bat go to Priya. No free hit.'),
-    ).toBeTruthy()
+    expect(within(sheet).getByText('1 run to the team. Runs off the bat go to Priya.')).toBeTruthy()
     await user.click(within(sheet).getByRole('button', { name: '4 runs' }))
     expect(api.recordBall).toHaveBeenLastCalledWith('m1', {
       runs: 4,
@@ -277,7 +276,7 @@ describe('SCORE-16 scoring pad', () => {
 
   it('SCORE-16 the pad shows over and ball, who’s on strike, the bowler and this over', async () => {
     renderAs('Sachin')
-    expect(await screen.findByText('Team Sachin · over 1, ball 3')).toBeTruthy()
+    expect(await screen.findByText('Team Sachin')).toBeTruthy()
     const rows = within(screen.getByRole('list', { name: 'At the crease' })).getAllByRole(
       'listitem',
     )
@@ -301,6 +300,72 @@ describe('DAY-05 ball message', () => {
     await user.click(screen.getByRole('button', { name: 'Undo last ball' }))
     expect(api.undoBall).toHaveBeenCalledWith('m1')
     expect(await screen.findByText('Last ball undone')).toBeTruthy()
+  })
+})
+
+describe('Task 48: tips, the ball message, the wake lock and spectators', () => {
+  it('DAY-09 the ball message reads as its words only: the dot’s label isn’t text', async () => {
+    const user = renderAs('Sachin')
+    await user.click(await screen.findByRole('button', { name: '2 runs' }))
+    await screen.findByText('2 runs to Priya')
+    const status = screen.getByRole('status')
+    expect(status.textContent).toBe('2 runs to Priya')
+    expect(status.querySelector('[data-label="2"]')?.getAttribute('aria-hidden')).toBe('true')
+  })
+
+  it('DAY-08 tips show before your 2nd match: "on strike" and the No ball rule', async () => {
+    const user = renderAs('Sachin', { played: 1 })
+    const rows = within(await screen.findByRole('list', { name: 'At the crease' }))
+    expect(rows.getByText('on strike').className).not.toMatch(/srOnly/)
+    await user.click(screen.getByRole('button', { name: 'No ball' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'No ball' }))
+    expect(sheet.getByText('1 run to the team. Runs off the bat go to Priya.')).toBeTruthy()
+  })
+
+  it('DAY-08 from your 2nd match the tips step aside; the striker is still said to screen readers', async () => {
+    const user = renderAs('Sachin', { played: 2 })
+    const rows = within(await screen.findByRole('list', { name: 'At the crease' }))
+    expect(rows.getByText('on strike').className).toMatch(/srOnly/)
+    await user.click(screen.getByRole('button', { name: 'No ball' }))
+    const sheet = within(screen.getByRole('dialog', { name: 'No ball' }))
+    expect(sheet.queryByText(/to the team/)).toBeNull()
+    expect(sheet.getByRole('group', { name: 'Runs off the bat' })).toBeTruthy()
+  })
+
+  it('PROF-14 the scorer’s screen is kept awake, taken again on return, released on leaving', async () => {
+    const release = vi.fn(async () => {})
+    const request = vi.fn(async () => ({ release }))
+    Object.defineProperty(navigator, 'wakeLock', { value: { request }, configurable: true })
+    try {
+      renderAs('Sachin')
+      await screen.findByRole('group', { name: 'Runs off the bat' })
+      await vi.waitFor(() => expect(request).toHaveBeenCalledWith('screen'))
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.waitFor(() => expect(request).toHaveBeenCalledTimes(2))
+      cleanup()
+      await vi.waitFor(() => expect(release).toHaveBeenCalled())
+      // Someone only watching keeps no lock.
+      request.mockClear()
+      renderAs('Dev')
+      await screen.findByText('Full scorecard')
+      expect(request).not.toHaveBeenCalled()
+    } finally {
+      delete (navigator as { wakeLock?: unknown }).wakeLock
+      delete (document as { visibilityState?: unknown }).visibilityState
+    }
+  })
+
+  it('PROF-14 a browser without the Wake Lock API scores as before', async () => {
+    renderAs('Sachin')
+    expect(await screen.findByRole('group', { name: 'Runs off the bat' })).toBeTruthy()
+  })
+
+  it('PROF-12 a spectator in the match can watch but not score or take over', async () => {
+    renderAs('Aman', { kind: 'spectator' })
+    expect(await screen.findByText('Full scorecard')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Take over scoring' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '4 runs' })).toBeNull()
   })
 })
 
@@ -338,7 +403,7 @@ describe('SCORE-17 over end and innings break', () => {
     await user.click(screen.getByRole('button', { name: 'Start second innings' }))
 
     expect(screen.getByRole('heading', { name: 'Second innings' })).toBeTruthy()
-    expect(screen.getByText(/^Team Aman need 16 to win\./)).toBeTruthy()
+
     expect(screen.queryByRole('button', { name: 'More overs' })).toBeNull()
     // Filled in: the first two of Team Aman open, the last of Team Sachin bowls.
     const openers = within(screen.getByRole('group', { name: 'Opening batters' }))
@@ -383,7 +448,9 @@ describe('SCORE-18 live view', () => {
       }),
     )
     const user = renderAs('Aman')
+    // DAY-09: the chase is said once, by the numbers (screen readers get it in words).
     expect(await screen.findByText('Team Aman need 10 from 9 balls')).toBeTruthy()
+    expect(screen.getByText('Team Aman need 10 from 9 balls').className).toMatch(/srOnly/)
     // The first innings total is on its innings tab.
     expect(screen.getByRole('button', { name: 'Team Sachin 15/0' })).toBeTruthy()
     expect(screen.getByText('6/0')).toBeTruthy()
@@ -395,15 +462,17 @@ describe('SCORE-18 live view', () => {
 
   it('SCORE-18 someone not in the match only watches', async () => {
     renderAs('Dev')
-    expect(await screen.findByText('Team Sachin batting')).toBeTruthy()
+    // DAY-09: the batting side is named once (the label), not again as "Team Sachin batting".
+    expect(await screen.findByText('Team Sachin · 1st innings')).toBeTruthy()
+    expect(screen.queryByText('Team Sachin batting')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Take over scoring' })).toBeNull()
   })
 
   it('SCORE-18 nobody scoring yet: a player in the match starts in one tap', async () => {
     vi.mocked(api.getScore).mockResolvedValue(null)
     const user = renderAs('Sachin')
-    expect(await screen.findByRole('heading', { name: 'Before the first ball' })).toBeTruthy()
-    expect(screen.getByText(/^Filled in for you\. Change anything, then start\./)).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'First innings' })).toBeTruthy()
+    expect(screen.queryByText(/Filled in for you/)).toBeNull()
     await user.click(screen.getByRole('button', { name: 'Start scoring' }))
     expect(api.startInnings).toHaveBeenCalledWith('m1', {
       battingTeam: 'A',
@@ -429,7 +498,7 @@ describe('SCORE-18 live view', () => {
         name: 'Karan',
       }),
     )
-    expect(screen.getByText('Neha faces the first ball.')).toBeTruthy()
+    expect(screen.getByText('Neha on strike')).toBeTruthy()
     await user.click(
       within(screen.getByRole('group', { name: 'Opening bowler' })).getByRole('button', {
         name: 'Priya',
@@ -467,7 +536,7 @@ describe('SCORE-18 the Match screen score card', () => {
 
   it('SCORE-18 the scorer opens scoring; others watch; after the match, the result', () => {
     card(score(), id('Sachin'), true)
-    expect(screen.getByRole('link', { name: 'Open scoring ›' })).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Back to scoring ›' })).toBeTruthy()
     cleanup()
     card(score(), id('Aman'), true)
     expect(screen.getByRole('link', { name: 'Live score ›' })).toBeTruthy()

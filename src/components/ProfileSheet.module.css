@@ -1,0 +1,237 @@
+/* Your profile (you-flow.html → the 'profile', 'photo' and 'name' sheets). The sheet itself, its
+   title, hint, actions and message come from Sheet.module.css. */
+
+/* A row that opens Photo or Name: what it is on the left, the value and a chevron on the right. */
+.prow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-panel-raised);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.prow > :first-child {
+  min-width: 0;
+}
+
+.k {
+  font-family: var(--font-heading);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.v {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-left: auto;
+  color: var(--color-text-muted);
+  font-size: 14px;
+}
+
+.v svg {
+  flex: none;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.label {
+  composes: label from '../styles/ui.module.css';
+  margin: 0;
+}
+
+/* Player / Spectator: the app's segmented choice, gold when chosen (gold means you). */
+.seg {
+  composes: seg from '../styles/ui.module.css';
+}
+
+.segItem {
+  composes: segItem from '../styles/ui.module.css';
+}
+
+.seg .segItem[aria-pressed='true'] {
+  background: var(--color-gold);
+  color: var(--color-gold-ink);
+}
+
+.segItem:disabled {
+  cursor: default;
+}
+
+/* The switch to spectator asks right here, under the choice. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-panel-raised);
+  animation: confirm-in 0.18s ease-out;
+}
+
+.confirmText {
+  margin: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+@keyframes confirm-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+/* Name */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fieldLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.field {
+  min-height: var(--tap-target);
+  width: 100%;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-ground);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming into the field */
+}
+
+.field:focus {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 1px;
+}
+
+.bad {
+  border-color: var(--color-negative);
+}
+
+/* Photo: your circle as it is now, or the crop box while fitting a new one. */
+.current {
+  display: grid;
+  place-items: center;
+  padding: 8px 0;
+}
+
+/* The crop box: the circle is 78.4% of it (src/lib/avatar.ts → CIRCLE); the dark margin shows
+   what will be cut off. */
+.crop {
+  position: relative;
+  align-self: center;
+  width: min(250px, 100%);
+  aspect-ratio: 1;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-deep);
+  touch-action: none;
+  cursor: grab;
+}
+
+.crop:active {
+  cursor: grabbing;
+}
+
+.crop:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.cropImg {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.mask {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle closest-side,
+    transparent 78.4%,
+    rgba(0, 0, 0, 0.6) calc(78.4% + 1px)
+  );
+}
+
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 78.4%;
+  height: 78.4%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px #fff;
+  pointer-events: none;
+}
+
+.zoom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.zoom input {
+  flex: 1;
+  min-height: var(--tap-target);
+  accent-color: var(--color-gold);
+}
+
+.center {
+  text-align: center;
+}
+
+/* Upload: a label wrapping a hidden file input, so the whole row opens the picker. */
+.upload {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap-target);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border);
+  background: var(--color-panel-raised);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.upload:focus-within {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+.file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}

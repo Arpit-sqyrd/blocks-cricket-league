@@ -218,6 +218,14 @@
   color: var(--team-b-ink);
 }
 
+/* Task 48: a photo fills the disc inside its white ring. */
+.discPhoto {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
 /* ---------------------------------------------------------------- innings break */
 
 .result {
@@ -550,6 +558,11 @@
 
 .toastDot {
   flex: none;
+}
+
+/* The dot's label is drawn, not text, so screen readers read only the message's words. */
+.toastDot::after {
+  content: attr(data-label);
 }
 
 @keyframes toast-in {

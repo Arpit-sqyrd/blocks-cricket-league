@@ -95,6 +95,7 @@ export function Counter({
   showName = true,
   note,
   onStrike = false,
+  photo = null,
 }: {
   name: string
   /** The visible name, when it differs from `name` ("Sachin (you)"). */
@@ -108,12 +109,20 @@ export function Counter({
   note?: ReactNode
   /** The batter facing (a gold ball at the counter's foot). */
   onStrike?: boolean
+  /** Task 48: the player's photo (avatarUrl); the initial shows when there's none. */
+  photo?: string | null
 }) {
   const disc = side === 'A' ? styles.a : side === 'B' ? styles.b : styles.n
   return (
     <span className={`${styles.counter} ${styles[size]}`}>
       <span className={`${styles.disc} ${disc} ${me ? styles.me : ''}`} aria-hidden="true">
-        {initials(name)}
+        {photo ? (
+          <span className={styles.photo}>
+            <img src={photo} alt="" loading="lazy" decoding="async" />
+          </span>
+        ) : (
+          initials(name)
+        )}
         {captain && <span className={styles.c}>C</span>}
         {onStrike && <span className={styles.bat} />}
       </span>

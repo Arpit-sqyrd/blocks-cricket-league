@@ -7,7 +7,10 @@ import { meQuery, type Me } from '../auth/session.ts'
 import { api, type PlayerStats as Stats } from '../lib/api.ts'
 import Player from './Player.tsx'
 
-vi.mock('../lib/api.ts', () => ({ api: { getPlayerStats: vi.fn(), getProfile: vi.fn() } }))
+vi.mock('../lib/api.ts', () => ({
+  api: { getPlayerStats: vi.fn(), getProfile: vi.fn(), listPlayers: vi.fn() },
+  avatarUrl: (id: string, v: number | null | undefined) => (v ? `https://photos.test/${id}` : null),
+}))
 
 const OFF: Me = {
   id: 'p-Aman',
@@ -20,7 +23,7 @@ const STATS: Stats = {
   player_id: 'p-Priya',
   display_name: 'Priya',
   played: 3,
-  won: 2,
+  won: 1,
   lost: 1,
   tied: 0,
   batting: {
@@ -41,7 +44,7 @@ const STATS: Stats = {
       match_id: 'm2',
       played_at: '2026-11-13T13:30:00Z',
       team: 'A',
-      captain: 'Aman',
+      captain: 'Priya',
       score: {
         runs: 72,
         wickets: 4,
@@ -63,6 +66,9 @@ const STATS: Stats = {
 }
 
 function renderPlayer(me: Me = OFF) {
+  vi.mocked(api.listPlayers).mockResolvedValue([
+    { id: 'p-Priya', display_name: 'Priya', kind: 'player', avatar_version: 2 },
+  ])
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   queryClient.setQueryData(meQuery.queryKey, me)
   render(
@@ -86,11 +92,21 @@ describe('Player stats (ratings off)', () => {
     vi.mocked(api.getPlayerStats).mockResolvedValue(STATS)
     renderPlayer()
     expect(await screen.findByRole('heading', { level: 1, name: 'Priya' })).toBeTruthy()
-    expect(screen.getByText('3 matches')).toBeTruthy()
-    expect(screen.getByText('2 won · 1 lost')).toBeTruthy()
-    // Form: letters, newest first (ground-v3.html fix 32).
+    // The card: photo, name on the board, Player and how often they've captained.
+    expect(screen.getByText('Player')).toBeTruthy()
+    expect(screen.getByText('Captain ×1')).toBeTruthy()
+    expect(document.querySelector('img[src="https://photos.test/p-Priya"]')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Edit your profile' })).toBeNull()
+    // One row of key numbers; the record adds up even with an unscored match (smoke test).
+    const key = (label: string) => screen.getAllByText(label)[0].nextSibling?.textContent
+    expect(key('Played')).toBe('3')
+    expect(key('Won')).toBe('1')
+    expect(key('Win rate')).toBe('50%')
+    expect(screen.getByText('3 played · 1 won · 1 lost · 1 not scored')).toBeTruthy()
+    // Form: letters; the order is for screen readers only.
     expect(screen.getByRole('list', { name: /newest first/ })).toBeTruthy()
-    // Batting, bowling and fielding sit behind three tabs over one scoreboard.
+    expect(screen.queryByText(/newest first/)).toBeNull()
+    // Each tab leads with its main number and the best, the rest in one row.
     const TAB = { Batting: 'Batting', Bowling: 'Bowling', Fielding: 'Fielding' } as const
     const tile = (section: keyof typeof TAB, label: string) => {
       fireEvent.click(screen.getByRole('button', { name: TAB[section] }))
@@ -98,16 +114,20 @@ describe('Player stats (ratings off)', () => {
         ?.textContent
     }
     expect(tile('Batting', 'Runs')).toBe('31')
-    expect(tile('Batting', 'Strike rate')).toBe('155.0')
+    expect(tile('Batting', 'Best')).toBe('24')
+    expect(tile('Batting', 'SR')).toBe('155.0')
     expect(tile('Batting', '4s / 6s')).toBe('3 / 2')
+    expect(tile('Bowling', 'Wickets')).toBe('3')
     expect(tile('Bowling', 'Overs')).toBe('2.2')
     expect(tile('Bowling', 'Best')).toBe('2/7')
     expect(tile('Fielding', 'Catches')).toBe('2')
+    expect(screen.queryByText(/scored live/)).toBeNull() // no footnote
+    expect(screen.getByRole('heading', { name: 'Matches' })).toBeTruthy()
     expect(screen.getByText('72/4 v 64/5')).toBeTruthy()
-    expect(screen.getByText('Won')).toBeTruthy()
+    expect(screen.getByText('Won', { selector: 'li span' })).toBeTruthy()
     // An unscored match has no result (results come only from the live score).
     expect(screen.queryByText('Lost')).toBeNull()
-    expect(screen.getByText('No score kept')).toBeTruthy()
+    expect(screen.getByText('Not scored')).toBeTruthy()
     expect(api.getProfile).not.toHaveBeenCalled()
   })
 

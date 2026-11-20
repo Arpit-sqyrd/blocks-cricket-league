@@ -33,7 +33,7 @@ const NAV = 'aria-label="Main"'
 
 describe('app shell', () => {
   it.each([
-    ['/', 'Office Cricket League'],
+    ['/', 'Hi, '],
     ['/matches/new', 'Propose a match'],
     ['/rankings', 'Rankings'],
     ['/me', 'Sachin'],

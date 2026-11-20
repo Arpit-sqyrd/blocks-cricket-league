@@ -46,8 +46,8 @@ function renderSignIn() {
   return userEvent.setup()
 }
 
-const SIGN_IN = 'I’ve played before – Sign in'
-const SIGN_UP = 'I’m new here – Sign up'
+const SIGN_IN = 'Sign in'
+const SIGN_UP = 'Sign up'
 
 /** From the welcome view to one of the two forms. */
 async function choose(user: ReturnType<typeof userEvent.setup>, choice: string) {
@@ -156,10 +156,11 @@ describe('Sign in screen', () => {
     vi.mocked(api.requestJoin).mockResolvedValue(undefined)
     const user = renderSignIn()
     await choose(user, SIGN_UP)
-    await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     expect(screen.getByRole('alert').textContent).toContain('Use 2–20 letters')
 
     await user.type(screen.getByRole('textbox', { name: 'Your name' }), ' Rahul ')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
     expect(screen.getByText('Choose a 4-digit PIN')).toBeTruthy()
     await typePin(user, '4821')
@@ -167,7 +168,42 @@ describe('Sign in screen', () => {
     expect(screen.getByRole('alert').textContent).toBe('Those PINs don’t match. Choose again.')
     await typePin(user, '4821')
     await typePin(user, '4821')
-    expect(api.requestJoin).toHaveBeenCalledWith('Rahul', '4821')
+    expect(api.requestJoin).toHaveBeenCalledWith('Rahul', '4821', 'player')
+  })
+
+  it('PROF-11 sign-up asks how you take part, Player first, and sends the choice', async () => {
+    vi.mocked(api.requestJoin).mockResolvedValue(undefined)
+    const user = renderSignIn()
+    await choose(user, SIGN_UP)
+    await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Rahul')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
+    expect(screen.getByRole('heading', { name: 'How will you take part?' })).toBeTruthy()
+    expect(screen.getByText('You can change this later under Me.')).toBeTruthy()
+    const player = screen.getByRole('radio', { name: /^Player/ }) as HTMLInputElement
+    const spectator = screen.getByRole('radio', { name: /^Spectator/ }) as HTMLInputElement
+    expect(player.checked).toBe(true)
+    await user.click(spectator)
+    // Back to the PIN and back again keeps the choice.
+    await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
+    await user.click(screen.getByRole('button', { name: 'Back' }))
+    expect((screen.getByRole('radio', { name: /^Spectator/ }) as HTMLInputElement).checked).toBe(
+      true,
+    )
+    await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
+    await typePin(user, '4821')
+    await typePin(user, '4821')
+    expect(api.requestJoin).toHaveBeenCalledWith('Rahul', '4821', 'spectator')
+  })
+
+  it('PROF-11 the waiting screen says you asked to watch', async () => {
+    vi.mocked(api.getMyAccess).mockResolvedValue({
+      ...NOBODY,
+      state: 'pending',
+      display_name: 'Rahul',
+      kind: 'spectator',
+    })
+    renderSignIn()
+    expect(await screen.findByText('Requested as Rahul, a spectator.')).toBeTruthy()
   })
 
   it('AUTH-12 a taken name sends the newcomer back to choose another', async () => {
@@ -175,6 +211,7 @@ describe('Sign in screen', () => {
     const user = renderSignIn()
     await choose(user, SIGN_UP)
     await user.type(screen.getByRole('textbox', { name: 'Your name' }), 'Rohan')
+    await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: 'Choose a PIN' }))
     await typePin(user, '4821')
     await typePin(user, '4821')
@@ -192,7 +229,7 @@ describe('Sign in screen', () => {
     })
     const user = renderSignIn()
     expect(await screen.findByRole('heading', { name: 'Waiting for approval' })).toBeTruthy()
-    expect(screen.getByText('Hi Rahul, an admin will let you in soon.')).toBeTruthy()
+    expect(screen.getByText('Requested as Rahul, a player.')).toBeTruthy()
     await user.click(screen.getByRole('button', { name: 'Cancel request' }))
     expect(api.cancelJoinRequest).toHaveBeenCalled()
   })
@@ -236,7 +273,7 @@ describe('Sign in screen', () => {
     })
     vi.mocked(api.setNewPin).mockResolvedValue(OK as never)
     const user = renderSignIn()
-    expect(await screen.findByText('Approved: choose a new PIN')).toBeTruthy()
+    expect(await screen.findByText('Choose a new PIN')).toBeTruthy()
     await typePin(user, '5555')
     await typePin(user, '5555')
     expect(api.setNewPin).toHaveBeenCalledWith('p-rohan', '5555', null)
@@ -268,7 +305,7 @@ describe('Sign in screen', () => {
     await logIn(user, 'Nobody')
     await user.click(screen.getByRole('button', { name: 'Forgot PIN?' }))
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'We couldn’t find that name. Check the spelling.',
+      'Name not found. Check the spelling.',
     )
   })
 

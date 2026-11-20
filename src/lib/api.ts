@@ -47,13 +47,24 @@ async function rows<T>(
   return data as T
 }
 
-export type Player = { id: string; display_name: string }
+/** Task 48: how someone takes part. Spectators watch only: no I'm in, never picked or captain. */
+export type Kind = 'player' | 'spectator'
+/** avatar_version: null = no photo; it changes on each upload so phones fetch the new one. */
+export type Player = {
+  id: string
+  display_name: string
+  kind?: Kind
+  avatar_version?: number | null
+}
 
 /** What this browser is (docs/PLAN.md → get_my_access): drives the sign-in screens. */
 export type Access = {
   state: 'none' | 'pending' | 'rejected' | 'player'
   display_name: string | null
   is_admin: boolean
+  /** Task 48: player or spectator, and matches finished (first-visit tips show while < 2). */
+  kind?: Kind
+  played?: number
   reset: {
     player_id: string
     display_name: string
@@ -61,10 +72,17 @@ export type Access = {
   } | null
 }
 export type NewPinResult = { ok: boolean; error: 'BAD_CODE' | null; tries_left: number | null }
-export type JoinRequest = { id: string; display_name: string; created_at: string }
+export type JoinRequest = { id: string; display_name: string; created_at: string; kind?: Kind }
 export type ResetRequest = JoinRequest & { player_id: string }
 export type AdminRequests = { joins: JoinRequest[]; resets: ResetRequest[] }
-export type AdminPlayer = { id: string; display_name: string; is_admin: boolean; active: boolean }
+export type AdminPlayer = {
+  id: string
+  display_name: string
+  is_admin: boolean
+  active: boolean
+  kind?: Kind
+  avatar_version?: number | null
+}
 export type ClaimResult = {
   ok: boolean
   error: 'BAD_PIN' | 'PIN_LOCKED' | null
@@ -375,10 +393,34 @@ export const api = {
   getPublicConfig: () => rpc<PublicConfig>('get_public_config'),
   getMyAccess: () => rpc<Access>('get_my_access'),
   acknowledgeAccess: () => rpc<void>('acknowledge_access'),
-  requestJoin: async (name: string, pin: string) => {
+  requestJoin: async (name: string, pin: string, kind: Kind = 'player') => {
     await api.ensureSession()
-    return rpc<void>('request_join', { p_display_name: name, p_pin: pin })
+    return rpc<void>('request_join', { p_display_name: name, p_pin: pin, p_kind: kind })
   },
+  /** Task 48: rename yourself (trimmed, 1–40 characters, unique ignoring case: NAME_TAKEN). */
+  setDisplayName: (name: string) => rpc<void>('set_display_name', { p_name: name }),
+  /** Task 48: player or spectator. Becoming a spectator leaves your proposed / teams_set
+   * matches; returns how many were left. */
+  setMyKind: (kind: Kind) => rpc<{ left: number }>('set_my_kind', { p_kind: kind }),
+  /** Task 48: upload your photo (a square WebP made on the phone) to the public avatars bucket at
+   * <player_id>.webp, then bump avatar_version so every phone fetches the new one. */
+  uploadAvatar: async (playerId: string, image: Blob) => {
+    const { error } = await supabase()
+      .storage.from('avatars')
+      // JPEG where the phone can't make WebP: the file keeps its name, served as what it is.
+      .upload(`${playerId}.webp`, image, { upsert: true, contentType: image.type || 'image/webp' })
+    if (error) throw toError(error)
+    return rpc<number>('bump_avatar')
+  },
+  /** Deletes the file too (the "delete own" storage policy), then clears avatar_version. */
+  removeAvatar: async (playerId: string) => {
+    await supabase()
+      .storage.from('avatars')
+      .remove([`${playerId}.webp`])
+    return rpc<void>('remove_avatar')
+  },
+  adminRemoveAvatar: (playerId: string) =>
+    rpc<void>('admin_remove_avatar', { p_player_id: playerId }),
   cancelJoinRequest: () => rpc<void>('cancel_join_request'),
   /** code is null when a reset for that name is already approved. */
   requestPinResetByName: async (name: string) => {
@@ -550,4 +592,24 @@ export const api = {
       await supabase().auth.signOut()
     }
   },
+}
+
+/** Task 48: a player's photo, or null. The version in the query string busts phone caches. */
+export function avatarUrl(playerId: string, version: number | null | undefined): string | null {
+  if (version === null || version === undefined) return null
+  if (import.meta.env.MODE === 'mock') return mockAvatar(playerId, version)
+  return `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/avatars/${playerId}.webp?v=${version}`
+}
+/** The mock keeps uploads in memory as data URLs; sample players get a drawn face. */
+const mockAvatars = new Map<string, string>()
+export function setMockAvatar(playerId: string, url: string | null) {
+  if (url) mockAvatars.set(playerId, url)
+  else mockAvatars.delete(playerId)
+}
+function mockAvatar(playerId: string, version: number) {
+  const saved = mockAvatars.get(playerId)
+  if (saved) return saved
+  const hue = (version * 67 + playerId.length * 41) % 360
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="hsl(${hue} 45% 55%)"/><circle cx="20" cy="16.5" r="7" fill="#e8c19c"/><path d="M6 40c1.8-8.5 7.2-12 14-12s12.2 3.5 14 12z" fill="hsl(${(hue + 180) % 360} 60% 40%)"/></svg>`
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`
 }

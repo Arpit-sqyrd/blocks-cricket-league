@@ -20,7 +20,7 @@ insert into public.player_sessions (auth_uid, player_id) values
 
 select is(
   pg_get_function_result('public.list_players'::regproc),
-  'TABLE(id uuid, display_name text)',
+  'TABLE(id uuid, display_name text, kind text, avatar_version integer)',
   'ANON-02 list_players returns no PIN hash'
 );
 

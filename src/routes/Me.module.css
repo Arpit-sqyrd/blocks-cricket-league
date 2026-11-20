@@ -1,4 +1,4 @@
-/* Me: your stats, then Settings, Admin (admins only) and Sign out, each under a section label. */
+/* Me: your profile, then Settings (Match alerts), Admin (admins only) and Sign out. */
 .settings {
   padding: 24px var(--gutter) 0;
   display: flex;
@@ -6,7 +6,7 @@
   gap: 8px;
 }
 
-.settings:last-child {
+.account {
   padding-bottom: 24px;
 }
 

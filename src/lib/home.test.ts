@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Match, Participant, PendingRating } from './api.ts'
-import { whatsNext, type UpcomingMatch } from './home.ts'
+import { LATE_MS, notStarted, whatsNext, whenText, type UpcomingMatch } from './home.ts'
 
 const match = (id: string, status: Match['status']): Match => ({
   id,
@@ -55,5 +55,21 @@ describe('whatsNext', () => {
       kind: 'next',
       item: other,
     })
+  })
+})
+
+describe('Home smoke-test fixes', () => {
+  it('DAY-09 the time stays on one line: a no-break space before AM/PM', () => {
+    const text = whenText('2026-11-20T10:25:00Z', 'Asia/Kolkata')
+    expect(text).toBe('Fri, 20 Nov · 3:55\u00a0PM')
+  })
+
+  it('DAY-09 a match whose start passed a while ago without starting reads as not started', () => {
+    const start = new Date('2026-11-14T01:30:00Z').getTime()
+    const proposed = match('m1', 'proposed')
+    expect(notStarted(proposed, start + LATE_MS - 1)).toBe(false)
+    expect(notStarted(proposed, start + LATE_MS + 1)).toBe(true)
+    expect(notStarted(match('m1', 'teams_set'), start + 36e5)).toBe(true)
+    expect(notStarted(match('m1', 'live'), start + 36e5)).toBe(false)
   })
 })

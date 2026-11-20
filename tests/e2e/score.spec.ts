@@ -59,7 +59,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
     await sachin.getByRole('link', { name: 'Score this match' }).click()
     await expect(sachin.getByRole('heading', { level: 1, name: 'Live score' })).toBeVisible()
     for (let i = 0; i < 5; i++) await sachin.getByRole('button', { name: 'Fewer overs' }).click()
-    await expect(sachin.getByRole('heading', { name: 'Before the first ball' })).toBeVisible()
+    await expect(sachin.getByRole('heading', { name: 'First innings' })).toBeVisible()
     await openers(sachin, 'Priya', 'Isha')
     await pick(sachin, 'Opening bowler', 'Neha')
     await sachin.getByRole('button', { name: 'Start scoring' }).click()
@@ -72,7 +72,7 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
 
     // Aman watches live.
     await aman.goto(`/matches/${matchId}/score`)
-    await expect(aman.getByText('Team Sachin batting')).toBeVisible()
+    await expect(aman.getByText('Team Sachin · 1st innings')).toBeVisible()
     await expect(aman.getByText('5/0', { exact: true })).toBeVisible()
 
     await ball(sachin, '0 runs')
@@ -103,7 +103,8 @@ test('SCORE-19 score a game end to end while another player watches', async ({ b
 
     await ball(sachin, '6 runs')
     await ball(sachin, '6 runs')
-    await expect(aman.getByText('Team Aman need 4 from 4 balls')).toBeVisible({ timeout: 10_000 })
+    // The chase reads as numbers (Task 48: no headline repeating them).
+    await expect(aman.getByText('4 off 4', { exact: true })).toBeVisible({ timeout: 10_000 })
     await ball(sachin, '4 runs')
 
     // The chase is done: Team Aman win with 2 wickets in hand.

@@ -9,7 +9,7 @@ import { formatDateTime } from '../lib/format.ts'
 import styles from './Admin.module.css'
 
 // Admin (docs/PLAN.md → Screens): approve or reject join and PIN reset requests, make admins,
-// remove and bring back players. People only: nothing here ever shows a rating. The database
+// remove and bring back players, and remove a photo (Task 48). People only: nothing here ever shows a rating. The database
 // enforces every rule; this screen just asks.
 
 const adminPlayersQuery = queryOptions({
@@ -69,7 +69,6 @@ export default function Admin() {
       </div>
       <header>
         <h1 className={styles.title}>Admin</h1>
-        <p className={styles.sub}>Let people in, reset PINs and manage players.</p>
       </header>
       <p className={styles.message} role="alert">
         {message}
@@ -80,16 +79,17 @@ export default function Admin() {
           Waiting to join
         </h2>
         {requests.isError && <Retry onClick={() => requests.refetch()} />}
-        {requests.isSuccess && joins.length === 0 && (
-          <p className={styles.sub}>No one is waiting.</p>
-        )}
+        {requests.isSuccess && joins.length === 0 && <p className={styles.sub}>None waiting.</p>}
         <ul className={styles.list}>
           {joins.map((r) => (
             <li key={r.id} className={styles.item}>
               <div className={styles.row}>
                 <span className={styles.who}>
                   <strong>{r.display_name}</strong>
-                  <small>{formatDateTime(r.created_at)}</small>
+                  <small>
+                    {r.kind === 'spectator' ? 'Spectator' : 'Player'} ·{' '}
+                    {formatDateTime(r.created_at)}
+                  </small>
                 </span>
                 <span className={styles.buttons}>
                   <button
@@ -111,7 +111,7 @@ export default function Admin() {
                         key: `join-${r.id}`,
                         text: `Reject ${r.display_name}’s request? They’ll see “Not approved”.`,
                         yes: 'Reject request',
-                        no: 'Keep waiting',
+                        no: 'Keep request',
                         danger: true,
                         action: () => api.adminDecideJoin(r.id, false),
                       })
@@ -131,11 +131,9 @@ export default function Admin() {
         <h2 id="resets-title" className={styles.heading}>
           PIN resets
         </h2>
-        {requests.isSuccess && resets.length === 0 && (
-          <p className={styles.sub}>No PIN resets waiting.</p>
-        )}
+        {requests.isSuccess && resets.length === 0 && <p className={styles.sub}>None waiting.</p>}
         {resets.length > 0 && (
-          <p className={styles.sub}>Check with them that it’s really them before approving.</p>
+          <p className={styles.sub}>Confirm it’s really them before approving.</p>
         )}
         <ul className={styles.list}>
           {resets.map((r) => (
@@ -165,7 +163,7 @@ export default function Admin() {
                         key: `reset-${r.id}`,
                         text: `Reject ${r.display_name}’s PIN reset? They’ll need to ask again.`,
                         yes: 'Reject reset',
-                        no: 'Keep it',
+                        no: 'Keep request',
                         danger: true,
                         action: () => api.adminDecideReset(r.id, false),
                       })
@@ -256,66 +254,98 @@ function PlayerRow({
 }) {
   const name = isMe ? `${p.display_name} (you)` : p.display_name
   const key = `player-${p.id}`
+  // Only what differs from a plain player (regulars pass): Admin, Spectator, Removed.
+  const tags = p.active
+    ? [p.is_admin ? 'Admin' : '', p.kind === 'spectator' ? 'Spectator' : ''].filter(Boolean)
+    : ['Removed']
+  const hasPhoto = p.avatar_version !== null && p.avatar_version !== undefined
+  // Never offer to remove yourself, or your own admin role, from here (smoke test 2026-11-20).
+  const adminButton = p.active && !(isMe && p.is_admin)
+  const removeButton = !isMe
   return (
     <li className={styles.item}>
       <div className={`${styles.row} ${styles.playerRow} ${p.active ? '' : styles.removed}`}>
         <span className={styles.who}>
           <strong>{name}</strong>
-          <small>{p.active ? (p.is_admin ? 'Admin' : 'Player') : 'Removed'}</small>
+          {tags.length > 0 && <small>{tags.join(' · ')}</small>}
         </span>
-        <span className={styles.buttons}>
-          {p.active && (
-            <button
-              type="button"
-              className={styles.button}
-              disabled={busy}
-              aria-label={`${p.is_admin ? 'Remove admin' : 'Make admin'}: ${p.display_name}`}
-              onClick={() =>
-                setAsk(
-                  p.is_admin
-                    ? {
-                        key,
-                        text: `Remove ${p.display_name} as admin? They can’t approve requests after this.`,
-                        yes: 'Remove admin',
-                        no: 'Keep admin',
-                        danger: true,
-                        action: () => api.adminSetAdmin(p.id, false),
-                      }
-                    : {
-                        key,
-                        text: `Make ${p.display_name} an admin? They can approve requests and manage players.`,
-                        yes: 'Make admin',
-                        no: 'Not now',
-                        danger: false,
-                        action: () => api.adminSetAdmin(p.id, true),
-                      },
-                )
-              }
-            >
-              {p.is_admin ? 'Remove admin' : 'Make admin'}
-            </button>
-          )}
-          <button
-            type="button"
-            className={styles.button}
-            disabled={busy}
-            aria-label={`${p.active ? 'Remove' : 'Bring back'}: ${p.display_name}`}
-            onClick={() =>
-              p.active
-                ? setAsk({
+        {(adminButton || removeButton || hasPhoto) && (
+          <span className={styles.buttons}>
+            {adminButton && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                aria-label={`${p.is_admin ? 'Remove admin' : 'Make admin'}: ${p.display_name}`}
+                onClick={() =>
+                  setAsk(
+                    p.is_admin
+                      ? {
+                          key,
+                          text: `Remove ${p.display_name} as admin?`,
+                          yes: 'Remove admin',
+                          no: 'Keep admin',
+                          danger: true,
+                          action: () => api.adminSetAdmin(p.id, false),
+                        }
+                      : {
+                          key,
+                          text: `Make ${p.display_name} an admin? They can approve requests and manage players.`,
+                          yes: 'Make admin',
+                          no: 'Not now',
+                          danger: false,
+                          action: () => api.adminSetAdmin(p.id, true),
+                        },
+                  )
+                }
+              >
+                {p.is_admin ? 'Remove admin' : 'Make admin'}
+              </button>
+            )}
+            {hasPhoto && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                aria-label={`Remove photo: ${p.display_name}`}
+                onClick={() =>
+                  setAsk({
                     key,
-                    text: `Remove ${p.display_name}? They’re signed out and hidden until you bring them back.`,
-                    yes: 'Remove player',
-                    no: 'Keep',
+                    text: `Remove ${p.display_name}’s photo? Their initial shows instead.`,
+                    yes: 'Remove photo',
+                    no: 'Keep photo',
                     danger: true,
-                    action: () => api.adminSetActive(p.id, false),
+                    action: () => api.adminRemoveAvatar(p.id),
                   })
-                : onBringBack()
-            }
-          >
-            {p.active ? 'Remove' : 'Bring back'}
-          </button>
-        </span>
+                }
+              >
+                Remove photo
+              </button>
+            )}
+            {removeButton && (
+              <button
+                type="button"
+                className={styles.button}
+                disabled={busy}
+                aria-label={`${p.active ? 'Remove' : 'Bring back'}: ${p.display_name}`}
+                onClick={() =>
+                  p.active
+                    ? setAsk({
+                        key,
+                        text: `Remove ${p.display_name}? They’re signed out and hidden until brought back.`,
+                        yes: 'Remove player',
+                        no: 'Keep player',
+                        danger: true,
+                        action: () => api.adminSetActive(p.id, false),
+                      })
+                    : onBringBack()
+                }
+              >
+                {p.active ? 'Remove' : 'Bring back'}
+              </button>
+            )}
+          </span>
+        )}
       </div>
       {confirm}
     </li>

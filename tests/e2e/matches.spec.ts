@@ -20,9 +20,8 @@ test('MR-01/10/12 TEAM-01 SWAP-01 DAY-01 LIFE-01/03/05/18/19 propose now, make t
     await sachin.getByRole('button', { name: 'Now' }).click()
     await sachin.getByLabel('Venue').fill(VENUE)
     await sachin.getByRole('button', { name: 'Propose and join' }).click()
-    await expect(sachin.getByText('Proposed by Sachin')).toBeVisible()
     await expect(sachin.getByText('Sachin (you)')).toBeVisible()
-    await expect(sachin.getByText('5 more and you can make teams')).toBeVisible()
+    await expect(sachin.getByText('Need 5 more')).toBeVisible()
     const matchId = sachin.url().split('/').pop()!
 
     // Four more join (test data straight into the table), making 5.
@@ -32,10 +31,10 @@ test('MR-01/10/12 TEAM-01 SWAP-01 DAY-01 LIFE-01/03/05/18/19 propose now, make t
       [matchId],
     )
     await sachin.reload()
-    await expect(sachin.getByText('1 more and you can make teams')).toBeVisible() // MR-10
-    // DAY-01: six balls, five lit; the one button says how many more.
+    await expect(sachin.getByText('Need 1 more')).toBeVisible() // MR-10
+    // DAY-01: six balls, five lit; Make teams waits for the 6th.
     await expect(sachin.getByRole('img', { name: '5 of 6 needed' })).toBeVisible()
-    await expect(sachin.getByRole('button', { name: 'Make teams · 1 more needed' })).toBeDisabled()
+    await expect(sachin.getByRole('button', { name: 'Make teams' })).toBeDisabled()
 
     // The 6th joins from their own browser and makes the teams.
     const aman = await browser.newPage()
@@ -74,9 +73,10 @@ test('MR-01/10/12 TEAM-01 SWAP-01 DAY-01 LIFE-01/03/05/18/19 propose now, make t
     // LIFE-19 / LIFE-01: start asks first.
     await sachin.getByRole('button', { name: 'Start match' }).click()
     const sheet = sachin.getByRole('dialog', { name: 'Start the match?' })
-    await expect(sheet.getByText('6 players, 3 v 3. Teams can’t change after this.')).toBeVisible()
+    await expect(sheet.getByText('3 v 3. Teams lock after this.')).toBeVisible()
     await sheet.getByRole('button', { name: 'Start', exact: true }).click()
-    await expect(sachin.getByText('Match on', { exact: true }).first()).toBeVisible()
+    // Live: the red tag in the header, End match at the bottom.
+    await expect(sachin.getByRole('button', { name: 'End match' })).toBeVisible()
 
     // LIFE-03: undo within 5 minutes, then start again.
     await sachin.getByRole('button', { name: /^Undo start · / }).click()

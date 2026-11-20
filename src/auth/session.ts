@@ -1,7 +1,18 @@
 import { queryOptions, useQuery, useQueryClient } from '@tanstack/react-query'
-import { api, type Access, type ClaimResult, type PublicConfig } from '../lib/api.ts'
+import { api, type Access, type ClaimResult, type PublicConfig, type Kind } from '../lib/api.ts'
 
-export type Me = { id: string; name: string; isAdmin: boolean; config: PublicConfig }
+export type Me = {
+  id: string
+  name: string
+  isAdmin: boolean
+  config: PublicConfig
+  /** Task 48: player or spectator, and matches finished (first-visit tips show while < 2). */
+  kind?: Kind
+  played?: number
+}
+
+/** Task 48: the 7 first-visit tips show until you've finished 2 matches (Jerry, 2026-11-20). */
+export const showTips = (me: Me | null | undefined) => (me?.played ?? 0) < 2
 
 /**
  * What this browser is: a player, a newcomer waiting for approval, someone told "not approved",
@@ -28,7 +39,14 @@ export const meQuery = queryOptions({
     if (access.state !== 'player') return null
     const [id, config] = await Promise.all([api.myPlayerId(), api.getPublicConfig()])
     if (!id) return null
-    return { id, name: access.display_name ?? '', isAdmin: access.is_admin, config }
+    return {
+      id,
+      name: access.display_name ?? '',
+      isAdmin: access.is_admin,
+      config,
+      kind: access.kind ?? 'player',
+      played: access.played ?? 0,
+    }
   },
   staleTime: Infinity,
 })

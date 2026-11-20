@@ -3,7 +3,7 @@ import { enablePush, markAlertsOffered } from '../lib/push.ts'
 import styles from './Sheet.module.css'
 import { closeOnBackdrop } from './sheet.ts'
 
-// The one-time "Turn on match alerts?" sheet after a player's first join (UX-06).
+// The one-time "Turn on alerts?" sheet (UX-06; Task 48: Home opens it once after approval).
 // Either answer is remembered on this device; the setting itself lives under Me.
 
 export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -27,9 +27,7 @@ export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => 
     try {
       if (await enablePush()) onClose()
       else
-        setNote(
-          'Notifications are blocked. Allow them in your browser settings, then turn alerts on under Me.',
-        )
+        setNote('Notifications are blocked. Allow them in browser settings, then turn on under Me.')
     } catch {
       setNote('Couldn’t turn on match alerts. Try again under Me.')
     } finally {
@@ -46,11 +44,10 @@ export function AlertsPrompt({ open, onClose }: { open: boolean; onClose: () => 
       onClick={closeOnBackdrop}
     >
       <h2 id="alerts-prompt" className={styles.title}>
-        Turn on match alerts?
+        Turn on alerts?
       </h2>
       <p className={styles.hint}>
-        Hear when a match is proposed, when teams are out, and when it’s time to rate. Change it any
-        time under Me.
+        Know when a match is proposed, teams are picked and play starts.
       </p>
       {note && <p className={styles.hint}>{note}</p>}
       <div className={styles.actions}>

@@ -400,13 +400,35 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | SWAP-01 | Swap two players | All picked; a participant swaps one from each side | They change sides; the sides keep their sizes | DB | P0 |
 | SWAP-02 | Who and what can be swapped | A captain; two on the same side; a non-participant | INVALID_TRANSITION; INVALID_TRANSITION; NOT_A_PARTICIPANT | DB | P0 |
 | SWAP-03 | When | While picking; after the start | PICKS_LEFT; INVALID_TRANSITION | DB | P1 |
-| DAY-01 | One switch, one button | A proposed match with 5 in | I'm in / Can't make it as one switch; six balls, 5 lit; "Make teams · 1 more needed" disabled; Cancel match only in ⋯ | Unit | P0 |
-| DAY-02 | Captains step | 6 in, Make teams | Step 1 of 3 shows the suggested pair; Choose different captains greys out others at 2; Toss for first pick calls make_teams with the pair | Unit | P0 |
+| DAY-01 | One switch, one button | A proposed match with 5 in | I'm in / Can't make it as one switch; six balls, 5 lit; "Need 1 more"; "Make teams" disabled; Cancel match only in ⋯ | Unit | P0 |
+| DAY-02 | Captains step | 6 in, Make teams | Step 1 of 3 (a tip) shows the suggested pair; Change captains greys out others at 2; Toss for first pick calls make_teams with the pair | Unit | P0 |
 | DAY-03 | Toss step | Teams made, nobody picked yet | The coin says who picks first; Start picking opens picking | Unit | P1 |
 | DAY-04 | Teams are set | All picked | Two columns; Swap Players then one on each side calls swap_players; Start match asks in a sheet | Unit | P0 |
 | DAY-05 | Ball message | Score a ball | "2 runs to Aman" shows with no Undo button; Undo is the top-right icon | Unit | P1 |
 | DAY-06 | Result | A scored match over | The result line, both totals, each team's top scorer and top bowler | Unit | P0 |
 | DAY-07 | Home match card | A proposed match with you and 4 others in | One card that opens the match; "You’re in" as a word; six balls, 5 lit; "1 more to play"; no answer buttons on Home | Unit | P1 |
+| DAY-08 | First-visit tips | Matches played 0–1, then 2+ | The 7 tips show while played < 2 ("Make teams once 6 are in", "Anyone who’s in can make teams.", "Step 1 of 3" / "Step 2 of 3", "Suggested from who’s captained least lately.", "on strike", the No ball rule, "Undoing also clears the score.") and hide from the 2nd match; "on strike" stays for screen readers | Unit | P1 |
+| DAY-09 | Smoke-test fixes (2026-11-20) | Score a ball; open Home and a match at 320 px | The ball message reads only its words; Home keeps "3:55 PM" on one line; a match past its start that never started says "Not started"; team columns show no "(you)"; the live view names the batting side once | Unit | P1 |
+
+## PROF — Photo, name, player or spectator (Phase 6j)
+
+| ID | Case | Setup / steps | Expected | Type | P |
+|----|------|---------------|----------|------|---|
+| PROF-01 | Your name | `set_display_name`: padded name; another player's or a waiting request's name in other case; blank; 41 characters; your own name in other case; 40 characters | Trimmed, inner spaces collapsed; NAME_TAKEN; NAME_INVALID; works | DB | P0 |
+| PROF-02 | Kind at sign-up | `request_join` as a spectator, the admin approves; the old two-argument call; a kind that isn't player or spectator | The request and the admin's list show spectator and the player is one; the old call asks as a player; BAD_KIND | DB | P0 |
+| PROF-03 | Becoming a spectator | In a proposed, a teams_set and a live match, `set_my_kind('spectator')` | Returns `{"left": 2}`; the two upcoming matches are left as Can't make it would; the live one is untouched | DB | P0 |
+| PROF-04 | Spectators watch only | A spectator joins, proposes; switches back to player and joins | SPECTATOR; SPECTATOR; `{"left": 0}` and the join works | DB | P0 |
+| PROF-05 | Photo versions | `bump_avatar` twice, `remove_avatar`, `bump_avatar`; `admin_remove_avatar` by a player, by an admin, for an unknown id | 1, 2 (also in `list_players`), null, 1; NOT_ADMIN; null; NOT_ON_ROSTER | DB | P0 |
+| PROF-06 | What the app shell knows | `get_my_access` for a player in over, closed, left, cancelled and proposed matches; for a spectator | `played` counts only over and closed matches not left; `kind` is player or spectator | DB | P0 |
+| PROF-07 | Photo storage | Catalogue: `storage.buckets`, `pg_policies` on `storage.objects` | `avatars` is public (skipped where the stack runs with storage off); read, insert, update and delete policies for signed-in sessions only, each matching only the caller's `<player_id>.webp`. The upload itself is checked by hand | DB | P0 |
+| PROF-08 | No rating data | `list_players`, `get_my_access`, `admin_list_players` | Names, kind, photo version, played; no rating, rater, vote or overall field | DB | P0 |
+| PROF-09 | Your profile: name and role | Me → the player card → Your profile; rename, then a taken name; switch to spectator (confirm in the sheet), then back | Saves and shows everywhere; the NAME_TAKEN line; `set_my_kind` called, "Spectator" tag on Me and the stats page, gone again as a player | Unit | P0 |
+| PROF-10 | Your profile: photo | Pick a photo, drag and zoom, save; Remove photo | A square 256 px WebP is uploaded and the disc shows it; removing falls back to the initial | Unit | P0 |
+| PROF-11 | Sign-up choice | Sign up and pick Spectator | "How will you take part?" with Player / Spectator; `request_join` sends the kind | Unit | P0 |
+| PROF-12 | Spectator Match screen | A spectator opens a proposed match | No I'm in, no make teams, pick or score; the match and live score still show | Unit | P0 |
+| PROF-13 | Alerts after approval | First Home after approval | "Turn on alerts?" opens once, after the How it works intro; Not now never asks again on that device | Unit | P0 |
+| PROF-14 | Screen stays awake while scoring | Start scoring, hide and show the app, finish | Wake lock taken, taken again on return, released at the end; nothing breaks where the browser has none | Unit | P1 |
+| PROF-15 | Spectator to player | Sign up as a spectator → admin approves → alerts sheet → switch to player → join a match | Each step works; the join counts them in | E2E | P0 |
 
 ## E2E — Full journeys
 

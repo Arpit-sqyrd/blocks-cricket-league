@@ -10,8 +10,8 @@ export const FIXTURE_PLAYERS = [
 ] // prettier-ignore
 
 /** The welcome view's two choices (Task 40). */
-export const SIGN_IN_CHOICE = 'I’ve played before – Sign in'
-export const SIGN_UP_CHOICE = 'I’m new here – Sign up'
+export const SIGN_IN_CHOICE = 'Sign in'
+export const SIGN_UP_CHOICE = 'Sign up'
 
 /**
  * "How it works" shows once per device after a first sign-in (UX-11). Every other test marks it

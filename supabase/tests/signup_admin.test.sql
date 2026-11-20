@@ -21,7 +21,7 @@ select set_config('t.' || lower(display_name), id::text, true)
 
 select is(
   pg_get_function_result('public.admin_list_players'::regproc),
-  'TABLE(id uuid, display_name text, is_admin boolean, active boolean)',
+  'TABLE(id uuid, display_name text, is_admin boolean, active boolean, kind text, avatar_version integer)',
   'ANON-09 admin_list_players carries no rating data'
 );
 select ok(
@@ -86,7 +86,8 @@ select throws_ok(
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002702","role":"authenticated"}', true);
 select is(
-  public.get_my_access() - 'reset', '{"state": "player", "display_name": "Rahul", "is_admin": false}'::jsonb,
+  public.get_my_access() - 'reset',
+  '{"state": "player", "display_name": "Rahul", "is_admin": false, "kind": "player", "played": 0}'::jsonb,
   'AUTH-14 the asking session is now signed in as Rahul'
 );
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-000000002703","role":"authenticated"}', true);

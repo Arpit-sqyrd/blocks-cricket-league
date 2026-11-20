@@ -185,3 +185,90 @@
 .welcomeLeague {
   color: var(--color-gold);
 }
+
+/* Sign up, Task 48: Player or Spectator, two cards with a radio each (Player chosen for you). */
+.choices {
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.choice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 76px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-border);
+  background: var(--color-panel);
+  cursor: pointer;
+}
+
+.choice:has(:checked) {
+  background: var(--color-panel-raised);
+  border-color: transparent;
+  box-shadow: inset 0 0 0 2px var(--color-gold);
+}
+
+.choice:has(:focus-visible) {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* The real radio stays for keyboards and screen readers; the drawn one shows the state. */
+.radioInput {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.choiceText {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.choiceTitle {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.choiceLine {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text-muted);
+}
+
+.radio {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+}
+
+.choice:has(:checked) .radio {
+  border: 7px solid var(--color-gold);
+  background: var(--color-gold-ink);
+}
+
+.caption {
+  margin: 0;
+  text-align: center;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+.srOnly {
+  composes: srOnly from '../styles/ui.module.css';
+}

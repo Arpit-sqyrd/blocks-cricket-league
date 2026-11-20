@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router'
-import { playersQuery, ratingsOn, useMe } from '../auth/session.ts'
+import { playersQuery, ratingsOn, showTips, useMe } from '../auth/session.ts'
 import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { BalanceMeter } from '../components/BalanceMeter.tsx'
 import { Counter, Court } from '../components/Ground.tsx'
@@ -22,6 +22,7 @@ import {
   statusLine,
   undoLeft,
 } from '../lib/match.ts'
+import { photoOf } from '../lib/players.ts'
 import { shouldOfferAlerts } from '../lib/push.ts'
 import { overLabel, resultText, teamStars, total } from '../lib/score.ts'
 import ui from '../styles/ui.module.css'
@@ -38,6 +39,8 @@ import { MatchScoreCard } from './Score.tsx'
 // The steps are view logic over the server state: captains and the toss's "seen" are local, so
 // another phone shows the toss until someone picks or it taps Start picking. Everything is done by
 // anyone in the match; the database enforces it. Gold only for you / selected.
+// Task 48: spectators watch only (no switch, no Make teams, picks, Start or End); a few lines are
+// first-visit tips that show until your 2nd match (showTips).
 
 const PLAY_AGAIN_MS = 2 * 36e5
 const BALLS = [0, 1, 2, 3, 4, 5]
@@ -57,12 +60,27 @@ function initials(name: string) {
   return letters.toUpperCase()
 }
 
-/** A small person disc: team colour once on a side, dashed before; a gold ring for you. */
-function Disc({ name, side, me }: { name: string; side?: Team | null; me?: boolean }) {
+/** A small person disc: team colour once on a side, dashed before; a gold ring for you. Their
+ * photo fills it when they have one (Task 48); the initials otherwise. */
+function Disc({
+  name,
+  side,
+  me,
+  photo,
+}: {
+  name: string
+  side?: Team | null
+  me?: boolean
+  photo?: string | null
+}) {
   const colour = side === 'A' ? styles.discA : side === 'B' ? styles.discB : ''
   return (
     <span className={`${styles.disc} ${colour} ${me ? styles.discMe : ''}`} aria-hidden="true">
-      {initials(name)}
+      {photo ? (
+        <img className={styles.discPhoto} src={photo} alt="" loading="lazy" decoding="async" />
+      ) : (
+        initials(name)
+      )}
     </span>
   )
 }
@@ -128,6 +146,9 @@ function MatchView({ matchId }: { matchId: string }) {
   // Phase 6g: with ratings off there's no balance meter, no overalls and nothing to rate, and
   // captains pick the teams in turns.
   const on = ratingsOn(me)
+  // Task 48: the 7 first-visit tips, and spectators, who watch only.
+  const tips = showTips(me)
+  const watching = me?.kind === 'spectator'
   const players = useQuery(playersQuery)
   const queryClient = useQueryClient()
   const navigate = useNavigate()
@@ -150,6 +171,8 @@ function MatchView({ matchId }: { matchId: string }) {
     enabled: hasTeams,
   })
   const amIn = !!request.data?.participants.some((p) => p.player_id === me?.id && !p.left_at)
+  // Who can make teams, pick, start and end: anyone in the match, but never a spectator.
+  const canAct = amIn && !watching
   // The live score (Phase 6d), when the game is being or was scored.
   const score = useQuery({
     queryKey: ['score', matchId],
@@ -172,7 +195,7 @@ function MatchView({ matchId }: { matchId: string }) {
   const suggestions = useQuery({
     queryKey: ['captains', matchId],
     queryFn: () => api.suggestCaptains(matchId),
-    enabled: proposed && captainsStep && amIn,
+    enabled: proposed && captainsStep && canAct,
   })
   // Leaving "proposed" (teams made, here or on another phone) ends the captains step.
   useEffect(() => {
@@ -262,6 +285,7 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const names = new Map((players.data ?? []).map((p) => [p.id, p.display_name]))
   const nameOf = (id: string | null | undefined) => (id ? (names.get(id) ?? 'Someone') : '')
+  const photo = (id: string | null | undefined) => photoOf(players.data, id)
   // Teams go by their captain's name ("Team Aman"); a letter only before captains are set.
   const teamName = (team: Team) => {
     const captain = request.data?.match[team === 'A' ? 'captain_a' : 'captain_b']
@@ -272,11 +296,8 @@ function MatchView({ matchId }: { matchId: string }) {
     return (
       <section className={styles.screen}>
         <Bar />
-        {/* Same shape as the loaded header (label, title, venue line), so it doesn't grow. */}
+        {/* Same shape as the loaded header (title, venue line), so it doesn't grow. */}
         <header className={styles.header}>
-          <span className={ui.label} aria-hidden="true">
-            &nbsp;
-          </span>
           <h1 className={ui.title}>Match</h1>
           <p className={ui.caption} aria-hidden="true">
             &nbsp;
@@ -348,13 +369,14 @@ function MatchView({ matchId }: { matchId: string }) {
   // "Pick 4 of 6": captains aren't picked, so the count is everyone else in the match.
   const toPick = inList.filter((p) => !isCaptain(p.player_id)).length
   const pickNumber = toPick - pool.length + 1
-  const eyebrow = game > 1 ? `Match ${game} today` : `Proposed by ${nameOf(match.proposed_by)}`
+  // "Proposed by" is gone (copy-regulars.json): the proposer is in the list.
+  const eyebrow = game > 1 ? `Match ${game} today` : null
   const isMe = (id: string | null | undefined) => !!id && id === me?.id
   const label = (id: string) => `${nameOf(id)}${isMe(id) ? ' (you)' : ''}`
 
   type View = 'who' | 'captains' | 'toss' | 'picking' | 'teams' | 'live' | 'result' | 'cancelled'
   const view: View = proposed
-    ? captainsStep && amIn
+    ? captainsStep && canAct
       ? 'captains'
       : 'who'
     : match.status === 'teams_set'
@@ -373,7 +395,8 @@ function MatchView({ matchId }: { matchId: string }) {
   const pair = chosen ?? suggestions.data?.[0] ?? null
 
   // ---- the ⋯ sheet: what's left once each screen has its one main button
-  const canChangeCaptains = amIn && (view === 'captains' || view === 'teams')
+  // On the captains step the same link is on screen, so ⋯ doesn't repeat it.
+  const canChangeCaptains = canAct && view === 'teams'
   const canLeave = amIn && open
   const hasMore = canChangeCaptains || canLeave || canCancel
   const moreButton = hasMore && (
@@ -426,6 +449,16 @@ function MatchView({ matchId }: { matchId: string }) {
     </div>
   )
 
+  // Spectators (Task 48): instead of the switch and the buttons, one line pointing to Me.
+  const watchingLine = (
+    <div className={styles.watching}>
+      <span className={styles.watchingTitle}>You’re watching</span>
+      <span className={ui.caption}>
+        Want to play? <Link to="/me">Switch under Me</Link>
+      </span>
+    </div>
+  )
+
   // A team as a plain column: its name in Bebas with the count, a row per player (C for the
   // captain), dashed empty slots while picking. In swap mode non-captains are toggle buttons;
   // on the result the rows open the player's stats.
@@ -441,10 +474,19 @@ function MatchView({ matchId }: { matchId: string }) {
     )
     const rows = list.map((p) => {
       const captain = isCaptain(p.player_id)
+      // No "(you)" here: the gold ring marks you, and the narrow column cut it (smoke test).
       const inner = (
         <>
-          <Disc name={nameOf(p.player_id)} side={team} me={isMe(p.player_id)} />
-          <span className={styles.rowName}>{label(p.player_id)}</span>
+          <Disc
+            name={nameOf(p.player_id)}
+            side={team}
+            me={isMe(p.player_id)}
+            photo={photo(p.player_id)}
+          />
+          <span className={styles.rowName}>
+            {nameOf(p.player_id)}
+            {isMe(p.player_id) && <span className={ui.srOnly}> (you)</span>}
+          </span>
           {captain && (
             <>
               <small className={styles.cap} aria-hidden="true">
@@ -514,7 +556,7 @@ function MatchView({ matchId }: { matchId: string }) {
 
   const header = (title: ReactNode, caption?: ReactNode, tag?: ReactNode) => (
     <header className={styles.header}>
-      <span className={ui.label}>{eyebrow}</span>
+      {eyebrow && <span className={ui.label}>{eyebrow}</span>}
       <h1 className={ui.title}>{title}</h1>
       {(caption || tag) && (
         <p className={`${ui.caption} ${styles.meta}`}>
@@ -542,7 +584,7 @@ function MatchView({ matchId }: { matchId: string }) {
               <span className={styles.countOf}>in</span>
             </p>
             <p className={ui.caption} aria-live="polite">
-              {need ? `${need} more and you can make teams` : 'Enough to make teams'}
+              {need ? `Need ${need} more` : ''}
             </p>
           </div>
           <span className={styles.balls} role="img" aria-label={`${Math.min(n, 6)} of 6 needed`}>
@@ -551,17 +593,20 @@ function MatchView({ matchId }: { matchId: string }) {
             ))}
           </span>
         </div>
-        {answers}
+        {watching ? watchingLine : answers}
         <div className={styles.section}>
-          <h2 className={ui.label}>Who’s in</h2>
-          {n === 0 ? (
-            <p className={ui.caption}>Nobody yet. Be the first.</p>
-          ) : (
+          {/* The big "N in" labels the list on screen; screen readers get a heading. */}
+          <h2 className={ui.srOnly}>Who’s in</h2>
+          {n > 0 && (
             <ul className={styles.names}>
               {inList.map((p) => (
                 <li key={p.player_id}>
                   <Link to={`/players/${p.player_id}`} className={styles.chip}>
-                    <Disc name={nameOf(p.player_id)} me={isMe(p.player_id)} />
+                    <Disc
+                      name={nameOf(p.player_id)}
+                      me={isMe(p.player_id)}
+                      photo={photo(p.player_id)}
+                    />
                     <span className={styles.chipName}>{label(p.player_id)}</span>
                   </Link>
                 </li>
@@ -570,13 +615,14 @@ function MatchView({ matchId }: { matchId: string }) {
           )}
           {outList.length > 0 && (
             <p className={ui.caption}>
-              {outList.length} can’t make it: {outList.map((p) => nameOf(p.player_id)).join(', ')}
+              Can’t make it: {outList.map((p) => nameOf(p.player_id)).join(', ')}
             </p>
           )}
         </div>
       </>
     )
-    foot = (
+    // The count is on screen twice already, so the button just says what it does.
+    foot = !watching && (
       <>
         <button
           type="button"
@@ -587,9 +633,9 @@ function MatchView({ matchId }: { matchId: string }) {
             setCaptainsStep(true)
           }}
         >
-          {need ? `Make teams · ${need} more needed` : 'Make teams'}
+          Make teams
         </button>
-        {!amIn && <p className={styles.footNote}>Anyone who’s in can make teams.</p>}
+        {tips && <p className={styles.footNote}>Anyone who’s in can make teams.</p>}
       </>
     )
   } else if (view === 'captains') {
@@ -604,14 +650,23 @@ function MatchView({ matchId }: { matchId: string }) {
           >
             <Icon name="back" />
           </button>
-          <div className={`${barStyles.middle} ${styles.mid}`}>{on ? '' : 'Step 1 of 3'}</div>
+          <div className={`${barStyles.middle} ${styles.mid}`}>
+            {!on && tips ? 'Step 1 of 3' : ''}
+          </div>
           <div className={barStyles.right}>{moreButton}</div>
         </div>
       </div>
     )
     const pairSide = (id: string, team: Team) => (
       <div className={styles.who}>
-        <Counter name={nameOf(id)} side={team} me={isMe(id)} size="l" showName={false} />
+        <Counter
+          name={nameOf(id)}
+          side={team}
+          me={isMe(id)}
+          size="l"
+          showName={false}
+          photo={photo(id)}
+        />
         <span className={styles.whoName}>{label(id)}</span>
       </div>
     )
@@ -619,11 +674,9 @@ function MatchView({ matchId }: { matchId: string }) {
       <>
         <header className={styles.header}>
           <h1 className={ui.title}>Captains</h1>
-          <p className={ui.caption}>
-            {chosen
-              ? 'Your choice. Anyone in the match can change them.'
-              : 'Suggested from who’s captained least lately.'}
-          </p>
+          {!chosen && tips && (
+            <p className={ui.caption}>Suggested from who’s captained least lately.</p>
+          )}
         </header>
         <Court className={styles.pairCourt}>
           {pair ? (
@@ -639,7 +692,7 @@ function MatchView({ matchId }: { matchId: string }) {
           )}
         </Court>
         <button type="button" className={styles.link} onClick={openCaptains}>
-          Choose different captains
+          Change captains
         </button>
       </>
     )
@@ -656,7 +709,7 @@ function MatchView({ matchId }: { matchId: string }) {
   } else if (view === 'toss') {
     const winner = match.first_pick ?? 'A'
     const who = captainId(winner)
-    bar = <Bar title={<span className={styles.mid}>Step 2 of 3</span>} />
+    bar = <Bar title={tips && <span className={styles.mid}>Step 2 of 3</span>} />
     body = (
       <div className={styles.toss}>
         <div className={styles.coinWrap} aria-hidden="true">
@@ -666,7 +719,6 @@ function MatchView({ matchId }: { matchId: string }) {
           <h1 className={ui.title} aria-live="polite">
             {isMe(who) ? 'You pick first' : `${nameOf(who)} picks first`}
           </h1>
-          <p className={ui.caption}>Then you take turns. The smaller side always picks next.</p>
         </div>
       </div>
     )
@@ -679,13 +731,12 @@ function MatchView({ matchId }: { matchId: string }) {
     const capId = captainId(turn)
     const mineTurn = isMe(capId)
     const slots = Math.ceil(inList.length / 2)
+    // No step text here: "Still to pick · N" gives the progress (copy-regulars.json).
     bar = (
       <Bar
-        title={
-          <span className={styles.mid}>{`Step 3 of 3 · pick ${pickNumber} of ${toPick}`}</span>
-        }
+        title={<span className={ui.srOnly}>{`Pick ${pickNumber} of ${toPick}`}</span>}
         right={
-          amIn && (
+          canAct && (
             <button
               type="button"
               className={ui.iconBtn}
@@ -708,13 +759,6 @@ function MatchView({ matchId }: { matchId: string }) {
             <h1 className={ui.title} aria-live="polite">
               {mineTurn ? 'Your pick' : `${nameOf(capId)}’s pick`}
             </h1>
-            <p className={ui.caption}>
-              {mineTurn
-                ? 'Tap who you want.'
-                : amIn
-                  ? `${nameOf(capId)} says who; anyone can tap.`
-                  : 'Anyone in the match can tap.'}
-            </p>
           </div>
         </header>
         <div className={styles.teams}>
@@ -726,20 +770,28 @@ function MatchView({ matchId }: { matchId: string }) {
           <ul className={styles.bench}>
             {pool.map((p) => (
               <li key={p.player_id}>
-                {amIn ? (
+                {canAct ? (
                   <button
                     type="button"
                     className={styles.tile}
                     disabled={busy}
                     onClick={() => pick.mutate(p.player_id)}
                   >
-                    <Disc name={nameOf(p.player_id)} me={isMe(p.player_id)} />
+                    <Disc
+                      name={nameOf(p.player_id)}
+                      me={isMe(p.player_id)}
+                      photo={photo(p.player_id)}
+                    />
                     <span className={styles.rowName}>{label(p.player_id)}</span>
                     <span className={ui.srOnly}> to {teamName(turn)}</span>
                   </button>
                 ) : (
                   <span className={`${styles.tile} ${styles.tileStatic}`}>
-                    <Disc name={nameOf(p.player_id)} me={isMe(p.player_id)} />
+                    <Disc
+                      name={nameOf(p.player_id)}
+                      me={isMe(p.player_id)}
+                      photo={photo(p.player_id)}
+                    />
                     <span className={styles.rowName}>{label(p.player_id)}</span>
                   </span>
                 )}
@@ -749,7 +801,8 @@ function MatchView({ matchId }: { matchId: string }) {
         </div>
       </>
     )
-    if (!amIn)
+    if (watching) foot = watchingLine
+    else if (!amIn)
       foot = (
         <button
           type="button"
@@ -768,16 +821,13 @@ function MatchView({ matchId }: { matchId: string }) {
         <header className={styles.header}>
           {game > 1 && <span className={ui.label}>{eyebrow}</span>}
           <h1 className={ui.title}>Teams are set</h1>
-          <p className={ui.caption}>
-            {inList.length} players · {a} v {b}
-            {swapping && ' · tap one player on each side to swap'}
-          </p>
+          {swapping && <p className={ui.caption}>Tap one from each side</p>}
         </header>
         <div className={styles.teams}>
           {teamCol('A', { swap: swapping })}
           {teamCol('B', { swap: swapping })}
         </div>
-        {amIn && (
+        {canAct && (
           <button
             type="button"
             className={styles.link}
@@ -792,7 +842,7 @@ function MatchView({ matchId }: { matchId: string }) {
         {on && <BalanceMeter balance={balance.data} sizeA={a} sizeB={b} />}
       </>
     )
-    foot = amIn ? (
+    foot = canAct ? (
       <>
         <button
           type="button"
@@ -806,18 +856,17 @@ function MatchView({ matchId }: { matchId: string }) {
           <p className={styles.footNote}>{statusLine(match.status, inList.length, minPlayers)}</p>
         )}
       </>
+    ) : watching ? (
+      watchingLine
     ) : (
-      <>
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={busy}
-          onClick={() => answer.mutate(true)}
-        >
-          I’m in
-        </button>
-        <p className={styles.footNote}>Anyone who’s in can start the match.</p>
-      </>
+      <button
+        type="button"
+        className={styles.primary}
+        disabled={busy}
+        onClick={() => answer.mutate(true)}
+      >
+        I’m in
+      </button>
     )
   } else if (view === 'live') {
     body = (
@@ -827,7 +876,6 @@ function MatchView({ matchId }: { matchId: string }) {
           match.venue,
           <span className={ui.tagLive}>Live</span>,
         )}
-        <p className={styles.pop}>Match on</p>
         {score.isPending && score.fetchStatus !== 'idle' ? (
           <p className={ui.caption} role="status">
             Loading…
@@ -838,7 +886,7 @@ function MatchView({ matchId }: { matchId: string }) {
             match={match}
             nameOf={nameOf}
             meId={me?.id}
-            amIn={amIn}
+            amIn={canAct}
           />
         )}
         <div className={styles.teams}>
@@ -847,7 +895,7 @@ function MatchView({ matchId }: { matchId: string }) {
         </div>
       </>
     )
-    foot = amIn && (
+    foot = canAct && (
       <>
         {confirmOver ? (
           <div className={styles.confirm} role="group" aria-label="End the match">
@@ -855,8 +903,8 @@ function MatchView({ matchId }: { matchId: string }) {
               {on
                 ? 'Is the match over? Rating opens for everyone who played.'
                 : score.data
-                  ? 'Is the match over? The live score decides the result.'
-                  : 'Is the match over? Nobody kept score, so there’s no result.'}
+                  ? 'End the match? The live score sets the result.'
+                  : 'End the match? No score kept, so no result.'}
             </p>
             <div className={styles.twoUp}>
               <button
@@ -897,7 +945,7 @@ function MatchView({ matchId }: { matchId: string }) {
             Undo start · {clock(left)}
           </button>
         )}
-        {left > 0 && !!score.data && (
+        {left > 0 && !!score.data && tips && (
           <p className={styles.footNote}>Undoing also clears the score.</p>
         )}
       </>
@@ -923,9 +971,7 @@ function MatchView({ matchId }: { matchId: string }) {
           <Link to="/rate" className={styles.rateCard}>
             <span className={styles.rateText}>
               <span className={ui.headline}>Rate your teammates</span>
-              <span className={ui.caption}>
-                Best done after your last match today. Unlocks the latest rankings.
-              </span>
+              <span className={ui.caption}>Best after your last match today.</span>
             </span>
             <Icon name="chevron" size={16} className={ui.chev} />
           </Link>
@@ -936,7 +982,7 @@ function MatchView({ matchId }: { matchId: string }) {
             {teamCol('B', { links: true })}
           </div>
         )}
-        {canPlayAgain && amIn && (
+        {canPlayAgain && canAct && (
           <div className={styles.section}>
             <h2 className={ui.label}>Play again</h2>
             <div className={styles.twoUp}>
@@ -979,7 +1025,6 @@ function MatchView({ matchId }: { matchId: string }) {
     )
   }
 
-  const inCount = inList.length
   return (
     <section className={styles.screen}>
       {bar}
@@ -1011,7 +1056,7 @@ function MatchView({ matchId }: { matchId: string }) {
                 answer.mutate(false)
               }}
             >
-              I can’t make it any more
+              Leave match
             </button>
           )}
           {canCancel && (
@@ -1030,25 +1075,23 @@ function MatchView({ matchId }: { matchId: string }) {
         onClose={closeSheet('cancel')}
         title="Cancel this match?"
       >
-        <p className={ui.caption}>It’s cancelled for everyone, and can’t be undone.</p>
+        <p className={ui.caption}>Cancels it for everyone. Can’t be undone.</p>
         <button
           type="button"
           className={styles.danger}
           disabled={busy}
           onClick={() => cancel.mutate()}
         >
-          Yes, cancel it
+          Cancel match
         </button>
         <button type="button" className={styles.secondary} onClick={() => setSheet(null)}>
-          Keep it
+          Keep match
         </button>
       </BottomSheet>
 
       <BottomSheet open={sheet === 'caps'} onClose={closeSheet('caps')} title="Choose two captains">
         <p className={ui.caption}>
-          {capSel.length === 2
-            ? '2 of 2 chosen · tap one to change'
-            : `${capSel.length} of 2 chosen`}
+          {capSel.length === 2 ? '2 of 2 · tap one to change' : `${capSel.length} of 2`}
         </p>
         <div className={styles.names}>
           {inList.map((p) => {
@@ -1066,7 +1109,11 @@ function MatchView({ matchId }: { matchId: string }) {
                   )
                 }
               >
-                <Disc name={nameOf(p.player_id)} me={isMe(p.player_id)} />
+                <Disc
+                  name={nameOf(p.player_id)}
+                  me={isMe(p.player_id)}
+                  photo={photo(p.player_id)}
+                />
                 <span className={styles.chipName}>{label(p.player_id)}</span>
               </button>
             )
@@ -1084,7 +1131,7 @@ function MatchView({ matchId }: { matchId: string }) {
             else make.mutate(next)
           }}
         >
-          Make them captains
+          Set captains
         </button>
         <button type="button" className={styles.secondary} onClick={() => setSheet(null)}>
           Cancel
@@ -1093,7 +1140,7 @@ function MatchView({ matchId }: { matchId: string }) {
 
       <BottomSheet open={sheet === 'start'} onClose={closeSheet('start')} title="Start the match?">
         <p className={ui.caption}>
-          {inCount} players, {side('A').length} v {side('B').length}. Teams can’t change after this.
+          {side('A').length} v {side('B').length}. Teams lock after this.
         </p>
         <button
           type="button"
@@ -1125,7 +1172,8 @@ function Bar({ title, right }: { title?: ReactNode; right?: ReactNode }) {
 
 // ---------------------------------------------------------------- the result (match-day.html)
 
-// One card: the result in words, then a column per team (in batting order): its total, its name,
+// One card: the result in words (no "Result" label: the line is the result), then a column per
+// team (in batting order): its total, its name,
 // its top scorer (from the innings it batted) and top bowler (from the innings it bowled). The
 // result comes only from the live score, so a match nobody scored says so and names no winner.
 function ResultCard({
@@ -1140,7 +1188,6 @@ function ResultCard({
   if (!score)
     return (
       <div className={styles.result}>
-        <p className={ui.label}>Result</p>
         <p className={ui.title}>No score kept</p>
       </div>
     )
@@ -1148,9 +1195,8 @@ function ResultCard({
   const result = score.result
   return (
     <div className={styles.result}>
-      <p className={ui.label}>Result</p>
       <p className={ui.title} aria-live="polite">
-        {result ? resultText(result, teamName) : 'The score wasn’t finished'}
+        {result ? resultText(result, teamName) : 'Score not finished'}
       </p>
       <div className={styles.resultCols}>
         {order.map((team) => {
@@ -1161,12 +1207,12 @@ function ResultCard({
               <p className={ui.scoreL}>{inn ? total(inn) : '–'}</p>
               <p className={ui.caption}>{teamName(team)}</p>
               <Star
-                title="Top scorer"
+                title="Bat"
                 who={stars.bat && nameOf(stars.bat.player_id)}
                 figure={stars.bat ? `${stars.bat.runs} off ${stars.bat.balls}` : 'No runs'}
               />
               <Star
-                title="Top bowler"
+                title="Bowl"
                 who={stars.bowl && nameOf(stars.bowl.player_id)}
                 figure={
                   stars.bowl

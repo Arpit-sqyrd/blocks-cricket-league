@@ -26,7 +26,7 @@ import type {
   TeamBalance,
   Tier,
 } from '../lib/api.ts'
-import { RpcError } from '../lib/api.ts'
+import { RpcError, setMockAvatar, type Kind } from '../lib/api.ts'
 
 export * from '../lib/api.ts'
 
@@ -54,7 +54,13 @@ const NAMES = [
   'Dev',
   'Kabir',
 ]
-const players: Player[] = NAMES.map((n, i) => ({ id: `p${i + 1}`, display_name: n }))
+// Task 48: a few sample photos; Kabir watches.
+const players: Player[] = NAMES.map((n, i) => ({
+  id: `p${i + 1}`,
+  display_name: n,
+  kind: n === 'Kabir' ? 'spectator' : 'player',
+  avatar_version: ['Priya', 'Isha', 'Neha', 'Meera'].includes(n) ? 1 : null,
+}))
 const id = (name: string) => players.find((p) => p.display_name === name)!.id
 const ME = id('Aman')
 const OVERALL: Record<string, number> = Object.fromEntries(
@@ -428,9 +434,19 @@ const balance = (matchId: string): TeamBalance => {
   }
 }
 
-let access: Access = { state: 'player', display_name: 'Aman', is_admin: true, reset: null }
+const kindOf = (): Kind =>
+  localStorage.getItem('mock-kind') === 'spectator' ? 'spectator' : 'player'
+const playedOf = () => Number(localStorage.getItem('mock-played') ?? 6)
+let access: Access = {
+  state: 'player',
+  display_name: 'Aman',
+  is_admin: true,
+  reset: null,
+  kind: kindOf(),
+  played: playedOf(),
+}
 let requests: AdminRequests = {
-  joins: [{ id: 'j1', display_name: 'Rahul', created_at: iso(-30) }],
+  joins: [{ id: 'j1', display_name: 'Rahul', created_at: iso(-30), kind: 'player' }],
   resets: [{ id: 'r1', player_id: id('Dev'), display_name: 'Dev', created_at: iso(-12) }],
 }
 const adminPlayers: AdminPlayer[] = players.map((p, i) => ({
@@ -438,6 +454,8 @@ const adminPlayers: AdminPlayer[] = players.map((p, i) => ({
   display_name: p.display_name,
   is_admin: i === 0,
   active: i !== 11,
+  kind: p.kind,
+  avatar_version: p.avatar_version,
 }))
 
 const row = (matchId: string) => {
@@ -453,7 +471,15 @@ export const api = {
   listPlayers: () => wait(clone(players)),
   signIn: (name: string, pin: string) => {
     const ok = name.trim().toLowerCase() === 'aman' && pin === '0000'
-    if (ok) access = { state: 'player', display_name: 'Aman', is_admin: true, reset: null }
+    if (ok)
+      access = {
+        state: 'player',
+        display_name: 'Aman',
+        is_admin: true,
+        reset: null,
+        kind: kindOf(),
+        played: playedOf(),
+      }
     return wait({ ok, error: ok ? null : ('BAD_PIN' as const), tries_left: null }, 400)
   },
   claimPlayer: () => wait({ ok: true, error: null, tries_left: null }),
@@ -467,13 +493,71 @@ export const api = {
       ratings_enabled: RATINGS_ON,
     }),
   getMyAccess: () => wait(clone(access)),
+  // Task 48: your name, how you take part, your photo.
+  setDisplayName: (name: string) => {
+    const n = name.trim().replace(/\s+/g, ' ')
+    if (!n || n.length > 40) throw new RpcError('NAME_INVALID')
+    if (players.some((p) => p.id !== ME && p.display_name.toLowerCase() === n.toLowerCase()))
+      throw new RpcError('NAME_TAKEN')
+    players.find((p) => p.id === ME)!.display_name = n
+    access = { ...access, display_name: n }
+    return wait(undefined)
+  },
+  setMyKind: (kind: Kind) => {
+    const me = players.find((p) => p.id === ME)!
+    me.kind = kind
+    access = { ...access, kind }
+    localStorage.setItem('mock-kind', kind)
+    let left = 0
+    if (kind === 'spectator') {
+      for (const m of Object.values(matches)) {
+        if (m.match.status !== 'proposed' && m.match.status !== 'teams_set') continue
+        const mine = m.participants.find((p) => p.player_id === ME && !p.left_at)
+        if (mine) {
+          mine.left_at = iso(0)
+          mine.team = null
+          left++
+        }
+      }
+    }
+    return wait({ left })
+  },
+  uploadAvatar: async (playerId: string, image: Blob) => {
+    const url = await new Promise<string>((res) => {
+      const r = new FileReader()
+      r.onload = () => res(String(r.result))
+      r.readAsDataURL(image)
+    })
+    setMockAvatar(playerId, url)
+    const p = players.find((x) => x.id === playerId)!
+    p.avatar_version = (p.avatar_version ?? 0) + 1
+    return wait(p.avatar_version)
+  },
+  removeAvatar: (playerId: string = ME) => {
+    setMockAvatar(playerId, null)
+    players.find((p) => p.id === playerId)!.avatar_version = null
+    return wait(undefined)
+  },
+  adminRemoveAvatar: (playerId: string) => {
+    setMockAvatar(playerId, null)
+    players.find((p) => p.id === playerId)!.avatar_version = null
+    adminPlayers.find((p) => p.id === playerId)!.avatar_version = null
+    return wait(undefined)
+  },
   acknowledgeAccess: () => wait(undefined),
-  requestJoin: (name: string) => {
-    access = { state: 'pending', display_name: name, is_admin: false, reset: null }
+  requestJoin: (name: string, _pin?: string, kind: Kind = 'player') => {
+    access = { state: 'pending', display_name: name, is_admin: false, reset: null, kind, played: 0 }
     return wait(undefined, 400)
   },
   cancelJoinRequest: () => {
-    access = { state: 'none', display_name: null, is_admin: false, reset: null }
+    access = {
+      state: 'none',
+      display_name: null,
+      is_admin: false,
+      reset: null,
+      kind: 'player',
+      played: 0,
+    }
     return wait(undefined)
   },
   requestPinResetByName: (name: string) =>
@@ -792,7 +876,14 @@ export const api = {
     return wait(clone(scores[matchId]!), 250)
   },
   signOut: () => {
-    access = { state: 'none', display_name: null, is_admin: false, reset: null }
+    access = {
+      state: 'none',
+      display_name: null,
+      is_admin: false,
+      reset: null,
+      kind: 'player',
+      played: 0,
+    }
     return wait(undefined, 300)
   },
 }

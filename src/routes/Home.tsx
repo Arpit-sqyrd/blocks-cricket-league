@@ -2,14 +2,16 @@ import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { adminRequestsQuery, playersQuery, ratingsOn, useMe } from '../auth/session.ts'
+import { AlertsPrompt } from '../components/AlertsPrompt.tsx'
 import { Icon } from '../components/Icon.tsx'
 import { Intro } from '../components/Intro.tsx'
 import { PlayerCard } from '../components/PlayerCard.tsx'
 import { api, type Participant } from '../lib/api.ts'
 import { formatDateTime } from '../lib/format.ts'
-import { whatsNext, type UpcomingMatch } from '../lib/home.ts'
+import { notStarted, whatsNext, whenText, type UpcomingMatch } from '../lib/home.ts'
 import { introSeen } from '../lib/intro.ts'
 import { playersIn } from '../lib/match.ts'
+import { shouldOfferAlerts } from '../lib/push.ts'
 import ui from '../styles/ui.module.css'
 import styles from './Home.module.css'
 
@@ -39,26 +41,36 @@ export function Balls({ count, of }: { count: number; of: number }) {
   )
 }
 
+/** Your answer as a word. Spectators (Task 48) only watch, so theirs is "Watching". */
+function AnswerWord({ answer, watching }: { answer: Answer; watching: boolean }) {
+  if (watching) return <span className={ui.tagMuted}>Watching</span>
+  if (answer === 'in') return <span className={ui.tagYou}>You’re in</span>
+  if (answer === 'out') return <span className={ui.tagMuted}>Can’t make it</span>
+  return <span className={ui.caption}>In or out?</span>
+}
+
 /** A match coming up, as one row: when, where, how many, and your answer. */
-function ComingUpRow({ item, meId }: { item: UpcomingMatch; meId: string }) {
+function ComingUpRow({
+  item,
+  meId,
+  watching,
+}: {
+  item: UpcomingMatch
+  meId: string
+  watching: boolean
+}) {
   const { match, participants } = item
   const inCount = playersIn(participants).length
-  const answer = answerOf(participants, meId)
   return (
     <Link to={`/matches/${match.id}`} className={ui.row}>
       <span className={ui.grow}>
-        <span className={styles.rowTitle}>{formatDateTime(match.starts_at)}</span>
+        <span className={styles.rowTitle}>{whenText(match.starts_at)}</span>
         <span className={`${ui.caption} ${styles.block}`}>
-          {match.venue} · {inCount} in
+          {/* Its start time passed and nobody started it: say so (smoke test 2026-11-20). */}
+          {notStarted(match) ? 'Not started' : match.venue} · {inCount} in
         </span>
       </span>
-      {answer === 'in' ? (
-        <span className={ui.tagYou}>You’re in</span>
-      ) : answer === 'out' ? (
-        <span className={ui.tagMuted}>Can’t make it</span>
-      ) : (
-        <span className={ui.caption}>Answer</span>
-      )}
+      <AnswerWord answer={answerOf(participants, meId)} watching={watching} />
       <Icon name="chevron" size={16} className={ui.chev} />
     </Link>
   )
@@ -98,7 +110,13 @@ export default function Home() {
   const requests = useQuery({ ...adminRequestsQuery, enabled: !!me?.isAdmin })
   // "How it works", once per device after a first sign-in (Task 40).
   const [showIntro, setShowIntro] = useState(() => !introSeen())
+  // Task 48: after an approval (or a first sign-in on this device) "Turn on alerts?" opens once,
+  // after the intro. The sheet marks it offered as it opens; Not now never asks again here.
+  const [canOffer] = useState(() => shouldOfferAlerts())
+  const [alertsClosed, setAlertsClosed] = useState(false)
+  const offerAlerts = !!me && !showIntro && canOffer && !alertsClosed
   if (!me) return null
+  const watching = me.kind === 'spectator'
 
   const waiting = (requests.data?.joins.length ?? 0) + (requests.data?.resets.length ?? 0)
   const r = standing.data?.ratings
@@ -127,7 +145,7 @@ export default function Home() {
             ? `Rate today’s ${next.pending.games} matches`
             : 'Rate your teammates'
         }
-        sub={`${next.pending.remaining} ${next.pending.remaining === 1 ? 'player' : 'players'} left · unlocks the latest rankings`}
+        sub={`${next.pending.remaining} left to rate`}
       />
     )
   } else if (next?.kind === 'mine' || next?.kind === 'next') {
@@ -136,37 +154,36 @@ export default function Home() {
     const min = me.config.min_players
     const answer = answerOf(participants, me.id)
     const live = match.status === 'live'
+    // The Live tag says it's on; six lit balls say there are enough (copy-regulars.json).
     const state = live
-      ? 'Match on'
+      ? null
       : match.status === 'teams_set'
         ? 'Teams are set'
         : inCount >= min
-          ? 'Enough to play'
+          ? 'Ready'
           : `${min - inCount} more to play`
     // One card that opens the match; your answer is a word on it, not two buttons (Task 47).
     hero = (
       <Link to={`/matches/${match.id}`} className={`${ui.card} ${styles.matchCard}`}>
         <span className={ui.row}>
           <span className={ui.grow}>
-            <span className={styles.cardTitle}>{formatDateTime(match.starts_at)}</span>
+            <span className={styles.cardTitle}>{whenText(match.starts_at)}</span>
+            {/* The balls show the count; screen readers still hear it with the venue. */}
             <span className={`${ui.caption} ${styles.block}`}>
-              {match.venue} · {inCount} in
+              {notStarted(match) ? 'Not started' : match.venue}
+              <span className={ui.srOnly}> · {inCount} in</span>
             </span>
           </span>
           {live ? (
             <span className={ui.tagLive}>Live</span>
-          ) : answer === 'in' ? (
-            <span className={ui.tagYou}>You’re in</span>
-          ) : answer === 'out' ? (
-            <span className={ui.caption}>Can’t make it</span>
           ) : (
-            <span className={ui.caption}>Answer</span>
+            <AnswerWord answer={answer} watching={watching} />
           )}
           <Icon name="chevron" size={16} className={ui.chev} />
         </span>
         <span className={ui.row}>
           <Balls count={inCount} of={min} />
-          <span className={`${ui.caption} ${styles.state}`}>{state}</span>
+          {state && <span className={`${ui.caption} ${styles.state}`}>{state}</span>}
         </span>
       </Link>
     )
@@ -184,7 +201,7 @@ export default function Home() {
       <div className={`${ui.card} ${styles.empty}`}>
         <h2 className={styles.cardTitle}>No matches yet</h2>
         <p className={`${ui.caption} ${styles.emptyText}`}>
-          Propose one and your teammates get a notification.
+          Propose one and everyone gets notified.
         </p>
         <Link to="/matches/new" className={`${ui.btn} ${ui.sm} ${ui.primary}`}>
           Propose a match
@@ -198,7 +215,6 @@ export default function Home() {
   return (
     <section className={styles.screen}>
       <header className={styles.header}>
-        <span className={styles.eyebrow}>Office Cricket League</span>
         <h1 className={ui.display}>Hi, {me.name}</h1>
       </header>
       {/* Everything below the greeting waits for its data and then draws once, in place, with a
@@ -231,7 +247,7 @@ export default function Home() {
           {matches.isError && (
             <div className={ui.errorCard}>
               <div className={ui.grow}>
-                <p className={styles.errorTitle}>Couldn’t load the matches</p>
+                <p className={styles.errorTitle}>Couldn’t load matches</p>
                 <p className={ui.caption}>Check your signal, then try again.</p>
               </div>
               <button
@@ -277,7 +293,7 @@ export default function Home() {
               </h2>
               <div className={ui.card}>
                 {others.map((item) => (
-                  <ComingUpRow key={item.match.id} item={item} meId={me.id} />
+                  <ComingUpRow key={item.match.id} item={item} meId={me.id} watching={watching} />
                 ))}
               </div>
             </section>
@@ -293,6 +309,7 @@ export default function Home() {
       {showIntro && (
         <Intro season0RevealAt={revealAt} ratingsOn={on} onDone={() => setShowIntro(false)} />
       )}
+      <AlertsPrompt open={offerAlerts} onClose={() => setAlertsClosed(true)} />
     </section>
   )
 }

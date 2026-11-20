@@ -7,7 +7,8 @@ import styles from './MatchHistory.module.css'
 
 // Match history is about the match: the result and the score, from this player's team's side
 // (Jerry, 2026-11-12). Shared by Profile (ratings on) and Player stats (ratings off, Phase 6g).
-// A match nobody scored has no result (Jerry, 2026-11-16): it shows "No score kept".
+// A match nobody scored has no result (Jerry, 2026-11-16): a dash, read as "Not scored"
+// (Task 48 copy pass: the blank result marker already says it).
 // ground-v3.html: one row per match, a W / L / T letter (never colour alone), the team and date,
 // and the score in scoreboard numbers with a lowercase "v".
 
@@ -56,7 +57,10 @@ function HistoryRow({ match }: { match: HistoryItem }) {
             </span>
           </span>
         ) : (
-          <span className={ui.caption}>No score kept</span>
+          <span className={ui.caption}>
+            <span aria-hidden="true">–</span>
+            <span className={ui.srOnly}>Not scored</span>
+          </span>
         )}
         <Icon name="chevron" size={16} className={ui.chev} />
       </Link>
@@ -68,7 +72,7 @@ export function MatchHistory({ items }: { items: HistoryItem[] }) {
   return (
     <section className={styles.history} aria-labelledby="history-title">
       <h2 id="history-title" className={ui.label}>
-        Match history
+        Matches
       </h2>
       {items.length === 0 ? (
         <p className={ui.caption}>No matches yet.</p>
