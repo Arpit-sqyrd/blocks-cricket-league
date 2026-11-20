@@ -1,0 +1,317 @@
+<title>App by Matches Played</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: a sticky control bar (matches played, highlight tips), then every main screen as a phone,
+   in the order a match day happens. Single dark look: the app's own palette (The Ground v3). */
+:root{
+  color-scheme:dark;
+  --page:#071a0d; --bg:#0b2412; --panel:#10301a; --raised:#153b21; --deep:#071a0d;
+  --line:rgba(255,255,255,.12); --line-strong:rgba(255,255,255,.28);
+  --text:#fff; --muted:rgba(255,255,255,.72); --faint:rgba(255,255,255,.56);
+  --gold:#ffe27a; --gold-ink:#2a2000; --live:#ff5a4e; --neg:#ff9b8f; --win:#6ee7a0;
+  --a:#ffc93c; --a-ink:#1c1500; --b:#2bb3ff; --b-ink:#001a2b;
+  --sans:'Inter',system-ui,Arial,sans-serif; --score:'Bebas Neue',Impact,'Arial Narrow',sans-serif; --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);padding-block:0 64px}
+.pad{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--page)}
+.intro{max-width:1240px;margin:0 auto;padding-block:28px 14px;display:flex;flex-direction:column;gap:8px}
+.intro h1{margin:0;font:800 28px/34px var(--sans);letter-spacing:-.02em;text-wrap:balance}
+.intro p{margin:0;color:var(--muted);font-size:15px;line-height:1.55;max-width:74ch}
+.controls{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(7,26,13,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.controls .in{max-width:1240px;margin:0 auto;padding-block:12px;display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px}
+.seg{display:inline-grid;grid-auto-flow:column;gap:4px;padding:4px;border-radius:var(--r);background:var(--panel)}
+.seg button{min-height:40px;padding:0 14px;border:none;border-radius:9px;background:none;font:700 14px var(--sans);color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--gold-ink)}
+.ctl-label{font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.toggle{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--sans);cursor:pointer;min-height:40px}
+.toggle input{width:20px;height:20px;accent-color:var(--gold)}
+.total{margin-left:auto;font-size:14px;color:var(--muted)}
+.total b{font:400 26px/1 var(--score);color:#fff;letter-spacing:.02em}
+.state{font-size:13px;color:var(--gold)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+.gallery{max-width:1240px;margin:20px auto 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px 20px}
+figure{margin:0;display:flex;flex-direction:column;gap:8px;align-items:center;min-width:0}
+figcaption{width:100%;max-width:320px;display:flex;justify-content:space-between;gap:8px;font:700 13px var(--sans)}
+figcaption span{font-weight:500;color:var(--faint)}
+.phone{width:100%;max-width:320px;height:600px;border-radius:32px;border:7px solid #1b211d;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.status{height:26px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 20px;font:600 11px var(--sans);color:var(--muted)}
+.scr{flex:1;min-height:0;overflow:hidden;padding:0 16px 12px;display:flex;flex-direction:column;gap:10px}
+.scr>*{flex-shrink:0}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:8px;padding-top:6px}
+.bar{height:40px;display:grid;grid-template-columns:36px 1fr 36px;align-items:center;margin:0 -8px}
+.bar .mid{text-align:center;font:600 12px var(--sans);color:var(--muted)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ico{width:36px;height:36px;display:grid;place-items:center;color:#fff}
+
+/* type and parts, scaled down a touch to fit 320 px phones */
+.eyebrow{font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--gold)}
+.label{font:700 10px/13px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--faint);margin:0}
+.display{font:800 24px/30px var(--sans);letter-spacing:-.02em;margin:0}
+.title{font:800 20px/26px var(--sans);letter-spacing:-.02em;margin:0}
+.cap{font:500 12.5px/17px var(--sans);color:var(--muted);margin:0}
+.num{font-family:var(--score);letter-spacing:.02em;line-height:1}
+.btn{min-height:46px;width:100%;border:none;border-radius:var(--r);display:flex;align-items:center;justify-content:center;gap:6px;font:700 14px var(--sans)}
+.btn.primary{background:#fff;color:var(--bg)}
+.btn.secondary{background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong);color:#fff}
+.btn.danger{background:var(--live);color:#1a0402}
+.btn.dim{opacity:.4}
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r);background:var(--panel)}
+.sw span{min-height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;gap:4px;font:700 13px var(--sans);color:var(--muted)}
+.sw span.on{background:var(--gold);color:var(--gold-ink)}
+.card{border-radius:var(--r);background:var(--panel);overflow:hidden}
+.card .r{display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 14px}
+.card .r+.r{border-top:1px solid var(--line)}
+.grow{flex:1;min-width:0}
+.t17{font:700 15px var(--sans);display:block}
+.tag{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:6px;font:700 10.5px var(--sans);white-space:nowrap}
+.tag.you{background:rgba(255,226,122,.16);color:var(--gold)}
+.tag.live{background:rgba(255,90,78,.16);color:var(--neg)}
+.tag.live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live)}
+.balls{display:flex;gap:6px}
+.ball{width:17px;height:17px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.35)}
+.ball.on{border:1.5px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 30%,#ff8a7a,#c8231a 60%,#8e140e)}
+.disc{flex:none;border-radius:50%;border:3px solid #fff;display:grid;place-items:center;font-weight:800;box-shadow:0 4px 8px rgba(0,0,0,.3)}
+.disc.n{background:var(--raised);border:1.5px dashed rgba(255,255,255,.55);box-shadow:none}
+.disc.a{background:var(--a);color:var(--a-ink)}.disc.b{background:var(--b);color:var(--b-ink)}
+.disc.me{box-shadow:0 0 0 2px var(--bg),0 0 0 4.5px var(--gold)}
+.d28{width:28px;height:28px;font-size:10px}.d56{width:56px;height:56px;font-size:18px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:3px 12px 3px 3px;border-radius:99px;background:var(--panel);font:600 13px var(--sans)}
+.chip.pick{border:1px solid var(--line)}.chip.sel{background:var(--gold);color:var(--gold-ink)}
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:14px;border-radius:var(--r);background:var(--panel)}
+.court{position:relative;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8f4a 0 26px,#2a8444 26px 52px);padding:16px}
+.court:after{content:"";position:absolute;inset:7px;border:2px solid rgba(255,255,255,.85);border-radius:11px;pointer-events:none}
+.court>*{position:relative;z-index:1}
+.boardlbl{background:rgba(8,28,14,.9);border-radius:6px;padding:2px 8px;font:700 13px var(--sans)}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.team{border-radius:var(--r);background:var(--panel);padding:8px 8px 4px;min-width:0}
+.team.turn{box-shadow:inset 0 0 0 2px var(--b);background:rgba(43,179,255,.1)}
+.team h3{margin:0 0 4px;font:400 16px/1.1 var(--score);letter-spacing:.06em;display:flex;justify-content:space-between}
+.team h3 span{font:700 11px var(--sans);color:var(--muted);letter-spacing:0}
+.team ul{list-style:none;margin:0;padding:0}
+.team li{display:flex;align-items:center;gap:6px;min-height:38px;font:600 12.5px var(--sans);min-width:0}
+.team li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team li small{font:600 10px var(--sans);color:var(--faint)}
+.team .empty{height:34px;border-radius:7px;border:1.5px dashed var(--line);margin-bottom:4px}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tiles span{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 10px;border-radius:var(--r);background:var(--raised);font:700 14px var(--sans)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{height:50px;border-radius:var(--r);display:grid;place-items:center;font:400 26px var(--score);background:radial-gradient(circle at 30% 25%,#ff8a7a,#c8231a 55%,#8e140e);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.key.f{background:radial-gradient(circle at 30% 25%,#8fd0ff,#1f6fd1 55%,#0d3f86)}
+.key.s{background:radial-gradient(circle at 30% 25%,#fff3b8,#e2b53c 55%,#a87c14);color:#3a2a00}
+.ex{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.ex span{min-height:40px;border-radius:var(--r);display:grid;place-items:center;font:700 13px var(--sans);box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.ex .o{background:var(--live);color:#1a0402;box-shadow:none}
+.dots{display:flex;gap:3px}
+.dot{min-width:20px;height:20px;padding:0 3px;border-radius:10px;display:grid;place-items:center;font:800 9px var(--sans);background:#c8231a;border:1.5px solid rgba(255,255,255,.8)}
+.dot.f{background:#1f6fd1}.dot.s{background:#e2b53c;color:#3a2a00}.dot.x{background:var(--raised)}.dot.e{background:none;border:1.5px dashed rgba(255,255,255,.35)}
+.bat{border-radius:var(--r);background:var(--panel)}
+.bat div{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;font:600 14px var(--sans)}
+.bat div+div{border-top:1px solid var(--line)}
+.bat i{width:9px;height:9px;border-radius:50%;background:var(--gold);flex:none}
+.bat .fig{margin-left:auto;font:400 20px var(--score)}.bat .fig small{font:500 12px var(--sans);color:var(--muted);margin-left:3px}
+.toast{background:#fff;color:var(--bg);border-radius:var(--r);padding:10px 12px;font:600 13px var(--sans);display:flex;align-items:center;gap:8px}
+.scrim{position:absolute;inset:0;background:rgba(3,13,6,.72);display:flex;align-items:flex-end;z-index:2}
+.sheet{width:100%;background:var(--panel);border-top:1px solid var(--line-strong);border-radius:18px 18px 0 0;padding:18px 16px 18px;display:flex;flex-direction:column;gap:10px}
+.sheet h2{margin:0;font:800 19px var(--sans)}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.opts span{min-height:42px;border-radius:var(--r);background:var(--raised);display:grid;place-items:center;font:700 14px var(--sans)}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper span{width:38px;height:38px;border-radius:var(--r);background:var(--raised);display:grid;place-items:center;font:700 18px var(--sans)}
+.stepper b{font:400 30px var(--score);min-width:30px;text-align:center}
+.pcard{position:relative;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(90deg,#2f8f4a 0 26px,#2a8444 26px 52px);padding:18px 16px;display:flex;align-items:center;gap:12px}
+.pcard:after{content:"";position:absolute;inset:7px;border:2px solid rgba(255,255,255,.85);border-radius:12px;pointer-events:none}
+.pcard>*{position:relative;z-index:1}
+.plate{background:rgba(8,28,14,.9);border-radius:9px;padding:6px 10px;display:flex;flex-direction:column;gap:4px}
+.plate b{font:400 26px/1 var(--score);letter-spacing:.04em}
+.k4{display:grid;grid-template-columns:repeat(4,1fr);border-radius:var(--r);background:var(--panel)}
+.k4 div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 2px}
+.k4 div+div{border-left:1px solid var(--line)}
+.k4 b{font:400 24px/1 var(--score)}.k4 span{font:700 9px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.form{display:flex;gap:3px}.form span{width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font:800 10px var(--sans)}
+.form .w{background:rgba(110,231,160,.18);color:var(--win)}.form .l{background:rgba(255,155,143,.18);color:var(--neg)}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line)}
+.tabs span{padding:9px 0;font:700 13.5px var(--sans);color:var(--faint)}.tabs span.on{color:#fff;box-shadow:inset 0 -2px 0 var(--gold)}
+.stat{border-radius:var(--r);background:var(--panel)}
+.stat .lead{display:flex;justify-content:space-between;align-items:flex-end;padding:10px 12px;border-bottom:1px solid var(--line)}
+.stat .lead b{font:400 42px/1 var(--score)}
+.edit{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:50%;background:rgba(8,28,14,.9);display:grid;place-items:center;color:#fff;z-index:1}
+.cells{display:grid;grid-template-columns:repeat(4,1fr)}
+.cells div{display:flex;flex-direction:column-reverse;align-items:center;gap:2px;padding:8px 2px}
+.cells div+div{border-left:1px solid var(--line)}
+.cells b{font:400 19px/1 var(--score)}.cells span{font:700 9px var(--sans);letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+.res.l{background:rgba(255,155,143,.18);color:var(--neg)}.res.n{border:1.5px dashed var(--line-strong);color:var(--faint)}
+.phone.tall .scr{overflow-y:auto}
+.coin{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font:400 26px var(--score);background:radial-gradient(circle at 35% 30%,#fff3b8,#e2b53c 60%,#a87c14);color:#3a2a00;border:3px solid rgba(255,255,255,.85);align-self:center;margin-top:30px}
+.res{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:800 11px var(--sans)}
+.res.w{background:rgba(110,231,160,.18);color:var(--win)}
+.nav{flex:none;height:50px;display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);background:var(--deep)}
+.nav span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:600 10px var(--sans);color:var(--muted)}
+.nav span.on{color:var(--gold)}
+
+/* Tips: shown while you've played fewer than 2 matches. Highlight marks them. */
+body.regular .tip{display:none!important}
+body.mark .tip{outline:1.5px dashed var(--gold);outline-offset:3px;border-radius:4px;position:relative}
+body.mark .tip::after{content:"tip";position:absolute;top:-9px;right:-4px;font:800 8px/12px var(--sans);letter-spacing:.06em;text-transform:uppercase;background:var(--gold);color:var(--gold-ink);padding:0 4px;border-radius:3px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="intro pad">
+  <h1>The app, by matches played</h1>
+  <p>Every main screen in match-day order, with the new designs and the shorter copy. Switch matches played to see the tips that teach how the app works: they show until your 2nd match, then step aside. Turn on “Highlight tips” to see which lines they are.</p>
+</div>
+<div class="controls"><div class="in pad">
+  <span class="ctl-label" id="mp">Matches played</span>
+  <div class="seg" role="group" aria-labelledby="mp">
+    <button type="button" data-mp="0" aria-pressed="true">0 · new</button>
+    <button type="button" data-mp="1" aria-pressed="false">1</button>
+    <button type="button" data-mp="2" aria-pressed="false">2+ · regular</button>
+  </div>
+  <label class="toggle" for="hl"><input id="hl" type="checkbox" checked> Highlight tips</label>
+  <span class="state" id="state"></span>
+  <span class="total" aria-live="polite"><b id="words">0</b> words to read across all screens</span>
+</div></div>
+<div class="gallery pad" id="gallery"></div>
+
+<script>
+(() => {
+'use strict'
+const svg = (d, s = 20) => `<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const BACK = svg('<path d="M15 18l-6-6 6-6"/>'), MORE = svg('<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>'), UNDO = svg('<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>'), CHEV = svg('<path d="M9 6l6 6-6 6"/>', 14), CHECK = svg('<path d="M5 12l5 5 9-10"/>', 16)
+const tip = (html, tag = 'p', cls = 'cap', style = '') => `<${tag} class="${cls} tip"${style ? ` style="${style}"` : ''}>${html}</${tag}>`
+const bar = (mid = '', right = '') => `<div class="bar"><span class="ico">${BACK}</span><span class="mid">${mid}</span><span class="ico">${right}</span></div>`
+const nav = (on) => `<div class="nav"><span class="${on === 'home' ? 'on' : ''}">${svg('<path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>')}Home</span><span class="${on === 'me' ? 'on' : ''}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>')}Me</span></div>`
+const balls = (n) => `<span class="balls" role="img" aria-label="${n} of 6 needed">${[0,1,2,3,4,5].map((i) => `<span class="ball ${i < n ? 'on' : ''}"></span>`).join('')}</span>`
+const disc = (n, cls = '') => `<span class="disc d28 ${cls || 'n'}">${n[0]}</span>`
+const col = (name, n, rows, opts = {}) => `<div class="team ${opts.turn ? 'turn' : ''}"><h3>${name}<span>${n}</span></h3><ul>${rows.map(([nm, side, c, me]) => `<li>${disc(nm, side + (me ? ' me' : ''))}<span class="nm">${nm}</span>${c ? '<small>C</small>' : ''}</li>`).join('')}${'<li class="empty"></li>'.repeat(opts.empty || 0)}</ul></div>`
+
+const SCREENS = [
+  ['Home', 'Every visit', () => `
+    <div style="padding-top:12px"><h1 class="display">Hi, Rahul</h1></div>
+    <div class="card"><div class="r"><span class="grow"><span class="t17">Fri, 20 Nov · 7:00 PM</span><span class="cap">Box cricket, M3M Urbana</span></span><span class="tag you">You’re in</span>${CHEV}</div>
+      <div class="r">${balls(4)}<span class="cap" style="margin-left:auto">2 more to play</span></div></div>
+    <p class="label" style="margin-top:6px">Coming up</p>
+    <div class="card"><div class="r"><span class="grow"><span class="t17" style="font-size:14px">Sat 21 Nov · 9:00 AM</span><span class="cap">Box cricket, M3M Urbana</span></span><span class="cap">In or out?</span>${CHEV}</div></div>
+    <div class="foot"><span class="btn secondary">+ Propose a match</span></div>`, 'home'],
+  ['Propose', 'Once a week', () => `${bar()}
+    <h1 class="title">Propose a match</h1>
+    <p class="label">When</p><div class="sw"><span class="on">Now</span><span>Pick a time</span></div>
+    <p class="label">Where</p><div class="card"><div class="r" style="font-size:14px">Box cricket, M3M Urbana</div></div>
+    <div class="card"><div class="r"><span class="disc d28 n me">R</span><span class="grow"><span class="t17" style="font-size:14px">Starts now · 7:02 PM</span>${tip('Make teams once 6 are in', 'span', 'cap')}</span></div></div>
+    <div class="foot"><span class="btn primary">Propose and join</span></div>`],
+  ['Match: who’s in', 'Every match', () => `${bar('', MORE)}
+    <div><h1 class="title">Fri, 20 Nov · 7:00 PM</h1><p class="cap">Box cricket, M3M Urbana</p></div>
+    <div class="hero"><div><div class="num" style="font-size:52px">4<small style="font:700 13px var(--sans);color:var(--muted);margin-left:5px">in</small></div><div class="cap">Need 2 more</div></div>${balls(4)}</div>
+    <div class="sw"><span class="on">${CHECK} You’re in</span><span>Can’t make it</span></div>
+    <div class="chips">${['Priya', 'Isha', 'Sachin', 'Rahul (you)'].map((n) => `<span class="chip">${disc(n, n.includes('you') ? 'n me' : 'n')}${n}</span>`).join('')}</div>
+    <p class="cap">Can’t make it: Dev</p>
+    <div class="foot"><span class="btn primary dim">Make teams</span>${tip('Anyone who’s in can make teams.', 'p', 'cap', 'text-align:center')}</div>`],
+  ['Captains', 'Step 1', () => `${bar('<span class="tip">Step 1 of 3</span>', MORE)}
+    <h1 class="title">Captains</h1>
+    ${tip('Suggested from who’s captained least lately.')}
+    <div class="court"><div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><span class="disc d56 a">A</span><span class="boardlbl">Aman</span></div><span class="boardlbl" style="font-size:12px">v</span>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:5px"><span class="disc d56 b">P</span><span class="boardlbl">Priya</span></div></div></div>
+    <p style="margin:0;text-align:center;font:600 13px var(--sans);text-decoration:underline">Change captains</p>
+    <div class="foot"><span class="btn primary">Toss for first pick</span></div>`],
+  ['Toss', 'Step 2', () => `${bar('<span class="tip">Step 2 of 3</span>')}
+    <span class="coin">OCL</span>
+    <h1 class="title" style="text-align:center">Priya picks first</h1>
+    <div class="foot"><span class="btn primary">Start picking</span></div>`],
+  ['Picking', 'Step 3', () => `${bar('', UNDO)}
+    <div style="display:flex;gap:10px"><span style="width:5px;border-radius:3px;background:var(--b)"></span><div><h1 class="title">Priya’s pick</h1></div></div>
+    <div class="teams">${col('Team Aman', 2, [['Aman', 'a', 1], ['Sachin', 'a']], { empty: 1 })}${col('Team Priya', 1, [['Priya', 'b', 1]], { turn: 1, empty: 2 })}</div>
+    <p class="label">Still to pick · 3</p>
+    <div class="tiles"><span>${disc('Isha')}Isha</span><span>${disc('Neha')}Neha</span><span>${disc('Rahul', 'n me')}You</span></div>`],
+  ['Teams are set', 'Before the start', () => `${bar('', MORE)}
+    <h1 class="title">Teams are set</h1>
+    <div class="teams">${col('Team Aman', 3, [['Aman', 'a', 1], ['Sachin', 'a'], ['Rahul', 'a', 0, 1]])}${col('Team Priya', 3, [['Priya', 'b', 1], ['Isha', 'b'], ['Neha', 'b']])}</div>
+    <p style="margin:0;text-align:center;font:600 13px var(--sans);text-decoration:underline">Swap Players</p>
+    <div class="foot"><span class="btn primary">Start match</span></div>`],
+  ['Scoring: setup', 'Umpire', () => `${bar()}
+    <h1 class="title">First innings</h1>
+    <p class="label">Overs</p><div class="stepper"><span>−</span><b>6</b><span>+</span></div>
+    <p class="label">Openers · Team Aman · pick 2</p>
+    <div class="chips"><span class="chip sel">${disc('Aman', 'a')}Aman</span><span class="chip sel">${disc('Sachin', 'a')}Sachin</span><span class="chip pick">${disc('Rahul', 'a me')}Rahul</span></div>
+    <p class="cap">Aman on strike</p>
+    <p class="label">Opening bowler · Team Priya</p>
+    <div class="chips"><span class="chip pick">${disc('Priya', 'b')}Priya</span><span class="chip sel">${disc('Neha', 'b')}Neha</span></div>
+    <div class="foot"><span class="btn primary">Start scoring</span></div>`],
+  ['Scoring', 'Every ball', () => `${bar('<span class="tag live">Live</span>', UNDO)}
+    <div style="display:flex;justify-content:space-between;align-items:flex-end"><div><p class="cap">Team Aman</p><div class="num" style="font-size:50px">23/1</div></div><div style="text-align:right"><p class="cap">Overs</p><div class="num" style="font-size:24px">2.3<span style="font:600 12px var(--sans);color:var(--faint);margin:0 3px">of</span>6</div></div></div>
+    <div class="bat"><div><i></i>Aman ${tip('on strike', 'span', 'cap', 'font-size:11px')}<span class="fig">14<small>(9)</small></span></div><div><i style="background:none"></i>Rahul<span class="fig">3<small>(4)</small></span></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="cap"><b style="color:#fff">Neha</b> · 0.3-5-0</span><span class="dots"><span class="dot">1</span><span class="dot f">4</span><span class="dot x">Nb</span><span class="dot e"></span><span class="dot e"></span><span class="dot e"></span></span></div>
+    <div class="keys"><span class="key">0</span><span class="key">1</span><span class="key">2</span><span class="key">3</span><span class="key f">4</span><span class="key s">6</span></div>
+    <div class="ex"><span>Wide</span><span>No ball</span><span class="o">Out</span></div>
+    <div class="toast" role="status"><span class="dot f" aria-hidden="true">4</span>Four to Aman</div>`],
+  ['No ball', 'A few times a match', () => `${bar('<span class="tag live">Live</span>', UNDO)}
+    <div class="num" style="font-size:50px;opacity:.5">23/1</div>
+    <div class="scrim"><div class="sheet"><h2>No ball</h2>
+      ${tip('1 run to the team. Runs off the bat go to Aman.', 'p', 'cap', 'font-size:13.5px')}
+      <p class="label">Runs off the bat</p>
+      <div class="opts"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>6</span></div>
+      <p style="margin:0;font:600 13px var(--sans);text-decoration:underline">Out on this ball?</p>
+      <span class="btn secondary">Cancel</span></div></div>`],
+  ['Match: live', 'While scoring', () => `${bar('<span class="tag live">Live</span>')}
+    <div><h1 class="title">Fri, 20 Nov · 7:00 PM</h1><p class="cap">Box cricket, M3M Urbana</p></div>
+    <div class="card"><div class="r"><span class="grow"><span class="cap">Team Aman · 2.3 of 6</span><span class="num" style="font-size:34px;display:block">23/1</span></span><span style="font:600 13px var(--sans);text-decoration:underline">Live score</span></div></div>
+    <div class="teams">${col('Team Aman', 3, [['Aman', 'a', 1], ['Sachin', 'a'], ['Rahul', 'a', 0, 1]])}${col('Team Priya', 3, [['Priya', 'b', 1], ['Isha', 'b'], ['Neha', 'b']])}</div>
+    <div class="foot"><span class="btn primary">End match</span><span class="btn secondary">${UNDO} Undo start · 4:05</span>${tip('Undoing also clears the score.', 'p', 'cap', 'text-align:center')}</div>`],
+  ['Result', 'After the match', () => `${bar()}
+    <div class="card" style="padding:16px 12px;text-align:center;display:flex;flex-direction:column;gap:10px">
+      <h1 class="title">Team Aman won by 6 runs</h1>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;text-align:left">
+        <div><div class="num" style="font-size:30px">48/2</div><p class="cap">Team Aman</p><p class="cap" style="margin-top:8px"><span class="label">Bat</span>Aman · 22 off 12</p><p class="cap" style="margin-top:6px"><span class="label">Bowl</span>Rahul · 2 for 9</p></div>
+        <div style="border-left:1px solid var(--line);padding-left:10px"><div class="num" style="font-size:30px">42/5</div><p class="cap">Team Priya</p><p class="cap" style="margin-top:8px"><span class="label">Bat</span>Isha · 17 off 10</p><p class="cap" style="margin-top:6px"><span class="label">Bowl</span>Neha · 1 for 11</p></div></div></div>
+    <p class="label">Play again</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><span class="btn secondary" style="min-height:40px">Same teams</span><span class="btn secondary" style="min-height:40px">New teams</span></div>
+    <div class="foot"><span class="btn primary">Done</span></div>`],
+  ['Me', 'Now and then · scrolls', () => `
+    <div class="pcard" style="margin-top:10px"><span class="disc d56 a me">R</span><div class="plate"><b>RAHUL</b><span style="display:flex;gap:4px"><span class="tag" style="background:rgba(255,255,255,.12)">Player</span><span class="tag" style="background:rgba(255,255,255,.12)">Captain ×3</span></span></div><span class="edit" aria-label="Edit profile">${svg('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>', 15)}</span></div>
+    <div class="k4"><div><b>12</b><span>Played</span></div><div><b>7</b><span>Won</span></div><div><b>58%</b><span>Win rate</span></div><div><b>214</b><span>Runs</span></div></div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><p class="label">Form</p><span style="display:flex;align-items:center;gap:6px"><span class="form" role="img" aria-label="Last 5, newest first: won, won, lost, won, lost"><span class="w">W</span><span class="w">W</span><span class="l">L</span><span class="w">W</span><span class="l">L</span></span></span></div>
+    <div class="tabs"><span class="on">Batting</span><span>Bowling</span><span>Fielding</span></div>
+    <div class="stat"><div class="lead"><div><b>214</b><br><span class="label">Runs</span></div><div style="text-align:right" class="cap">Best<br><b style="font:400 20px var(--score);color:#fff">41</b> v Team Priya</div></div>
+      <div class="cells"><div><b>11</b><span>Inns</span></div><div><b>23.8</b><span>Avg</span></div><div><b>142.7</b><span>SR</span></div><div><b>18/7</b><span>4s/6s</span></div></div></div>
+    <p class="label" style="margin-top:4px">Matches</p>
+    <div class="card">
+      <div class="r"><span class="res w">W</span><span class="grow"><span class="t17" style="font-size:14px">Team Sachin</span><span class="cap">Thu 19 Nov</span></span><span class="num" style="font-size:18px">78/3 <small style="font:600 11px var(--sans);color:var(--faint)">v</small> 61/4</span></div>
+      <div class="r"><span class="res l">L</span><span class="grow"><span class="t17" style="font-size:14px">Team Sachin</span><span class="cap">Tue 17 Nov</span></span><span class="num" style="font-size:18px">62/3 <small style="font:600 11px var(--sans);color:var(--faint)">v</small> 65/4</span></div>
+      <div class="r"><span class="res n">–</span><span class="grow"><span class="t17" style="font-size:14px">Team Priya</span><span class="cap">Tue 10 Nov</span></span><span class="cap">–</span></div></div>
+    <p class="label" style="margin-top:4px">Settings</p>
+    <div class="card"><div class="r"><span class="grow t17" style="font-size:14px">Match alerts</span><span class="cap">On</span>${CHEV}</div></div>
+    <span class="btn" style="box-shadow:inset 0 0 0 1.5px rgba(255,90,78,.5);color:var(--live);min-height:42px">Sign out</span>`, 'me'],
+]
+
+const gallery = document.getElementById('gallery')
+function render() {
+  gallery.innerHTML = SCREENS.map(([name, when, fn, navOn]) => `<figure><figcaption>${name}<span>${when}</span></figcaption>
+    <div class="phone ${navOn === 'me' ? 'tall' : ''}" aria-label="${name} screen"${navOn === 'me' ? ' tabindex="0"' : ''}><div class="status" aria-hidden="true"><span>7:02</span><span>OCL</span></div><div class="scr">${fn()}</div>${navOn ? nav(navOn) : ''}</div></figure>`).join('')
+  count()
+}
+// Words a person reads: visible text, numbers and times not counted.
+function count() {
+  let total = 0
+  for (const s of gallery.querySelectorAll('.scr')) {
+    const t = s.innerText.replace(/\d+[\d.:/%]*|AM|PM/g, ' ')
+    total += (t.match(/[A-Za-z’']+/g) || []).length
+  }
+  document.getElementById('words').textContent = total
+}
+function setMp(v) {
+  document.querySelectorAll('[data-mp]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mp === v)))
+  document.body.classList.toggle('regular', v === '2')
+  document.getElementById('state').textContent = v === '2' ? 'Tips are off: you know the app.' : v === '1' ? 'Tips still show: they stay until your 2nd match.' : 'First match: every tip shows.'
+  count()
+}
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-mp]'); if (b) setMp(b.dataset.mp) })
+const hl = document.getElementById('hl')
+hl.addEventListener('change', () => document.body.classList.toggle('mark', hl.checked))
+document.body.classList.add('mark')
+render(); setMp('0')
+})()
+</script>

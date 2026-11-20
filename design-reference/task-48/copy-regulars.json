@@ -1,0 +1,320 @@
+{
+  "method": "wordsNow = words a weekly regular reads on the screen in its usual state today (visible text, excluding names, dates and numbers). wordsRegular = after the changes below for someone who has done that thing before. Keep items are listed only where they give context; 'shorten' reuses copy-audit.json wording where it fits. Ratings screens skipped (off in production).",
+  "totals": { "wordsNow": 582, "wordsRegular": 346 },
+  "screens": [
+    {
+      "screen": "Home",
+      "file": "src/routes/Home.tsx",
+      "wordsNow": 21,
+      "wordsRegular": 17,
+      "duplicates": [
+        "Hero card shows the count three ways: '· 4 in' caption, six balls lit, and '2 more to play' under the balls.",
+        "Live match: red 'Live' tag and the state line 'Match on' on the same card."
+      ],
+      "items": [
+        { "text": "Office Cricket League", "kind": "remove", "why": "App name above the greeting; they know", "line": 201 },
+        { "text": "{venue} · {n} in (hero card only)", "kind": "shorten", "after": "{venue}", "why": "Balls and state line already show the count", "line": 153 },
+        { "text": "Match on (state line when live)", "kind": "remove", "why": "Live tag on the same card", "line": 140 },
+        { "text": "Enough to play", "kind": "shorten", "after": "Ready", "why": "Six lit balls already say enough", "line": 144 },
+        { "text": "{n} more to play", "kind": "keep", "why": "The one number that drives action", "line": 145 },
+        { "text": "Answer", "kind": "keep", "why": "Audit's 'In or out?' still applies", "line": 163 },
+        { "text": "Propose one and your teammates get a notification.", "kind": "first-time", "why": "Teaches notifications; gone after first propose", "line": 187 },
+        { "text": "Couldn’t load the matches", "kind": "shorten", "after": "Couldn’t load matches", "why": "Audit wording", "line": 234 },
+        { "text": "Check your signal, then try again.", "kind": "remove", "why": "Try again button says it", "line": 235 },
+        { "text": "How it works intro (Intro.tsx, 3 steps)", "kind": "first-time", "why": "Already once per device; fine as is", "line": 293 }
+      ]
+    },
+    {
+      "screen": "Match · proposed (who's in)",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 24,
+      "wordsRegular": 13,
+      "duplicates": [
+        "Players needed shown four times: big '4 in', six balls, '2 more and you can make teams', and the disabled button 'Make teams · 2 more needed'.",
+        "'Who’s in' label sits right under the big '4 in'.",
+        "Eyebrow 'Proposed by X': X is also the first chip in the list."
+      ],
+      "items": [
+        { "text": "Proposed by {name}", "kind": "remove", "why": "Proposer is in the list; rarely acted on", "line": 351 },
+        { "text": "{need} more and you can make teams", "kind": "shorten", "after": "Need {need} more", "why": "Balls show it; keep just the number", "line": 545 },
+        { "text": "Enough to make teams", "kind": "remove", "why": "Enabled Make teams button says it", "line": 545 },
+        { "text": "Who’s in", "kind": "remove", "why": "Big '{n} in' already labels the list", "line": 556 },
+        { "text": "Nobody yet. Be the first.", "kind": "remove", "why": "'0 in' above says it", "line": 558 },
+        { "text": "{n} can’t make it: {names}", "kind": "shorten", "after": "Can’t make it: {names}", "why": "Audit wording; count is in names", "line": 573 },
+        { "text": "Make teams · {need} more needed", "kind": "shorten", "after": "Make teams", "why": "Fourth copy of the count", "line": 590 },
+        { "text": "Anyone who’s in can make teams.", "kind": "first-time", "why": "Rule; regulars know it", "line": 592 },
+        { "text": "I’m in / You’re in · Can’t make it", "kind": "keep", "why": "The main action", "line": 398 },
+        { "text": "Turn on match alerts? sheet (AlertsPrompt.tsx)", "kind": "first-time", "why": "Already once per device", "line": 1111 }
+      ]
+    },
+    {
+      "screen": "Scoring pad",
+      "file": "src/routes/Score.tsx",
+      "wordsNow": 14,
+      "wordsRegular": 10,
+      "duplicates": [
+        "Over position twice in the header: left 'Team X · over 3, ball 4' and right 'Overs 2.3 of 6'.",
+        "Striker twice: gold dot and the words 'on strike'."
+      ],
+      "items": [
+        { "text": "{Team} · over {o}, ball {b}", "kind": "shorten", "after": "{Team} (keep over/ball only while chasing, when the right side shows Need)", "why": "Right side shows overs already", "line": 1035 },
+        { "text": "on strike", "kind": "first-time", "why": "Gold dot carries it after one match", "line": 1072 },
+        { "text": "Overs · {x} of {n} / Need · {r} off {b}", "kind": "keep", "why": "Core numbers", "line": 1044 },
+        { "text": "{name} bowling · 0.3-5-1", "kind": "keep", "why": "Bowler and figures", "line": 1096 },
+        { "text": "Wide · No ball · Out", "kind": "keep", "why": "Keys", "line": 710 },
+        { "text": "Dot ball to {striker} (toast)", "kind": "shorten", "after": "Dot ball", "why": "Audit wording; keep names on runs", "line": 389 }
+      ]
+    },
+    {
+      "screen": "Scoring sheets (wide, no ball, out, next bowler)",
+      "file": "src/routes/Score.tsx",
+      "wordsNow": 60,
+      "wordsRegular": 36,
+      "duplicates": [
+        "Next-bowler sheet repeats the total that is on the header behind it ('End of over 3. Team X 34/2.').",
+        "Wicket sheet on an extra explains 'only stumped or run out' while the How options already list only those."
+      ],
+      "items": [
+        { "text": "1 run to the team, plus any runs they ran.", "kind": "first-time", "why": "Wide rule; same every ball", "line": 854 },
+        { "text": "1 run to the team. Runs off the bat go to {striker}.", "kind": "first-time", "why": "No-ball rule; same every ball", "line": 855 },
+        { "text": "No free hit.", "kind": "remove", "why": "League never has free hits; noise", "line": 855 },
+        { "text": "Runs they ran / Runs off the bat", "kind": "keep", "why": "Says what the numbers mean", "line": 858 },
+        { "text": "Out on this ball?", "kind": "keep", "why": "Short, needed", "line": 871 },
+        { "text": "On a wide (free hit): only stumped or run out.", "kind": "first-time", "why": "Options already show only allowed kinds", "line": 926 },
+        { "text": "Free hit: only a run out.", "kind": "remove", "why": "Free hit is off", "line": 931 },
+        { "text": "That’s the last wicket: the innings ends.", "kind": "shorten", "after": "Last wicket. Innings ends.", "why": "Audit wording; still a needed warning", "line": 970 },
+        { "text": "End of over {o}. {Team} {total}.", "kind": "shorten", "after": "End of over {o}", "why": "Total visible behind the sheet", "line": 1007 },
+        { "text": "{name} · last over", "kind": "keep", "why": "Explains the disabled option", "line": 1015 }
+      ]
+    },
+    {
+      "screen": "Match · live",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 18,
+      "wordsRegular": 9,
+      "duplicates": [
+        "Red 'Live' tag and the big 'Match on' line directly under it.",
+        "Eyebrow 'Proposed by X' still shown mid-match."
+      ],
+      "items": [
+        { "text": "Proposed by {name}", "kind": "remove", "why": "Irrelevant once live", "line": 351 },
+        { "text": "Match on", "kind": "remove", "why": "Live tag says it", "line": 830 },
+        { "text": "Undoing also clears the score.", "kind": "first-time", "why": "Consequence learned once", "line": 901 },
+        { "text": "Is the match over? The live score decides the result.", "kind": "shorten", "after": "End the match?", "why": "Second sentence is first-time teaching", "line": 858 },
+        { "text": "Is the match over? Nobody kept score, so there’s no result.", "kind": "shorten", "after": "No score kept. End anyway?", "why": "Keep the warning, drop the explanation", "line": 859 },
+        { "text": "Live score › / Open scoring › / Score this match", "kind": "keep", "why": "Navigation", "line": 1392 },
+        { "text": "Undo start · 4:05", "kind": "keep", "why": "Timer matters", "line": 897 }
+      ]
+    },
+    {
+      "screen": "Live view / scorecard (spectators)",
+      "file": "src/routes/Score.tsx",
+      "wordsNow": 40,
+      "wordsRegular": 36,
+      "duplicates": [
+        "While chasing: headline 'Team X need 20 from 14 balls' repeats the big '20 off 14' and 'Target' block right above it.",
+        "First innings: headline 'Team X batting' repeats the label 'Team X · 1st innings' above the total."
+      ],
+      "items": [
+        { "text": "{Team} need {r} from {b} balls (headline while chasing)", "kind": "remove", "why": "Same as '{r} off {b}' beside the total", "line": 1151 },
+        { "text": "{Team} batting (headline, 1st innings)", "kind": "remove", "why": "Label above says it; keep headline for result/break only", "line": 1155 },
+        { "text": "Req. rate {rrr}", "kind": "shorten", "after": "Req. RR {rrr}", "why": "Audit wording", "line": 1209 },
+        { "text": "Nobody is scoring this match yet.", "kind": "shorten", "after": "Nobody’s scoring yet.", "why": "Audit wording", "line": 245 },
+        { "text": "Scored by {name}.", "kind": "keep", "why": "Tells who to ask / take over from", "line": 312 },
+        { "text": "Take over scoring", "kind": "keep", "why": "Action", "line": 319 }
+      ]
+    },
+    {
+      "screen": "Match · captains step (+ Choose captains sheet)",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 29,
+      "wordsRegular": 13,
+      "duplicates": [
+        "'Choose different captains' link on screen and 'Change captains' in the ⋯ sheet on the same step.",
+        "Sheet: title 'Choose two captains' plus caption '2 of 2 chosen' plus two pressed chips."
+      ],
+      "items": [
+        { "text": "Step 1 of 3", "kind": "first-time", "why": "Teaches the 3-step flow", "line": 607 },
+        { "text": "Suggested from who’s captained least lately.", "kind": "first-time", "why": "Explains the suggestion rule", "line": 625 },
+        { "text": "Your choice. Anyone in the match can change them.", "kind": "remove", "why": "They just chose; rule is first-time", "line": 624 },
+        { "text": "Choose different captains", "kind": "shorten", "after": "Change captains", "why": "Audit wording", "line": 642 },
+        { "text": "Change captains (⋯ sheet, captains step)", "kind": "remove", "why": "Same link already on screen", "line": 1001 },
+        { "text": "2 of 2 chosen · tap one to change / {n} of 2 chosen", "kind": "first-time", "why": "Title and pressed chips show the count", "line": 1050 },
+        { "text": "Make them captains", "kind": "shorten", "after": "Set captains", "why": "Audit wording", "line": 1087 },
+        { "text": "Toss for first pick", "kind": "keep", "why": "Main button", "line": 653 }
+      ]
+    },
+    {
+      "screen": "Match · toss",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 17,
+      "wordsRegular": 5,
+      "items": [
+        { "text": "Step 2 of 3", "kind": "first-time", "why": "Teaches the flow", "line": 659 },
+        { "text": "Then you take turns. The smaller side always picks next.", "kind": "first-time", "why": "Picking rule; known after once", "line": 669 },
+        { "text": "{name} picks first / You pick first", "kind": "keep", "why": "The toss result", "line": 667 },
+        { "text": "Start picking", "kind": "keep", "why": "Main button", "line": 675 }
+      ]
+    },
+    {
+      "screen": "Match · picking",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 14,
+      "wordsRegular": 5,
+      "duplicates": [
+        "Progress twice: bar 'pick 4 of 6' and label 'Still to pick · 3'."
+      ],
+      "items": [
+        { "text": "Step 3 of 3 · pick {n} of {m}", "kind": "remove", "why": "'Still to pick · N' gives progress", "line": 685 },
+        { "text": "Tap who you want.", "kind": "first-time", "why": "Obvious after one pick", "line": 713 },
+        { "text": "{captain} says who; anyone can tap.", "kind": "first-time", "why": "Rule; known after once", "line": 715 },
+        { "text": "Anyone in the match can tap.", "kind": "first-time", "why": "Rule for people not in", "line": 716 },
+        { "text": "{name}’s pick / Your pick", "kind": "keep", "why": "Whose turn", "line": 709 },
+        { "text": "Still to pick · {n}", "kind": "keep", "why": "Labels the bench", "line": 725 }
+      ]
+    },
+    {
+      "screen": "Match · teams set (+ Start sheet)",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 21,
+      "wordsRegular": 12,
+      "duplicates": [
+        "Caption '8 players · 4 v 4' repeats the counts in both team headers right below.",
+        "Start sheet repeats '8 players, 4 v 4' from the screen behind it."
+      ],
+      "items": [
+        { "text": "{n} players · {a} v {b}", "kind": "remove", "why": "Team headers show each count", "line": 772 },
+        { "text": " · tap one player on each side to swap", "kind": "first-time", "why": "Swap how-to; audit's 'tap one from each side' if kept", "line": 773 },
+        { "text": "Swap Players", "kind": "shorten", "after": "Swap players", "why": "Audit casing", "line": 789 },
+        { "text": "Anyone who’s in can start the match.", "kind": "first-time", "why": "Rule", "line": 819 },
+        { "text": "{n} players, {a} v {b}. Teams can’t change after this.", "kind": "first-time", "why": "Counts are behind the sheet; lock rule learned once", "line": 1096 },
+        { "text": "Start the match? · Start · Not yet", "kind": "keep", "why": "Confirm stays", "line": 1094 },
+        { "text": "{need} more to start (footnote)", "kind": "keep", "why": "Explains disabled Start", "line": 806 }
+      ]
+    },
+    {
+      "screen": "Match · over (result)",
+      "file": "src/routes/Match.tsx",
+      "wordsNow": 28,
+      "wordsRegular": 21,
+      "duplicates": [
+        "'Result' label above a title that is the result ('Team Aman won by 3 runs')."
+      ],
+      "items": [
+        { "text": "Proposed by {name}", "kind": "remove", "why": "Irrelevant after the match", "line": 351 },
+        { "text": "Result", "kind": "remove", "why": "Title below is the result", "line": 1151 },
+        { "text": "Top scorer / Top bowler (×2 columns)", "kind": "shorten", "after": "Bat / Bowl", "why": "Figures already read as batting/bowling", "line": 1164 },
+        { "text": "The score wasn’t finished", "kind": "shorten", "after": "Score not finished", "why": "Audit wording", "line": 1153 },
+        { "text": "Play again · Same teams · New teams", "kind": "keep", "why": "Buttons need the label", "line": 941 }
+      ]
+    },
+    {
+      "screen": "Scoring · setup (first and second innings)",
+      "file": "src/routes/Score.tsx",
+      "wordsNow": 34,
+      "wordsRegular": 13,
+      "duplicates": [
+        "Second-innings setup repeats '{Team} need {n} to win.' from the innings-break screen just tapped through."
+      ],
+      "items": [
+        { "text": "Before the first ball", "kind": "shorten", "after": "First innings", "why": "Pairs with 'Second innings'", "line": 455 },
+        { "text": "Filled in for you. Change anything, then start.", "kind": "first-time", "why": "Teaches defaults", "line": 459 },
+        { "text": "You’re scoring; anyone in the match can take over.", "kind": "first-time", "why": "Rule; audit already dropped it", "line": 460 },
+        { "text": "{Team} need {target} to win.", "kind": "remove", "why": "Shown on the break screen just before", "line": 458 },
+        { "text": "Your first pick takes strike.", "kind": "first-time", "why": "Rule; known after once", "line": 518 },
+        { "text": "{name} faces the first ball.", "kind": "shorten", "after": "{name} on strike", "why": "Audit wording; still useful", "line": 517 },
+        { "text": "Openers · {Team} · pick 2", "kind": "keep", "why": "Label", "line": 514 },
+        { "text": "Start scoring", "kind": "keep", "why": "Main button", "line": 551 }
+      ]
+    },
+    {
+      "screen": "Scoring · innings break",
+      "file": "src/routes/Score.tsx",
+      "wordsNow": 14,
+      "wordsRegular": 14,
+      "items": [
+        { "text": "Innings break · {Team} · {n} overs · need {t} to win · from {b} balls", "kind": "keep", "why": "Everything here is the target", "line": 633 },
+        { "text": "Start second innings · Undo last ball", "kind": "keep", "why": "Actions", "line": 647 }
+      ]
+    },
+    {
+      "screen": "Player stats / Me",
+      "file": "src/routes/PlayerStats.tsx (+ src/routes/Me.tsx, src/components/MatchAlerts.tsx, src/components/MatchHistory.tsx)",
+      "wordsNow": 50,
+      "wordsRegular": 27,
+      "duplicates": [
+        "Form strip (last 6 W/L letters) repeats the first six W/L letters of Match history lower on the same page.",
+        "Match alerts hint promises 'a reminder to rate', but ratings are off."
+      ],
+      "items": [
+        { "text": "Last {n} · newest first", "kind": "first-time", "why": "Reading order learned once", "line": 74 },
+        { "text": "Batting, bowling and fielding count matches scored live.", "kind": "first-time", "why": "Explains data source", "line": 132 },
+        { "text": "Couldn’t load these stats / Check your signal, then try again.", "kind": "shorten", "after": "Couldn’t load stats", "why": "Audit wording; Try again button", "line": 203 },
+        { "text": "New matches, teams out, and a reminder to rate.", "kind": "first-time", "why": "Explains alerts; drop rate part now", "line": 50 },
+        { "text": "On for this phone · Turn off", "kind": "shorten", "after": "On · Turn off", "why": "Audit wording", "line": 58 },
+        { "text": "Join requests and players (Me.tsx)", "kind": "shorten", "after": "Requests and players", "why": "Audit wording", "line": 48 },
+        { "text": "No score kept (history rows, MatchHistory.tsx)", "kind": "shorten", "after": "–", "why": "Blank result marker already shows it", "line": 59 }
+      ]
+    },
+    {
+      "screen": "Propose",
+      "file": "src/routes/Propose.tsx",
+      "wordsNow": 26,
+      "wordsRegular": 14,
+      "duplicates": [
+        "'You’re counted in' caption and the button 'Propose and join' say the same thing."
+      ],
+      "items": [
+        { "text": "You’re counted in. Everyone gets a notification.", "kind": "first-time", "why": "Teaches what proposing does", "line": 89 },
+        { "text": "Make teams once {n} are in", "kind": "first-time", "why": "Rule; known after once", "line": 151 },
+        { "text": "Propose and join", "kind": "keep", "why": "Button carries the 'you’re in' fact", "line": 164 },
+        { "text": "Starts now · {time}", "kind": "keep", "why": "Summary", "line": 79 }
+      ]
+    },
+    {
+      "screen": "Errors and prompts",
+      "file": "src/lib/errors.ts (+ AlertsPrompt.tsx, IosInstallSheet.tsx, UpdateToast.tsx)",
+      "wordsNow": 47,
+      "wordsRegular": 19,
+      "items": [
+        { "text": "No connection. Check your signal and try again.", "kind": "shorten", "after": "No connection. Try again.", "why": "Regulars know what offline means", "line": 41 },
+        { "text": "Someone else is scoring now. Tap “Take over scoring” to score.", "kind": "shorten", "after": "Someone else is scoring.", "why": "Take over button is right there", "line": 32 },
+        { "text": "Someone just changed this match. Check it and try again.", "kind": "shorten", "after": "This match just changed.", "why": "Screen refreshes; instruction is filler", "line": 9 },
+        { "text": "That ball isn’t allowed. Check what happened and try again.", "kind": "shorten", "after": "That ball isn’t allowed.", "why": "Second sentence restates first", "line": 36 },
+        { "text": "It’s been more than 5 minutes, so the start can’t be undone.", "kind": "shorten", "after": "Too late to undo.", "why": "Timer already showed the window", "line": 19 },
+        { "text": "Only players in this match can do that.", "kind": "shorten", "after": "Join the match first.", "why": "Audit idea; says the fix", "line": 17 },
+        { "text": "Turn on match alerts? sheet, iOS Add to Home Screen sheet", "kind": "first-time", "why": "Already once per device; fine", "line": 52 },
+        { "text": "Update available · Reload", "kind": "keep", "why": "Already minimal", "line": 20 }
+      ]
+    },
+    {
+      "screen": "Sign in",
+      "file": "src/routes/SignIn.tsx",
+      "wordsNow": 42,
+      "wordsRegular": 26,
+      "items": [
+        { "text": "I’m new here – Sign up / I’ve played before – Sign in", "kind": "shorten", "after": "Sign up / Sign in", "why": "Audit wording", "line": 399 },
+        { "text": "Join matches, pick teams, score live and track your stats.", "kind": "shorten", "after": "Join matches, pick teams, score live.", "why": "Audit wording", "line": 390 },
+        { "text": "Your name, then your 4-digit PIN.", "kind": "remove", "why": "Name field and PIN pad show it", "line": 434 },
+        { "text": "Enter your PIN · Forgot PIN?", "kind": "keep", "why": "Needed", "line": 325 }
+      ]
+    },
+    {
+      "screen": "Admin",
+      "file": "src/routes/Admin.tsx",
+      "wordsNow": 83,
+      "wordsRegular": 56,
+      "duplicates": [
+        "Every one of ~15 player rows carries a role word; 'Player' is the default and says nothing."
+      ],
+      "items": [
+        { "text": "Let people in, reset PINs and manage players.", "kind": "remove", "why": "Section headings say it (audit too)", "line": 72 },
+        { "text": "No one is waiting.", "kind": "shorten", "after": "None", "why": "Heading gives context", "line": 84 },
+        { "text": "No PIN resets waiting.", "kind": "shorten", "after": "None", "why": "Heading gives context", "line": 135 },
+        { "text": "Check with them that it’s really them before approving.", "kind": "shorten", "after": "Check it’s really them.", "why": "Keep the security nudge, shorter", "line": 138 },
+        { "text": "Player (role tag on each row)", "kind": "remove", "why": "Show only Admin / Removed", "line": 264 },
+        { "text": "Make {name} an admin? They can approve requests and manage players.", "kind": "first-time", "why": "Explains admin powers", "line": 286 }
+      ]
+    }
+  ]
+}

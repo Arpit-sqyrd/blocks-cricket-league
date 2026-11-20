@@ -1,0 +1,886 @@
+[
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 399,
+    "before": "I’m new here – Sign up",
+    "after": "Sign up",
+    "why": "Button says the action only",
+    "tested": true
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 406,
+    "before": "I’ve played before – Sign in",
+    "after": "Sign in",
+    "why": "Button says the action only",
+    "tested": true
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 435,
+    "before": "Choose the name your teammates know you by. An admin will let you in.",
+    "after": "Use the name teammates know you by. An admin approves you.",
+    "why": "Shorter, same two facts"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 114,
+    "before": "We couldn’t find that name. Check the spelling.",
+    "after": "Name not found. Check the spelling.",
+    "why": "Drop the “we”",
+    "tested": true
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 177,
+    "before": "Hi ${a.display_name}, an admin will let you in soon.",
+    "after": "Requested as ${a.display_name}.",
+    "why": "Title already says waiting for approval",
+    "tested": true
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 203,
+    "before": "Your request wasn’t approved. Talk to the league admin.",
+    "after": "Talk to an admin.",
+    "why": "Title already says Not approved"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 216,
+    "before": "Waiting for an admin to approve it for ${reset.display_name}.",
+    "after": "For ${reset.display_name}. Waiting for an admin.",
+    "why": "Shorter; name kept"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 235,
+    "before": "It wasn’t used in time. Ask again from Forgot PIN.",
+    "after": "Ask again from Forgot PIN.",
+    "why": "Title already says expired"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 270,
+    "before": "Reset approved. Enter the code from when you asked.",
+    "after": "Reset approved. Enter your 6-digit code.",
+    "why": "Names the code precisely"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 304,
+    "before": "An admin will check it’s really you. Then open the app here and choose a new PIN.",
+    "after": "Once an admin approves, choose a new PIN here.",
+    "why": "Half the words"
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 328,
+    "before": "Approved: choose a new PIN",
+    "after": "Choose a new PIN",
+    "why": "Approval implied by reaching this step",
+    "tested": true
+  },
+  {
+    "screen": "Sign in/Sign up",
+    "file": "src/routes/SignIn.tsx",
+    "line": 390,
+    "before": "Join matches, pick teams, score live and track your stats.",
+    "after": "Join matches, pick teams, score live.",
+    "why": "Tighter tagline"
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 145,
+    "before": "${min - inCount} more to play",
+    "after": "${min - inCount} more needed",
+    "why": "Same wording as Make teams",
+    "tested": true
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 60,
+    "before": "Answer",
+    "after": "In or out?",
+    "why": "“Answer” alone reads as unclear"
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 163,
+    "before": "Answer",
+    "after": "In or out?",
+    "why": "Same as Coming up row"
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 187,
+    "before": "Propose one and your teammates get a notification.",
+    "after": "Everyone gets notified.",
+    "why": "Button below already says Propose",
+    "tested": true
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 235,
+    "before": "Check your signal, then try again.",
+    "after": "",
+    "why": "Try again button already says it"
+  },
+  {
+    "screen": "Home",
+    "file": "src/routes/Home.tsx",
+    "line": 234,
+    "before": "Couldn’t load the matches",
+    "after": "Couldn’t load matches",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Propose",
+    "file": "src/routes/Propose.tsx",
+    "line": 89,
+    "before": "You’re counted in. Everyone gets a notification.",
+    "after": "You’re in. Everyone gets notified.",
+    "why": "Shorter, same meaning"
+  },
+  {
+    "screen": "Propose",
+    "file": "src/routes/Propose.tsx",
+    "line": 151,
+    "before": "Make teams once ${me?.config.min_players ?? 6} are in",
+    "after": "Teams once ${min} are in",
+    "why": "Shorter summary caption"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 545,
+    "before": "${need} more and you can make teams",
+    "after": "${need} more to make teams",
+    "why": "Matches statusLine wording",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 573,
+    "before": "${outList.length} can’t make it: ${names}",
+    "after": "Can’t make it: ${names}",
+    "why": "Count is visible in the names",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 590,
+    "before": "Make teams · ${need} more needed",
+    "after": "Make teams",
+    "why": "Caption above already gives the count",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 592,
+    "before": "Anyone who’s in can make teams.",
+    "after": "Join to make teams.",
+    "why": "Says how to fix it",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 624,
+    "before": "Your choice. Anyone in the match can change them.",
+    "after": "Your choice. Anyone in can change it.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 625,
+    "before": "Suggested from who’s captained least lately.",
+    "after": "Suggested: captained least lately.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 642,
+    "before": "Choose different captains",
+    "after": "Change captains",
+    "why": "Same label as ⋯ menu",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 669,
+    "before": "Then you take turns. The smaller side always picks next.",
+    "after": "Then take turns. Smaller side picks next.",
+    "why": "Fewer words",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 713,
+    "before": "Tap who you want.",
+    "after": "Tap a player.",
+    "why": "Plainer"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 773,
+    "before": " · tap one player on each side to swap",
+    "after": " · tap one from each side",
+    "why": "Swap is already the mode",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 789,
+    "before": "Swap Players",
+    "after": "Swap players",
+    "why": "Sentence case like other buttons",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 819,
+    "before": "Anyone who’s in can start the match.",
+    "after": "Join to start the match.",
+    "why": "Says how to fix it"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 830,
+    "before": "Match on",
+    "after": "",
+    "why": "Live tag in header says it",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 858,
+    "before": "Is the match over? The live score decides the result.",
+    "after": "End the match? The live score sets the result.",
+    "why": "Question matches the button"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 859,
+    "before": "Is the match over? Nobody kept score, so there’s no result.",
+    "after": "End the match? No score kept, so no result.",
+    "why": "Shorter, same warning"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1014,
+    "before": "I can’t make it any more",
+    "after": "Leave match",
+    "why": "Button says what happens",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1033,
+    "before": "It’s cancelled for everyone, and can’t be undone.",
+    "after": "Cancels it for everyone. Can’t be undone.",
+    "why": "Shorter, warning kept"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1040,
+    "before": "Yes, cancel it",
+    "after": "Cancel match",
+    "why": "Button names the action",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1043,
+    "before": "Keep it",
+    "after": "Keep match",
+    "why": "Clear next to Cancel match"
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1050,
+    "before": "2 of 2 chosen · tap one to change",
+    "after": "2 of 2 · tap one to change",
+    "why": "Shorter",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1087,
+    "before": "Make them captains",
+    "after": "Set captains",
+    "why": "Shorter button",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1096,
+    "before": "${inCount} players, ${a} v ${b}. Teams can’t change after this.",
+    "after": "${a} v ${b}. Teams lock after this.",
+    "why": "Player count is in a v b",
+    "tested": true
+  },
+  {
+    "screen": "Match",
+    "file": "src/routes/Match.tsx",
+    "line": 1153,
+    "before": "The score wasn’t finished",
+    "after": "Score not finished",
+    "why": "Shorter headline"
+  },
+  {
+    "screen": "Match",
+    "file": "src/lib/match.ts",
+    "line": 16,
+    "before": "Teams are out",
+    "after": "Teams are set",
+    "why": "Same phrase used everywhere else",
+    "tested": true
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 245,
+    "before": "Nobody is scoring this match yet.",
+    "after": "Nobody’s scoring yet.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 459,
+    "before": "Filled in for you. Change anything, then start.",
+    "after": "Check, then start.",
+    "why": "Pre-fill is obvious on screen"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 460,
+    "before": "You’re scoring; anyone in the match can take over.",
+    "after": "",
+    "why": "Not needed before the first ball"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 517,
+    "before": "${ctx.nameOf(openers[0])} faces the first ball.",
+    "after": "${ctx.nameOf(openers[0])} on strike.",
+    "why": "Cricket term, fewer words",
+    "tested": true
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 518,
+    "before": "Your first pick takes strike.",
+    "after": "First pick takes strike.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 849,
+    "before": "${PENALTY} run(s) to the team",
+    "after": "${PENALTY} extra",
+    "why": "Cricket term, fewer words",
+    "tested": true
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 970,
+    "before": "That’s the last wicket: the innings ends.",
+    "after": "Last wicket. Innings ends.",
+    "why": "Shorter, warning kept"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 383,
+    "before": "Dot ball to ${striker}",
+    "after": "Dot ball",
+    "why": "“to” a batter is odd for a dot"
+  },
+  {
+    "screen": "Scoring",
+    "file": "src/routes/Score.tsx",
+    "line": 1393,
+    "before": "Open scoring ›",
+    "after": "Back to scoring ›",
+    "why": "“Open” reads like opening batters",
+    "tested": true
+  },
+  {
+    "screen": "Scorecard/live view",
+    "file": "src/routes/Score.tsx",
+    "line": 1209,
+    "before": "Req. rate ${rrr}",
+    "after": "Req. RR ${rrr}",
+    "why": "Matches broadcast style, shorter"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/routes/PlayerStats.tsx",
+    "line": 132,
+    "before": "Batting, bowling and fielding count matches scored live.",
+    "after": "Scored matches only.",
+    "why": "Tabs already name the stats"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/routes/PlayerStats.tsx",
+    "line": 204,
+    "before": "Check your signal, then try again.",
+    "after": "",
+    "why": "Try again button already says it"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/routes/PlayerStats.tsx",
+    "line": 203,
+    "before": "Couldn’t load these stats",
+    "after": "Couldn’t load stats",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/routes/Me.tsx",
+    "line": 48,
+    "before": "Join requests and players",
+    "after": "Requests and players",
+    "why": "Shorter link",
+    "tested": true
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/routes/Me.tsx",
+    "line": 28,
+    "before": "No connection. Check your signal and try again.",
+    "after": "OFFLINE_ERROR (import from lib/errors.ts)",
+    "why": "One source for the offline line",
+    "tested": true
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/components/MatchAlerts.tsx",
+    "line": 50,
+    "before": "New matches, teams out, and a reminder to rate.",
+    "after": "New matches and teams.",
+    "why": "No rating while ratings are off"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/components/MatchAlerts.tsx",
+    "line": 58,
+    "before": "On for this phone · Turn off",
+    "after": "On · Turn off",
+    "why": "Shorter toggle label"
+  },
+  {
+    "screen": "Player stats/Me",
+    "file": "src/components/MatchAlerts.tsx",
+    "line": 36,
+    "before": "Notifications are blocked. Allow them in your browser settings, then try again.",
+    "after": "Notifications are blocked. Allow them in browser settings.",
+    "why": "Shorter, fix kept"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 72,
+    "before": "Let people in, reset PINs and manage players.",
+    "after": "",
+    "why": "Section headings say this"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 136,
+    "before": "No PIN resets waiting.",
+    "after": "None waiting.",
+    "why": "Heading already says PIN resets",
+    "tested": true
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 84,
+    "before": "No one is waiting.",
+    "after": "None waiting.",
+    "why": "Same as PIN resets empty state"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 138,
+    "before": "Check with them that it’s really them before approving.",
+    "after": "Confirm it’s really them before approving.",
+    "why": "Shorter, safeguard kept"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 114,
+    "before": "Keep waiting",
+    "after": "Keep request",
+    "why": "Says what the button does",
+    "tested": true
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 168,
+    "before": "Keep it",
+    "after": "Keep request",
+    "why": "Names the thing kept"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 309,
+    "before": "Keep",
+    "after": "Keep player",
+    "why": "Names the thing kept"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 278,
+    "before": "Remove ${p.display_name} as admin? They can’t approve requests after this.",
+    "after": "Remove ${p.display_name} as admin?",
+    "why": "Consequence is obvious"
+  },
+  {
+    "screen": "Admin",
+    "file": "src/routes/Admin.tsx",
+    "line": 307,
+    "before": "Remove ${p.display_name}? They’re signed out and hidden until you bring them back.",
+    "after": "Remove ${p.display_name}? They’re signed out and hidden until brought back.",
+    "why": "Slightly shorter, warning kept"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/components/AlertsPrompt.tsx",
+    "line": 52,
+    "before": "Hear when a match is proposed, when teams are out, and when it’s time to rate. Change it any time under Me.",
+    "after": "Get new matches and teams. Change it under Me.",
+    "why": "Half the words; no rating while off"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/components/AlertsPrompt.tsx",
+    "line": 31,
+    "before": "Notifications are blocked. Allow them in your browser settings, then turn alerts on under Me.",
+    "after": "Notifications are blocked. Allow them in browser settings, then turn on under Me.",
+    "why": "Slightly shorter"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/components/IosInstallSheet.tsx",
+    "line": 56,
+    "before": "Tap the Share button at the bottom of Safari.",
+    "after": "Tap Share in Safari.",
+    "why": "Fewer words"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/components/IosInstallSheet.tsx",
+    "line": 53,
+    "before": "Add to Home Screen to get match alerts",
+    "after": "Add to Home Screen for match alerts",
+    "why": "Shorter title"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/lib/intro.ts",
+    "line": 53,
+    "before": "Propose a match or tap I’m in. From 6 players, the match is on.",
+    "after": "Propose a match or tap I’m in. 6 players and it’s on.",
+    "why": "Plainer"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/lib/intro.ts",
+    "line": 57,
+    "before": "Two captains pick their teams in turns, right in the app. One phone at the ground is enough.",
+    "after": "Captains take turns picking. One phone at the ground is enough.",
+    "why": "Fewer words"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/lib/intro.ts",
+    "line": 61,
+    "before": "Score ball by ball, or just say who won. Every match adds to your stats.",
+    "after": "Score ball by ball. Scored matches add to your stats.",
+    "why": "Fixes outdated claim; result only from score"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/lib/intro.ts",
+    "line": 62,
+    "before": "Tap any player to see their runs, wickets and wins.",
+    "after": "Tap a player to see their stats.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/AppLayout.tsx",
+    "line": 27,
+    "before": "No connection. Check your signal and try again.",
+    "after": "OFFLINE_ERROR (import from lib/errors.ts)",
+    "why": "One source for the offline line",
+    "tested": true
+  },
+  {
+    "screen": "Alerts/sheets/toasts",
+    "file": "src/routes/SignIn.tsx",
+    "line": 29,
+    "before": "No connection. Check your signal and try again.",
+    "after": "OFFLINE_ERROR (import from lib/errors.ts)",
+    "why": "One source for the offline line",
+    "tested": true
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 8,
+    "before": "Only the player who proposed this match can cancel it.",
+    "after": "Only the proposer can cancel this match.",
+    "why": "Fewer words"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 9,
+    "before": "Someone just changed this match. Check it and try again.",
+    "after": "This match just changed. Check and try again.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 12,
+    "before": "You’ve been signed out. Sign in again to carry on.",
+    "after": "You’re signed out. Sign in again.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 15,
+    "before": "Not enough players in yet. Wait for more to join.",
+    "after": "Not enough players yet. Wait for more.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 17,
+    "before": "Only players in this match can do that.",
+    "after": "Join the match to do that.",
+    "why": "Says how to fix it"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 18,
+    "before": "That can only be done on the day of the match.",
+    "after": "You can only do that on match day.",
+    "why": "Active voice, shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 19,
+    "before": "It’s been more than 5 minutes, so the start can’t be undone.",
+    "after": "Too late to undo: 5 minutes have passed.",
+    "why": "Problem first, shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 22,
+    "before": "Use 2–20 letters. Spaces, dots, apostrophes and hyphens are fine.",
+    "after": "Use 2–20 letters, spaces, dots, apostrophes or hyphens.",
+    "why": "One sentence"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 23,
+    "before": "That name is taken. Add an initial to tell you apart.",
+    "after": "Name taken. Add an initial.",
+    "why": "Half the words",
+    "tested": true
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 24,
+    "before": "There’s already a request waiting for an admin.",
+    "after": "You already have a request waiting.",
+    "why": "Direct, shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 25,
+    "before": "Another admin has already answered that request.",
+    "after": "Another admin already answered this.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 27,
+    "before": "They’re in a match that isn’t over. Try again after it ends.",
+    "after": "They’re in an unfinished match. Try after it ends.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 28,
+    "before": "This PIN reset isn’t approved or has expired. Ask again from Forgot PIN.",
+    "after": "Reset not approved or expired. Ask again from Forgot PIN.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 29,
+    "before": "That code doesn’t match. Check the code from when you asked.",
+    "after": "Wrong code. Use the one you were shown.",
+    "why": "Clearer fix"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 32,
+    "before": "Someone else is scoring now. Tap “Take over scoring” to score.",
+    "after": "Someone else is scoring. Tap “Take over scoring”.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Errors (lib/errors.ts)",
+    "file": "src/lib/errors.ts",
+    "line": 36,
+    "before": "That ball isn’t allowed. Check what happened and try again.",
+    "after": "That ball isn’t allowed. Check and try again.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Home.tsx",
+    "line": 130,
+    "before": "${n} players left · unlocks the latest rankings",
+    "after": "${n} left to rate",
+    "why": "Drop the sales line"
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Match.tsx",
+    "line": 927,
+    "before": "Best done after your last match today. Unlocks the latest rankings.",
+    "after": "Best after your last match today.",
+    "why": "Drop the sales line"
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Rate.tsx",
+    "line": 124,
+    "before": "You’re all caught up. Nobody is waiting on your ratings.",
+    "after": "All caught up.",
+    "why": "Second sentence repeats the first",
+    "tested": true
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Rate.tsx",
+    "line": 151,
+    "before": "Thanks, that’s everyone from this match.",
+    "after": "That’s everyone from this match.",
+    "why": "No filler"
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Rate.tsx",
+    "line": 194,
+    "before": "Late ratings still count and unlock the latest rankings.",
+    "after": "Late ratings still count.",
+    "why": "Shorter",
+    "tested": true
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Rate.tsx",
+    "line": 285,
+    "before": "Rate each skill to continue",
+    "after": "Rate each skill",
+    "why": "Shorter disabled label",
+    "tested": true
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Rate.tsx",
+    "line": 293,
+    "before": "Didn’t see enough of this player",
+    "after": "Didn’t see enough",
+    "why": "Matches FIELDING_REQUIRED error text",
+    "tested": true
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Leaderboard.tsx",
+    "line": 139,
+    "before": "No one is ranked yet. Play and rate a match to start.",
+    "after": "No rankings yet. Play and rate a match.",
+    "why": "Shorter"
+  },
+  {
+    "screen": "Ratings screens (off)",
+    "file": "src/routes/Season0.tsx",
+    "line": 149,
+    "before": "Thanks. You can change any answer until the rankings come out",
+    "after": "You can change answers until rankings come out.",
+    "why": "No filler"
+  }
+]

@@ -1,0 +1,107 @@
+<title>Smoke Test 20 Nov</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: verdict strip, then one card per persona with its findings ranked. App palette, single dark look. */
+:root{color-scheme:dark;--bg:#0b2412;--panel:#10301a;--raised:#153b21;--line:rgba(255,255,255,.12);--text:#fff;--muted:rgba(255,255,255,.72);--faint:rgba(255,255,255,.56);--gold:#ffe27a;--neg:#ff9b8f;--win:#6ee7a0;--sans:'Inter',system-ui,Arial,sans-serif;--score:'Bebas Neue',Impact,'Arial Narrow',sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--sans);padding-block:28px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
+h1{margin:0;font:800 28px/34px var(--sans);letter-spacing:-.02em}
+.lede{margin:0;color:var(--muted);font-size:15px;line-height:1.55;max-width:70ch}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.strip div{background:var(--panel);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.strip b{font:400 32px/1 var(--score)}
+.strip span{font-size:12px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:12px}
+.p{background:var(--panel);border-radius:14px;padding:16px 18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.p header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.p h2{margin:0;font:800 18px var(--sans)}
+.v{font:700 11px var(--sans);letter-spacing:.06em;text-transform:uppercase;padding:4px 8px;border-radius:6px}
+.v.pass{background:rgba(110,231,160,.16);color:var(--win)}
+.v.warn{background:rgba(255,226,122,.16);color:var(--gold)}
+.p .did{margin:0;font-size:13px;color:var(--faint);line-height:1.5}
+ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;line-height:1.45}
+.s{font:700 10px/18px var(--sans);letter-spacing:.06em;text-transform:uppercase;text-align:center;border-radius:5px}
+.s.bug{background:rgba(255,155,143,.18);color:var(--neg)}
+.s.fix{background:rgba(255,226,122,.16);color:var(--gold)}
+.s.ok{background:rgba(110,231,160,.16);color:var(--win)}
+.s.idea{background:rgba(255,255,255,.1);color:var(--muted)}
+li em{font-style:normal;color:var(--muted)}
+.next{background:var(--raised);border-radius:14px;padding:16px 18px}
+.next h2{margin:0 0 8px;font:800 18px var(--sans)}
+.next ol{margin:0;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.6}
+.next ol b{color:#fff}
+</style>
+<div class="wrap">
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Smoke test: QA and UAT, six personas</h1>
+    <p class="lede">Run on 20 Nov against the app as deployed in code (dev branch), on test data in a local copy, at phone width 320 px. Not on the live site: that would need someone's PIN. Nothing was changed while testing.</p>
+  </header>
+  <div class="strip">
+    <div><b>161</b><span>unit tests pass</span></div>
+    <div><b>0</b><span>console errors in the walk-through</span></div>
+    <div><b>0</b><span>screens wider than the phone</span></div>
+    <div><b>2</b><span>bugs found</span></div>
+    <div><b>7</b><span>quick fixes worth doing</span></div>
+  </div>
+
+  <div class="grid">
+    <section class="p"><header><h2>Developer</h2><span class="v warn">Pass, re-run CI</span></header>
+      <p class="did">Type check, lint, formatting, unit tests, production build, browser console, latest CI.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>Types, lint and formatting clean; 161 / 161 unit tests; build in 0.6 s, 47 files cached for offline.</span></li>
+        <li><span class="s fix">CI</span><span>Run #153 (the popup colour fix) failed before any test ran: GitHub’s machine already had port 54322 in use when starting the test database. <em>Not our code; the run needs a re-run.</em> The run before it (#152) is green.</span></li>
+        <li><span class="s bug">Bug</span><span>The message after each ball is read out as “<b>22</b> runs to Karan”: the little ball dot (“2”) is read before the words. <em>Hide the dot from screen readers; one line.</em></span></li>
+      </ul></section>
+
+    <section class="p"><header><h2>PM</h2><span class="v pass">Pass</span></header>
+      <p class="did">The whole match day: propose, join, captains, toss, picks, swap, start, score, end, result, play again.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>Every step works in order and each screen has one clear main button. The result shows each team’s top scorer and bowler.</span></li>
+        <li><span class="s bug">Bug</span><span>Stats don’t add up: “6 matches · 3 won · 2 lost”. The sixth was never scored. <em>Say “1 not scored”, or count only scored matches.</em></span></li>
+        <li><span class="s fix">Copy</span><span>The alerts popup after your first join still says “when it’s time to rate”, but ratings are off. <em>In the copy pass.</em></span></li>
+      </ul></section>
+
+    <section class="p"><header><h2>UI/UX designer</h2><span class="v pass">Pass</span></header>
+      <p class="did">Every screen at 320 px: overflow, tap targets, wrapping, consistency.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>No sideways scroll anywhere; no tap target under 44 px found.</span></li>
+        <li><span class="s fix">Fix</span><span>Home dates break mid-time: “Fri, 20 Nov · 3:55 / PM”. <em>Keep the time on one line.</em></span></li>
+        <li><span class="s fix">Fix</span><span>Team columns cut “Aman (you)” to “Aman …”. <em>The gold ring already marks you; drop “(you)” there.</em></span></li>
+        <li><span class="s fix">Fix</span><span>Popups sit on a navy haze from the old colour scheme. <em>Fixed in code (26cd28c), not live yet.</em></span></li>
+        <li><span class="s idea">Next</span><span>Profile: one circle on a strip of grass, a footnote, six equal numbers. <em>Covered by the Task 48 redesign.</em></span></li>
+      </ul></section>
+
+    <section class="p"><header><h2>Player</h2><span class="v pass">Pass</span></header>
+      <p class="did">Answer a match, get picked, score an over, check your stats.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>Joining is one tap; the scoring keys are big and every ball confirms; Undo start counts down.</span></li>
+        <li><span class="s fix">Fix</span><span>A match whose start time has passed but never started still sits under “Coming up” (1:55 PM shown at 4:36 PM). <em>Mark it “Started late?” or move it under the live one.</em></span></li>
+      </ul></section>
+
+    <section class="p"><header><h2>Spectator</h2><span class="v warn">Not built yet</span></header>
+      <p class="did">What someone not in a match sees today: match, live score, scorecard, stats.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>Everything is readable without being in the match: live score, full scorecard, anyone’s stats.</span></li>
+        <li><span class="s idea">Next</span><span>The role itself (no I’m in, “You’re watching”) is Task 48; tested in the prototype, not the app.</span></li>
+        <li><span class="s fix">Fix</span><span>The live view says the same thing twice: “Team Aman · 1st innings” and “Team Aman batting”. <em>Keep one.</em></span></li>
+      </ul></section>
+
+    <section class="p"><header><h2>Admin</h2><span class="v pass">Pass</span></header>
+      <p class="did">Approve a join, look at PIN resets and the player list.</p>
+      <ul>
+        <li><span class="s ok">OK</span><span>Approve works and the list updates straight away; the last admin can’t be removed.</span></li>
+        <li><span class="s fix">Fix</span><span>You see “Remove” and “Remove admin” on yourself, and the confirm talks about you in the third person. <em>Hide both on your own row.</em></span></li>
+        <li><span class="s idea">Next</span><span>Twelve players with two buttons each is a long wall. <em>Tap a player for a small menu instead.</em> Join requests will show player or spectator with Task 48.</span></li>
+      </ul></section>
+  </div>
+
+  <section class="next"><h2>Suggested next steps</h2>
+    <ol>
+      <li><b>Re-run CI #153</b>, then ship the popup colour fix with the next deploy.</li>
+      <li><b>Fix the two bugs</b> (ball message read-out, stats that don’t add up) and the quick fixes above in one small change.</li>
+      <li><b>Build Task 48</b> with the profile redesign and the copy pass, when you say so.</li>
+    </ol></section>
+</div>

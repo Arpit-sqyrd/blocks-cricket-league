@@ -96,6 +96,10 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 47. Match day, simplified — one job per screen: captains, toss, picking as steps; Swap Players; pre-filled setup; bigger scoring keys; top scorer and bowler per team (design-reference/match-day.html). Migration `20261124100000_swap_players.sql`. Deployed 2026-11-19: main 2fb3996, ci #150 (dev) and #151 (main), stress #12, deploy #17 green; deploy applied `no_free_hit` and `swap_players`; the live Match chunk has the new steps.
 
+## Phase 6j — You, your photo, and how you take part
+
+- [ ] 48. Photo, name, player or spectator — plus the alerts sheet after approval and keep-awake while scoring. Proposed 2026-11-19, waiting for Jerry's approval.
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).
