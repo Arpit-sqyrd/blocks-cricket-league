@@ -41,13 +41,19 @@ test('PROF-15 spectator to player: sign up, approval, alerts sheet, switch, join
   await admin.getByRole('button', { name: `Approve ${name}`, exact: true }).click()
   await expect(admin.getByRole('button', { name: `Approve ${name}`, exact: true })).toHaveCount(0)
 
-  // First Home after approval: the alerts sheet, once.
+  // First Home after approval: the alerts sheet, once. It is only offered when the build has a
+  // VAPID key (push can work); the CI build has none, so there it must not appear at all.
+  // PROF-13 (Home.test.tsx) covers the sheet itself.
   await page.getByRole('button', { name: 'Check again' }).click()
   await expectHome(page, name)
   const alerts = page.getByRole('dialog', { name: 'Turn on alerts?' })
-  await expect(alerts).toBeVisible()
-  await alerts.getByRole('button', { name: 'Not now' }).click()
-  await expect(alerts).toHaveCount(0)
+  if (process.env.VITE_VAPID_PUBLIC_KEY) {
+    await expect(alerts).toBeVisible()
+    await alerts.getByRole('button', { name: 'Not now' }).click()
+    await expect(alerts).toHaveCount(0)
+  } else {
+    await expect(alerts).toHaveCount(0)
+  }
   await page.reload()
   await expectHome(page, name)
   await expect(page.getByRole('dialog', { name: 'Turn on alerts?' })).toHaveCount(0)

@@ -42,7 +42,9 @@ test('MR-01/10/12 TEAM-01 SWAP-01 DAY-01 LIFE-01/03/05/18/19 propose now, make t
     await expectHome(aman, 'Aman')
     await aman.goto(`/matches/${matchId}`)
     await aman.getByRole('button', { name: 'I’m in' }).click()
-    await expect(aman.getByText('Enough to make teams')).toBeVisible()
+    // Task 48 copy pass: no "Enough to make teams" line; the 6th ball lights and Make teams wakes.
+    await expect(aman.getByRole('img', { name: '6 of 6 needed' })).toBeVisible()
+    await expect(aman.getByRole('button', { name: 'Make teams' })).toBeEnabled()
     // Task 47: Make teams opens the captains step; with ratings on its button makes balanced teams.
     await aman.getByRole('button', { name: 'Make teams' }).click()
     await expect(aman.getByRole('heading', { level: 1, name: 'Captains' })).toBeVisible()
