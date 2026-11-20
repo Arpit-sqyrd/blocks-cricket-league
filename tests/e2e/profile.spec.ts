@@ -59,17 +59,32 @@ test('PROF-15 spectator to player: sign up, approval, alerts sheet, switch, join
   await expect(page.getByRole('dialog', { name: 'Turn on alerts?' })).toHaveCount(0)
 
   // Me → Your profile: switch to player (no question that way).
+  // With ratings on (as in CI) Me is the rating Profile with no card, so Settings has a
+  // "Your profile" row instead of the card's pencil and tags.
+  const { rows: config } = await sql(
+    `select value from public.app_config where key = 'ratings_enabled'`,
+  )
+  const ratings = config[0]?.value === 'true'
   await page.goto('/me')
-  await expect(page.getByText('Spectator', { exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Edit your profile' }).click()
+  if (ratings) {
+    await page.getByRole('button', { name: 'Your profile', exact: true }).click()
+  } else {
+    await expect(page.getByText('Spectator', { exact: true })).toBeVisible()
+    await page.getByRole('button', { name: 'Edit your profile' }).click()
+  }
   const sheet = page.getByRole('dialog', { name: 'Your profile' })
+  await expect(sheet.getByRole('button', { name: 'Spectator', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
   await sheet.getByRole('button', { name: 'Player', exact: true }).click()
   await expect(sheet.getByRole('button', { name: 'Player', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   )
   await sheet.getByRole('button', { name: 'Done' }).click()
-  await expect(page.getByText('Player', { exact: true })).toBeVisible()
+  if (!ratings) await expect(page.getByText('Player', { exact: true })).toBeVisible()
+  await expect(sheet).toHaveCount(0)
   const { rows } = await sql(`select kind from public.players where display_name = $1`, [name])
   expect(rows[0].kind).toBe('player')
 
