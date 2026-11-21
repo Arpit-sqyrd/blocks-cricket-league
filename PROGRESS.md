@@ -98,7 +98,7 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6j — You, your photo, and how you take part
 
-- [x] 48. Photo, name, player or spectator; alerts popup; 7 first-visit tips; copy passes; smoke-test fixes. (2026-11-20: a880b26 + 4 test fixes, ci #160 green. Not deployed. CI has storage off and no VAPID key, so a real photo upload and the alerts popup are checked by hand after deploy. Renames use sign-up rules; Captain xN counted from history; Not started after 30 min.)
+- [x] 48. Photo, name, player or spectator; alerts popup; 7 first-visit tips; copy passes; smoke-test fixes. (2026-11-20: a880b26 + 4 test fixes, ci #160 green; deployed 2026-11-21 (deploy #18, ci #162, stress #14 on main). CI has storage off and no VAPID key, so a real photo upload and the alerts popup are checked by hand after deploy. Renames use sign-up rules; Captain xN counted from history; Not started after 30 min.)
 
 ## Phase 7 — Ship
 
