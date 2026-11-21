@@ -1,7 +1,10 @@
 /* Propose (ground-v3.html → Propose a match). Buttons, fields and the segmented choice come from
    styles/ui.module.css. */
 .screen {
-  min-height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top));
+  /* The window above the tab bar, home-indicator strip included (see Match.module.css). */
+  min-height: calc(
+    var(--app-height) - var(--nav-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
   padding: 0 0 24px;
   display: flex;
   flex-direction: column;

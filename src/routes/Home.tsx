@@ -21,6 +21,9 @@ import styles from './Home.module.css'
 
 type Answer = 'in' | 'out' | null
 
+/** A no-break space, so "· 8 in" never splits across lines. */
+const NBSP = String.fromCharCode(160)
+
 function answerOf(participants: Participant[], meId: string): Answer {
   const mine = participants.find((p) => p.player_id === meId)
   if (!mine) return null
@@ -67,7 +70,9 @@ function ComingUpRow({
         <span className={styles.rowTitle}>{whenText(match.starts_at)}</span>
         <span className={`${ui.caption} ${styles.block}`}>
           {/* Its start time passed and nobody started it: say so (smoke test 2026-11-20). */}
-          {notStarted(match) ? 'Not started' : match.venue} · {inCount} in
+          {/* "· 8 in" stays together on one line at 320-360px wide. */}
+          {notStarted(match) ? 'Not started' : match.venue}
+          {`${NBSP}·${NBSP}${inCount}${NBSP}in`}
         </span>
       </span>
       <AnswerWord answer={answerOf(participants, meId)} watching={watching} />

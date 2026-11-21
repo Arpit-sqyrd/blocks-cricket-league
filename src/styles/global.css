@@ -19,9 +19,14 @@ html:has([aria-modal='true']) {
   overflow: hidden;
 }
 
+/* The visible window. A host that pads the page (the claude.ai preview) sets a smaller value. */
+:root {
+  --app-height: 100dvh;
+}
+
 body {
   margin: 0;
-  min-height: 100dvh;
+  min-height: var(--app-height);
   background: var(--color-ground);
   color: var(--color-text);
   font-family: var(--font-body);

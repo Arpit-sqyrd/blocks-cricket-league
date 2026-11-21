@@ -236,7 +236,9 @@
   align-items: center;
   gap: 12px;
   min-height: 56px;
-  padding: 8px 16px;
+  /* 12 above and below: two-line rows sat tight against their dividers on phones (Jerry,
+     2026-11-21). */
+  padding: 12px 16px;
   color: var(--color-text);
   text-decoration: none;
 }

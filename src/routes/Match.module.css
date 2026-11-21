@@ -3,7 +3,11 @@
    job and one main button at the bottom (.foot). 4-point grid: 12 between related items, 24
    between sections. Gold is only you / selected. Team A yellow, Team B blue. */
 .screen {
-  min-height: calc(100dvh - var(--nav-height) - env(safe-area-inset-top));
+  /* Exactly the window above the tab bar, home-indicator strip included, so a short step never
+     scrolls just to reach its button (Jerry, 2026-11-21). */
+  min-height: calc(
+    var(--app-height) - var(--nav-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+  );
   padding: 0 var(--gutter) 24px;
   display: flex;
   flex-direction: column;

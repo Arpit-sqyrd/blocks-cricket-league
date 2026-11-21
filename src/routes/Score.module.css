@@ -2,7 +2,7 @@
    break" and their sheets (Phase 6i, Task 47). Buttons, type, tags and cards come from
    src/styles/ui.module.css; this file lays the screen out. */
 .screen {
-  min-height: calc(100dvh - env(safe-area-inset-top));
+  min-height: calc(var(--app-height) - env(safe-area-inset-top));
   display: flex;
   flex-direction: column;
 }
