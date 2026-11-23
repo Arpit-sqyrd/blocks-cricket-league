@@ -81,12 +81,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 20px 16px 16px;
+  padding: 24px 20px 20px;
   text-align: center;
 }
 
-.emptyText {
-  margin: 4px 0 14px;
+/* Two classes, so it outranks ui.caption's margin: 0 (which loads later and used to win, leaving
+   the line touching the button; Jerry's screenshot, 2026-11-23). */
+.empty .emptyText {
+  margin: 6px 0 20px;
 }
 
 /* Loading keeps the match card's shape, so nothing jumps when it arrives. */
