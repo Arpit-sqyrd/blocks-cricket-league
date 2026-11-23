@@ -1,125 +1,132 @@
 @import './fonts.css';
 @import './tokens.css';
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+/* Cascade layers: base element styles, then the shared ui classes (ui.module.css). Unlayered
+   styles, which is every screen and component module, beat both, so a screen's own class always
+   refines a shared one regardless of load order. */
+@layer base, ui;
 
-html {
-  -webkit-text-size-adjust: 100%;
-  /* No grey flash on tap (iOS/Android); every button has its own pressed state below. */
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The page behind an open sheet stays put. */
-html:has(dialog[open]),
-html:has([aria-modal='true']) {
-  overflow: hidden;
-}
-
-/* The visible window. A host that pads the page (the claude.ai preview) sets a smaller value. */
-:root {
-  --app-height: 100dvh;
-}
-
-body {
-  margin: 0;
-  min-height: var(--app-height);
-  background: var(--color-ground);
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: 16px;
-  line-height: 1.4;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* Type (ground-v3.html → system): titles are Inter; Bebas Neue is kept for numbers and team names,
-   set per class. h1 is the page title (22), h2 a card or sheet title (17); a section label is an h2
-   with the module's label class. */
-h1,
-h2,
-h3 {
-  font-family: var(--font-heading);
-  margin: 0;
-  text-wrap: balance;
-}
-
-h1 {
-  font-size: 22px;
-  font-weight: 800;
-  line-height: 28px;
-  letter-spacing: -0.02em;
-}
-
-h2 {
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 22px;
-}
-
-h3 {
-  font-weight: 800;
-}
-
-/* Numbers line up in tables and score lines. */
-table,
-.tabular {
-  font-variant-numeric: tabular-nums;
-}
-
-/* No single word (or a lone "AM") left on the last line of a sentence. */
-p,
-li {
-  text-wrap: pretty;
-}
-
-a {
-  color: var(--color-gold);
-}
-
-@media (hover: hover) {
-  a:hover {
-    color: var(--color-gold-light);
-  }
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  touch-action: manipulation;
-  transition:
-    opacity 0.15s ease,
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease,
-    transform 0.1s ease;
-}
-
-/* A button that is only disabled while a quick request runs shouldn't flash: the dim waits a
-   moment, so taps that answer fast never dim the screen, and slow ones still show it's busy. */
-button:disabled {
-  transition-delay: 0.25s;
-}
-
-button:active:not(:disabled),
-a:active {
-  transform: scale(0.98);
-}
-
-:focus-visible {
-  outline: var(--focus-ring);
-  outline-offset: 2px;
-}
-
-@media (prefers-reduced-motion: reduce) {
+@layer base {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
+    box-sizing: border-box;
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+    /* No grey flash on tap (iOS/Android); every button has its own pressed state below. */
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The page behind an open sheet stays put. */
+  html:has(dialog[open]),
+  html:has([aria-modal='true']) {
+    overflow: hidden;
+  }
+
+  /* The visible window. A host that pads the page (the claude.ai preview) sets a smaller value. */
+  :root {
+    --app-height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    min-height: var(--app-height);
+    background: var(--color-ground);
+    color: var(--color-text);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Type (ground-v3.html → system): titles are Inter; Bebas Neue is kept for numbers and team names,
+   set per class. h1 is the page title (22), h2 a card or sheet title (17); a section label is an h2
+   with the module's label class. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-heading);
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  h1 {
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 28px;
+    letter-spacing: -0.02em;
+  }
+
+  h2 {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+  }
+
+  h3 {
+    font-weight: 800;
+  }
+
+  /* Numbers line up in tables and score lines. */
+  table,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* No single word (or a lone "AM") left on the last line of a sentence. */
+  p,
+  li {
+    text-wrap: pretty;
+  }
+
+  a {
+    color: var(--color-gold);
+  }
+
+  @media (hover: hover) {
+    a:hover {
+      color: var(--color-gold-light);
+    }
+  }
+
+  button {
+    font: inherit;
+    color: inherit;
+    touch-action: manipulation;
+    transition:
+      opacity 0.15s ease,
+      background-color 0.15s ease,
+      border-color 0.15s ease,
+      color 0.15s ease,
+      transform 0.1s ease;
+  }
+
+  /* A button that is only disabled while a quick request runs shouldn't flash: the dim waits a
+   moment, so taps that answer fast never dim the screen, and slow ones still show it's busy. */
+  button:disabled {
+    transition-delay: 0.25s;
+  }
+
+  button:active:not(:disabled),
+  a:active {
+    transform: scale(0.98);
+  }
+
+  :focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
