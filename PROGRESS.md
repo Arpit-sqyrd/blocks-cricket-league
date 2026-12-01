@@ -102,10 +102,12 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 ## Phase 6k — Match room
 
-- [ ] 49. Match room: runner, scorer and events in the database
-- [ ] 50. Match room: the screen
-- [ ] 51. Playing role
-- [ ] 52. Guest players
+Cancelled by Jerry 2026-12-01 ("Cancel this task") partway through the build; the half-done code was discarded, nothing reached dev or production. The plan and prototype stay for reference (design-reference/task-49/).
+
+- [ ] ~~49. Match room: runner, scorer and events in the database~~ (cancelled)
+- [ ] ~~50. Match room: the screen~~ (cancelled)
+- [ ] ~~51. Playing role~~ (cancelled)
+- [ ] ~~52. Guest players~~ (cancelled)
 
 ## Phase 7 — Ship
 

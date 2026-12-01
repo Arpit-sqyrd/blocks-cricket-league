@@ -628,6 +628,8 @@ Asked by Jerry 2026-11-19 ("Profile picture; player or spectator, name can be ch
 
 ### Phase 6k — Match room
 
+**Cancelled by Jerry 2026-12-01** ("Cancel this task"), partway through the build; the uncommitted code was discarded and nothing shipped. Kept below for reference; the Scope, Data model, API and Match room screen entries marked Phase 6k describe this cancelled design, not the live app.
+
 Asked by Jerry 2026-11-23/24: "Nothing should start automatically"; "I could not see players involved in the match if someone clicked Make teams"; plus a role on the profile, picked at sign-up, and guest players. Explored with Jerry through the match room prototype (`design-reference/task-49/match-room.html`) and a comparison with CricHeroes, PlayHQ and MyCricket: one person runs the match and everyone else watches; scoring is its own role with deliberate handover. Approved by Jerry 2026-12-01 ("Implement the complete plan & deploy the changes"), with the draft's defaults: the runner alone drives team-making; spectators score only when chosen or handed scoring; "Batsman"; guests added by anyone in before teams, by the runner after; players without a role are asked when the app opens.
 
 49. **Match room: runner, scorer and events in the database.**
