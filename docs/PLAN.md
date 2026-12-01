@@ -19,10 +19,10 @@
 1. **Sign-in (testing phase).** Pick your name from the player list and enter your PIN; newcomers ask to join and an admin approves (Phase 6a). **[S]**
 2. **Season 0.** Every active player rates every other player per skill in tiers, one teammate per card. Rankings stay hidden until `season0_reveal_at`. **[M]**
 3. **Match requests.** Anyone proposes a match (date, time or "Now", venue pre-filled from the latest match) and is counted in. Anyone joins or leaves until the match is live. There is no quorum gate: from 6 players the group can make teams (Phase 6b, decision 2026-11-03, Jerry). **[S]**
-4. **Make teams.** Any player in the match taps Make teams. The app suggests up to 3 rating-close, fresh captain pairs (top one used by default), or the group picks any two. **[M]**
-5. **Team split + moves + backfill.** The balancer splits participants around the captains. Anyone in the match taps a player to move them to the other side; a balance meter shows the result. Late joiners are auto-placed on the side that best preserves balance. **[M]**
-6. **Start with undo.** Any player in the match starts it after a confirmation ("Start with 8 players? Teams can't change after this."). For 5 minutes anyone in it can undo the start. **[S]**
-7. **Match over + play again.** Anyone in the match marks it over (3-hour auto fallback). A box cricket day usually has 1–3 games: after a game anyone in it starts the next one with the same sides or new ones. **[M]**
+4. **Make teams (the runner).** A player in the match taps Make teams and confirms. They become the match's **runner**: captains, toss, picking, swaps and setup happen on their phone, and everyone else watches the room fill in. The runner can hand over, and anyone in the match can take over running with a confirm (Phase 6k). **[M]**
+5. **Teams, swaps and late joiners.** With ratings on, the balancer splits around the captains. With ratings off, captains pick in turns, and the runner taps each name the captain calls. Late joiners wait to be picked while picking is on, and go on the smaller side once teams are set. The runner swaps players until the match starts. **[M]**
+6. **Set up, score, hand over.** The runner sets up the first ball: overs, who bats first, openers, opening bowler, and **who scores** (anyone in the match or watching). The scorer scores ball by ball. If the scorer is next in to bat, the app prompts them to hand scoring over. **[M]**
+7. **Match over + play again.** The scorer or the runner ends the match. The result comes only from the live score. Play again (same or new teams) stays in the same room as Match 2, 3… **[M]**
 8. **Post-match rating + soft rating gate.** Each participant rates each other participant on bat / bowl / field, 1–10, with "didn't bat", "didn't bowl" and "didn't see enough" (whole player) skips. Ratings count on time if sent within 48 hours; late ones still count in the next recompute. A player with unanswered players from their last match day ("pending"; a game earlier the same day never counts against the next one, so everyone can rate after the day's last game) is steered to rate first when joining but can choose "Join now, rate later". Pending players see the previous rankings snapshot and are not suggested as captains (the group may still pick them). `app_config.rating_gate = 'hard'` turns the join prompt into a block. **[M]**
 9. **Ranking engine.** Calibration → trimmed mean → prior blend with recency decay → skill ratings → overall. **[L]**
 10. **Leaderboard.** Overall, Bat, Bowl, Field tabs as mini player cards; movement; a plain "How ratings work" sheet. **[S]**
@@ -271,6 +271,10 @@ Remaining tables (one-line specs):
 - **`balls`** (Phase 6d): `id`, `innings_id → innings` (cascade), `seq` (unique per innings), the state before the ball (`batter_id` on strike, `non_striker_id`, `bowler_id`, `free_hit`), `runs` (0–4, 6 off the bat), `extra` ('wide' | 'no_ball' | null), `extra_runs` (penalty plus runs run on a wide), `legal`, `wicket` ('bowled' | 'caught' | 'run_out' | 'stumped' | null), `out_id`, `fielder_id`, `next_batter_id`, `created_by`, `created_at`. RLS: no client access.
 - **`push_subscriptions`**: `id`, `player_id`, `endpoint text unique`, `p256dh`, `auth`, `created_at`. RLS: owner-only ALL.
 - **`notification_outbox`**: `id`, `player_id`, `kind text`, `payload jsonb`, `created_at`, `sent_at null`. RLS: no client access.
+- **`matches`**: add `runner_id → players null` (set by the first `make_teams`; changed by `hand_over_running` / `take_over_running`), and `previous_match_id → matches null` (set by `play_again`, so the room can list the day's earlier games).
+- **`match_events`** (Phase 6k): `id`, `match_id → matches` (cascade), `actor_id → players null`, `kind text` (`made_teams`, `captains`, `toss`, `picked`, `unpicked`, `swapped`, `joined`, `left`, `guest_added`, `guest_removed`, `set_up`, `started`, `innings_break`, `ended`, `play_again`, `runner_changed`, `scorer_changed`), `payload jsonb` (names and figures only: never ratings), `created_at`. Written only by the RPCs that make the change. RLS: no client access; read through `get_match_events`.
+- **`players`**: add `playing_role text null check in ('batsman','bowler','all_rounder','batting_all_rounder','bowling_all_rounder')`. Players only; null for spectators and guests. `kind` gains `'guest'`. Guests have no session and no PIN, and never sign in. `added_by → players null` for guests. The unique display-name index becomes two partial indexes: non-guests among themselves, and guests among themselves. A guest named "Rohit" can exist beside a player Rohit; the app shows guests as "Rohit (guest)".
+- **`join_requests`**: add `playing_role` (as on players), copied over on approval.
 
 ## API surface (Postgres RPCs via `supabase.rpc`)
 
@@ -323,9 +327,35 @@ record_ball(match_id, runs, extra default null, extra_runs default 0, wicket def
 set_bowler(match_id, bowler) → Score                          # scorer; SAME_BOWLER for last over's bowler
 undo_ball(match_id) → Score | null                            # scorer; last ball, or the innings setup when it has no balls
 take_over_scoring(match_id) → Score                           # any participant of the live match becomes the scorer
+make_teams(match_id, captain_a, captain_b) → void              # CHANGED: the first call sets runner_id = caller; later calls (new captains, new teams) need the runner (NOT_RUNNER)
+pick_player / undo_pick / swap_players / move_player            # CHANGED: runner only (NOT_RUNNER)
+hand_over_running(match_id, to_player) → void                   # runner only; to_player must be in the match; status proposed..over
+take_over_running(match_id) → void                              # any player in the match (not a spectator); writes runner_changed
+start_innings(..., scorer uuid default null) → Score            # CHANGED: innings 1 by the runner, who names the scorer (a participant or an active spectator; default the runner); innings 2 by the scorer
+hand_over_scoring(match_id, to_player) → Score                  # scorer only; to a participant or an active spectator
+take_over_scoring(match_id) → Score                             # CHANGED: participants only (spectators can't take over; they can be handed scoring)
+mark_over(match_id) → void                                      # CHANGED: scorer or runner only
+join_match(match_id)                                            # CHANGED: with ratings off at teams_set, a joiner goes on the smaller side once every pick is made (level → Team A); while picking, they wait to be picked
+play_again(match_id, new_sides) → uuid                          # CHANGED: sets previous_match_id; the runner carries over; the scorer doesn't
+get_match_events(match_id, after timestamptz default null) → [{ id, kind, actor_id, payload, created_at }]   # any signed-in player; newest last
+get_match_day(match_id) → [{ match_id, result_text }]           # the chain through previous_match_id, oldest first, for the room's "Match 1 · Match 2" chips
+add_guest(match_id, name text) → uuid                           # anyone in the match while proposed; the runner after; reuses a guest with that name (ignoring case), else creates one; joins them; NAME_INVALID (same rules as sign-up)
+remove_guest(match_id, guest_id) → void                         # same rule as add_guest; proposed or teams_set
+recent_guests() → [{ id, display_name }]                        # guests from the last 30 days, newest first, for one-tap re-adding
+admin_rename_guest(guest_id, name) / admin_remove_guest(guest_id)   # admins
+set_my_role(role text) → void                                   # players only (SPECTATOR otherwise); BAD_ROLE
+request_join(display_name, pin, kind, role default null)        # CHANGED: role required when kind = 'player' (ROLE_NEEDED), ignored for spectators
+list_players()                                                  # CHANGED: adds playing_role; includes guests (kind 'guest') so names resolve, with is_guest
 tick() → void                                                 # cron only; REVOKE from authenticated
 recompute_ratings() → void                                    # called by tick on close; REVOKE from authenticated
 ```
+
+**Phase 6k notes.** New error codes: `NOT_RUNNER`, `NOT_IN_MATCH` (handing over to someone outside the match), `BAD_ROLE`, `ROLE_NEEDED`. Their messages go in `src/lib/errors.ts`.
+
+Guests in the rest of the system:
+- They count toward `min_players`, can be captains, can be picked, can bat and bowl, and appear on scorecards.
+- They're never in `suggest_captains` for the first pair, and never in rating queues: they don't rate and aren't rated.
+- They're never in `get_leaderboard` or `get_player_stats`, and never get notifications.
 
 ## UI / UX direction
 
@@ -368,16 +398,47 @@ recompute_ratings() → void                                    # called by tick
 - **Empty:** roster of 1 → "Waiting for teammates to join".
 - **Error:** failed save → the skill shows "Not saved · retry" and Next stays disabled.
 
-#### Match (`/matches/:id`, one screen whose body follows the status)
-- **Header:** date and time, venue, "Match 2 today" for a play-again match, status chip.
-- **Who's in** (`proposed`): avatars and names of who's in and who can't make it, I'm in / Can't make it, and **Make teams** from 6 in ("N more to make teams" below that). Cancel for the proposer.
-- **Teams** (`teams_set`): the two captains with the suggestion chips (up to 3) and "Pick any 2" (a picker of two participants); a split board, A and B, each player with avatar, name and overall ("—" unrated), captains marked (C); tap a non-captain to move them across; the balance meter (% even, per-skill split); **Start match**, which confirms with "Start with 8 players? Teams can't change after this." Below 6 in, Start is disabled with "N more to start". I'm in / Can't make it stay available; a backfilled player shows "New" for 10 minutes.
-- **Live:** the score card (Phase 6d: "Score this match" for participants until someone scores; then the mini score, "Need N from M", and Open scoring for the scorer or Live score for others), the two sides read-only, **End match** (confirms with "End the match? Rating opens for everyone who played."; the status chip reads Match over), and **Undo start** for the first 5 minutes after the start (with the time left; it also deletes the score).
-- **Over:** the final score and result when the game was scored, else "No score kept" and no result (results come only from the live score); the "Rate your teammates" card (or "Best done after your last match today" while another match today is still to come) and, for 2 hours, **Play again** with Same teams / New teams for players in the match.
-- **Rating gate (soft):** if the caller has a pending rating, I'm in opens the Rate screen with a secondary "Join now, rate later" link at the bottom. Finishing the queue returns here and joins automatically. In hard mode the link is hidden.
-- **First join:** after a player's first-ever join, a one-time sheet "Turn on match alerts?" with Turn on / Not now (remembered on the device; the setting lives under Me).
-- **Motion:** a short slide between stages; a pop on "Match on".
-- **Error:** RPC refusals show their mapped message inline; the screen refetches.
+#### Match room (`/matches/:id`, Phase 6k)
+- **Header (never changes):** back, "Today · 6:30 PM", venue, ⋯. Under it, chips for the day's earlier games ("Match 1 · Team Sachin won by 1 wicket"). Then **one status line** for everyone:
+  - "Enough players · anyone in can make teams"
+  - "Arpit is making teams · Sachin's pick"
+  - "Live · Priya is scoring"
+  - "Innings break · Team Sachin need 29"
+  - The runner's or scorer's own line is tinted gold.
+- **Three tabs: Players · Teams · Score.**
+  - They never switch on their own. A tab shows a dot when something changed there since you last looked.
+  - Your own action may move you: Make teams takes the runner to Teams, Set up takes them to Score, and taking over takes you to the tab with the controls.
+- **Players:**
+  - the count with six balls
+  - your I'm in / Can't make it, locked once the match starts
+  - everyone in, with team, role code, "running" or "scoring" tags
+  - "+ Add guest"
+  - Watching, Can't make it, Not answered
+  - **Make teams** (from 6, for someone in; disabled with the reason)
+- **Teams:**
+  - Before anyone makes teams: "Once 6 are in, anyone in can tap Make teams. Whoever does runs the match."
+  - **The runner:**
+    - Captains (suggested pair, Change captains sheet), then Toss for first pick.
+    - Picking: "X's pick", columns, name tiles with role codes, "Tap the name the captain calls", Undo.
+    - Teams are set: Swap Players, then **Set up match N**.
+  - **Everyone else:** "Arpit is choosing captains", the toss line, the picks arriving live, read-only.
+- **Score:**
+  - **The runner, before the first ball:** overs, batting first, openers, opening bowler, **Who scores**. A warning if the scorer is opening the batting.
+  - **The scorer:** the scoring pad as in Task 47, including the Who bowls next sheet, Undo, and the message after each ball. If the scorer becomes the next batter, a notice: "You're in to bat. Hand scoring to someone before the next ball", with Hand scoring to… / Keep scoring.
+  - **Everyone else:** the broadcast live view and full scorecard. Result card and innings tabs once over.
+  - **The runner after the match:** Play again (Same teams / New teams).
+- **⋯ sheet:**
+  - What happened (the match events, newest first)
+  - Hand over running to… / Take over running (before the match goes live)
+  - Hand scoring to… / Take over scoring (live)
+  - End match early (scorer)
+  - Leave match
+  - Cancel match (proposer)
+- **Confirms:**
+  - **Make teams:** "You'll run this match…"
+  - **Take over:** says whose controls move and that nothing done so far changes
+  - **End match:** "Everyone sees the result"
+- **Refresh:** every 5 s while the room is open; on coming back to the front, at once.
 
 #### Live score (`/matches/:id/score`, Phase 6d)
 - **Components:** per `docs/superpowers/specs/2026-11-10-live-score-design.md` and `design-reference/live-score-mockup.html`. Setup (overs, batting first, openers, opening bowler); the scoring pad (score, overs, Need N from M balls, batters with the striker marked, bowler, this over, 0 1 2 3 4 6, Wide, No ball, Wicket, Undo; no free hit after a no ball: `app_config.free_hit` is false since 2026-11-19, Jerry, so the Free hit tag never shows); Wide / No ball sheet; Wicket sheet; Who bowls next; innings break; the live view and full scorecard for everyone else, with Take over scoring for participants. Refreshes every 3 s while live.
@@ -564,6 +625,53 @@ Asked by Jerry 2026-11-19 ("Profile picture; player or spectator, name can be ch
   - **Tips until your 2nd match** (one rule, `matches played < 2`, no setting), exactly 7 (Jerry: "Keep the 7"): "Make teams once 6 are in" (Propose), "Anyone who’s in can make teams." (who's in), "Step 1 of 3" / "Step 2 of 3" (Captains, Toss), "Suggested from who’s captained least lately." (Captains), "on strike" (scoring), the No ball rule line, "Undoing also clears the score." (live).
   - **Smoke-test fixes** (2026-11-20 report): the ball message is read as "22 runs" (hide the dot from screen readers); "6 matches · 3 won · 2 lost" says nothing about the unscored one; Home time wraps at 320 px; "(you)" truncated in team columns; past-start matches under Coming up; the live view repeats the batting team; Admin shows Remove on your own row.
 - Acceptance: pgTAP PROF-01..08 (name rules, kind rules incl. join refused and upcoming matches left, storage policy only on your own file, AUTH-06 on each new RPC, no rating data in what they return); Vitest PROF-09..14 (Settings name, role and photo, sign-up choice, spectator Match screen with no I'm in, the approval alerts sheet, wake lock); e2e PROF-15 (sign up as a spectator, approve, alerts sheet, switch to player, join a match); the ANON-* tests.
+
+### Phase 6k — Match room
+
+Asked by Jerry 2026-11-23/24: "Nothing should start automatically"; "I could not see players involved in the match if someone clicked Make teams"; plus a role on the profile, picked at sign-up, and guest players. Explored with Jerry through the match room prototype (`design-reference/task-49/match-room.html`) and a comparison with CricHeroes, PlayHQ and MyCricket: one person runs the match and everyone else watches; scoring is its own role with deliberate handover. Approved by Jerry 2026-12-01 ("Implement the complete plan & deploy the changes"), with the draft's defaults: the runner alone drives team-making; spectators score only when chosen or handed scoring; "Batsman"; guests added by anyone in before teams, by the runner after; players without a role are asked when the app opens.
+
+49. **Match room: runner, scorer and events in the database.**
+   - Migration `…_match_room.sql`:
+     - `matches.runner_id`, `previous_match_id`
+     - `match_events` and every write to it
+     - the runner checks on make_teams, pick, undo_pick, swap, move and setup
+     - `hand_over_running`, `take_over_running`, `hand_over_scoring`
+     - `start_innings` with a scorer
+     - `take_over_scoring` for participants only
+     - `mark_over` for the scorer or runner
+     - ratings-off late joiners on the smaller side
+     - `play_again` linking
+     - `get_match_events`, `get_match_day`
+   - Acceptance: pgTAP `match_room.test.sql` (ROOM-01..10), AUTH-06 on each new RPC, the updated TEAM, SWAP, PICK and SCORE cases, and the ANON-* tests (no rating data in events).
+50. **Match room: the screen.**
+   - `/matches/:id` rebuilt as the room per "Match room": header, status line, three tabs with dots, runner and scorer controls, the setup with Who scores, the bat-next handover notice, the ⋯ sheet with handovers and What happened, and 5 s polling.
+   - `/matches/:id/score` redirects into the Score tab.
+   - Home's match card opens the room.
+   - The tip "Anyone who's in can make teams." becomes "Whoever makes teams runs the match." (still one of the 7).
+   - Acceptance:
+     - Vitest ROOM-11..18
+     - e2e ROOM-19: two browser contexts, a runner and a player. Make teams, pick, set up with the player as scorer, a wicket that sends the scorer in, hand over, end. The player's tab never moves on its own.
+     - The updated DAY, SCORE-19, PICK-14 and full-match specs
+     - axe on each tab (UX-01), and UX-03 at 320 px
+51. **Playing role.**
+   - Migration `…_playing_role.sql`: `players.playing_role`, `join_requests.playing_role`, `set_my_role`, `request_join` with a role, and `list_players` with the role.
+   - Sign-up: choosing Player shows "What do you play?" (5 choices, required).
+   - Your profile: "Plays as".
+   - **Players without a role** (Jerry, 2026-12-01): when the app opens, a sheet asks "What do you play?".
+     - It has the five roles, plus "I'll just watch", which calls `set_my_kind('spectator')` and confirms inside the sheet like Your profile, naming any upcoming match they'd leave.
+     - It also has "Later", which hides it until the next day the app is opened (remembered on the device).
+     - It never shows to spectators, or mid-scoring on the Score tab.
+     - One sheet at a time: the How it works intro first, then this, then the alerts popup.
+   - Shown as a tag on the player card, and as a code on picking tiles and in Players.
+   - Acceptance: pgTAP ROLE-01..04; Vitest ROLE-05..09; the updated PROF-11 and PROF-15.
+52. **Guest players.**
+   - Migration `…_guests.sql`: guest kind, partial name indexes, `add_guest`, `remove_guest`, `recent_guests`, the admin rename and remove, and guests left out of rating queues, captain suggestions, leaderboard, stats and notifications.
+   - Players tab: "+ Add guest", a name field, and recent guests as one-tap chips.
+   - Guests show as "Name (guest)" everywhere, with no profile link.
+   - Admin: a Guests list with Rename / Remove.
+   - Acceptance: pgTAP GUEST-01..07 (including ANON on rating queues and the leaderboard); Vitest GUEST-08..10; e2e GUEST-11 (add a guest, they're picked and bat, the scorecard shows them, they're absent from stats and the leaderboard).
+
+Order: 49 → 50 (the room fixes match day), then 51 and 52, which are independent. One deploy after 50; one after 51 and 52.
 
 ### Phase 7 — Ship
 

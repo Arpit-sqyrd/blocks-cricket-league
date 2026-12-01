@@ -430,6 +430,57 @@ Ratings off unless a case says otherwise. The RATE-*, S0-*, LB-*, BAL-09 and ANO
 | PROF-14 | Screen stays awake while scoring | Start scoring, hide and show the app, finish | Wake lock taken, taken again on return, released at the end; nothing breaks where the browser has none | Unit | P1 |
 | PROF-15 | Spectator to player | Sign up as a spectator → admin approves → alerts sheet → switch to player → join a match | Each step works; the join counts them in | E2E | P0 |
 
+## ROOM — Match room (Phase 6k)
+| ID | Case | Steps | Expected | Type | Priority |
+|---|---|---|---|---|---|
+| ROOM-01 | Make teams sets the runner | A participant calls make_teams on a proposed match | runner_id = caller; a made_teams event names them | DB | P0 |
+| ROOM-02 | Only the runner drives teams | Another participant calls make_teams again, pick_player, undo_pick, swap_players | NOT_RUNNER each time; nothing changes | DB | P0 |
+| ROOM-03 | Hand over and take over running | The runner hands over to a participant; then a third participant takes over; a spectator and a non-participant try | runner_id follows; runner_changed events; SPECTATOR; NOT_A_PARTICIPANT | DB | P0 |
+| ROOM-04 | The runner names the scorer | start_innings by the runner with a spectator as scorer; by a non-runner | innings.scorer_id = the spectator; NOT_RUNNER | DB | P0 |
+| ROOM-05 | Scoring handover | The scorer hands to a participant; a spectator calls take_over_scoring; a participant does | scorer follows; SPECTATOR; the participant becomes scorer; events written | DB | P0 |
+| ROOM-06 | Who ends the match | mark_over by a participant who is neither; by the scorer; by the runner (fresh match) | NOT_RUNNER; over; over | DB | P0 |
+| ROOM-07 | Late joiner, ratings off | Join while picking; join after every pick (3 v 2, then 3 v 3) | Waits unpicked; goes to the smaller side, then to Team A when level | DB | P0 |
+| ROOM-08 | Play again keeps the day together | play_again twice | previous_match_id chains; get_match_day lists 3 games oldest first with results | DB | P1 |
+| ROOM-09 | Events carry no ratings | Run a full match with ratings on | No event payload has a rating, score or rater; get_match_events refuses an unsigned session (AUTH-06) | DB | P0 |
+| ROOM-10 | Events in order | Several actions | get_match_events(after) returns only newer ones, oldest first | DB | P1 |
+| ROOM-11 | Tabs don't move | A runner action on another phone | Your selected tab stays; the changed tab gets a dot; opening it clears the dot | Unit | P0 |
+| ROOM-12 | Status line | Each state: proposed <6, ≥6, captains, picking, set, setup, live, end of over, innings break, over | The line names who's doing what; gold for your own | Unit | P0 |
+| ROOM-13 | Runner-only controls | As runner and as a player at captains, picking, set | Only the runner sees Change captains, tiles as buttons, Undo, Swap, Set up | Unit | P0 |
+| ROOM-14 | Setup with a scorer | Runner sets up with an opener as scorer | The warning shows; Start scoring still works; the pad opens on the scorer's phone only | Unit | P0 |
+| ROOM-15 | Scorer is next in to bat | Wicket with next batter = scorer | The notice with Hand scoring to… / Keep scoring | Unit | P0 |
+| ROOM-16 | ⋯ shows the right handovers | Runner, scorer, player, spectator, before and during live | Only the allowed items | Unit | P0 |
+| ROOM-17 | What happened | Open the sheet | Events newest first, in words ("Arpit swapped Isha and Karan") | Unit | P1 |
+| ROOM-18 | Make teams explains itself | 5 in; 6 in but you're out | Disabled with "Need 1 more" / "Say you're in to make teams" | Unit | P1 |
+| ROOM-19 | Two phones, one match | e2e, runner + player | As Task 50's acceptance | E2E | P0 |
+
+## ROLE — Playing role (Phase 6k)
+| ID | Case | Steps | Expected | Type | Priority |
+|---|---|---|---|---|---|
+| ROLE-01 | Role at sign-up | request_join as a player with a role; without; as a spectator with one | Stored and carried on approval; ROLE_NEEDED; spectator stored with no role | DB | P0 |
+| ROLE-02 | Change your role | set_my_role with each value; a bad value; as a spectator | Saved; BAD_ROLE; SPECTATOR | DB | P0 |
+| ROLE-03 | Role is public, ratings aren't | list_players | Returns playing_role; still no rating fields (ANON) | DB | P0 |
+| ROLE-04 | AUTH-06 | Unsigned session calls set_my_role | NOT_SIGNED_IN | DB | P0 |
+| ROLE-05 | Sign-up step | Choose Player | "What do you play?" with 5 choices; Continue disabled until one is chosen; Spectator skips it | Unit | P0 |
+| ROLE-06 | Your profile | Change Plays as | Saved; the tag on the card updates | Unit | P1 |
+| ROLE-07 | Codes on tiles | Picking with roles set | BAT, BWL, AR, BAT-AR, BWL-AR beside names; nothing when unset | Unit | P1 |
+| ROLE-08 | Ask players without a role | Open the app as a player with no role; pick Bowler; reopen. Then a second player picks "I'll just watch" and confirms; a third taps Later and reopens the same day and the next day | The sheet shows after the intro and before the alerts popup; saved and never asked again; the second becomes a spectator and leaves upcoming matches; Later hides it until the next day | Unit | P0 |
+| ROLE-09 | Never in the way | A spectator; a player with a role; the scorer on the Score tab | No sheet | Unit | P1 |
+
+## GUEST — Guest players (Phase 6k)
+| ID | Case | Steps | Expected | Type | Priority |
+|---|---|---|---|---|---|
+| GUEST-01 | Add a guest | add_guest "Rohit" while proposed by a participant | A guest player joined to the match; guest_added event | DB | P0 |
+| GUEST-02 | Reuse by name | add_guest "ROHIT" to a later match | The same guest, not a new one | DB | P0 |
+| GUEST-03 | Who can add | A non-participant; a participant after teams are made; the runner after | NOT_A_PARTICIPANT; NOT_RUNNER; works | DB | P0 |
+| GUEST-04 | Name rules | Blank, 21 letters, a player's name | NAME_INVALID; NAME_INVALID; allowed (shown as "(guest)") | DB | P1 |
+| GUEST-05 | Guests never sign in | sign_in with a guest's name | BAD_PIN (as an unknown name) | DB | P0 |
+| GUEST-06 | Guests stay out of ratings | Ratings on, a guest played | Not in any rating queue, captain suggestions' first pair, leaderboard or stats | DB | P0 |
+| GUEST-07 | Remove a guest | remove_guest while proposed; when live | Gone from the match; INVALID_TRANSITION | DB | P1 |
+| GUEST-08 | Add guest sheet | Tap "+ Add guest" | Name field and recent guests as chips; adding shows "Rohit (guest)" in Players | Unit | P0 |
+| GUEST-09 | Guests in teams and score | Picking and scoring with a guest | Pickable, can bat and bowl, on the scorecard; no profile link | Unit | P0 |
+| GUEST-10 | Admin guests | Admin → Guests | Rename and Remove | Unit | P1 |
+| GUEST-11 | Guest end to end | e2e | As Task 52's acceptance | E2E | P0 |
+
 ## E2E — Full journeys
 
 | ID | Case | Steps | Expected | Type | P |

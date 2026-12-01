@@ -100,6 +100,13 @@ Task list from `docs/PLAN.md`. Tick each task with a one-line note when its acce
 
 - [x] 48. Photo, name, player or spectator; alerts popup; 7 first-visit tips; copy passes; smoke-test fixes. (2026-11-20: a880b26 + 4 test fixes, ci #160 green; deployed 2026-11-21 (deploy #18, ci #162, stress #14 on main). CI has storage off and no VAPID key, so a real photo upload and the alerts popup are checked by hand after deploy. Renames use sign-up rules; Captain xN counted from history; Not started after 30 min.)
 
+## Phase 6k — Match room
+
+- [ ] 49. Match room: runner, scorer and events in the database
+- [ ] 50. Match room: the screen
+- [ ] 51. Playing role
+- [ ] 52. Guest players
+
 ## Phase 7 — Ship
 
 - [x] 24. End-to-end test — `tests/e2e/full-match.spec.ts` (E2E-01) plays a whole match day: propose Now, 8 in, make teams, move, start, undo, start, a non-captain marks over, Play again, start, over, rate both games (one "Didn't see enough"), close via `tick()`, then a player owing ratings joins the next match with "Join now, rate later", isn't a suggested captain and sees stale rankings until finishing. Runs alone in a `journey` Playwright project after the others, since it leaves players owing ratings. Two of the eight rate through the screens and six by test SQL (about 84 cards saved). ci #103 green (70 passed).

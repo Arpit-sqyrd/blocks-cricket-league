@@ -1,0 +1,1278 @@
+<title>Match Room Prototype</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* Layout: two phones in the same match room (Arpit runs it, Priya plays), side by side, scrolling
+   sideways on narrow screens; the panel and the reasoning below. Single dark look on purpose: it is
+   the app's own palette (The Ground). */
+:root{
+  color-scheme:dark;
+  --page:#071a0d; --bg:#0b2412; --surface:#10301a; --surface-2:#153b21;
+  --line:rgba(255,255,255,.12); --line-strong:rgba(255,255,255,.28);
+  --text:#fff; --text-2:rgba(255,255,255,.72); --text-3:rgba(255,255,255,.56);
+  --you:#ffe27a; --you-ink:#2a2000; --live:#ff5a4e; --live-ink:#1a0402;
+  --a:#ffc93c; --a-ink:#1c1500; --a-tint:rgba(255,201,60,.14);
+  --b:#2bb3ff; --b-ink:#001a2b; --b-tint:rgba(43,179,255,.14);
+  --grass-1:#2f8f4a; --grass-2:#2a8444;
+  --sans:'Inter',system-ui,Arial,sans-serif; --score:'Bebas Neue',Impact,'Arial Narrow',sans-serif;
+  --r:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--text);font-family:var(--sans);padding-block:24px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:2px solid var(--you);outline-offset:2px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+.intro h1{font-size:24px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+.intro p{margin:0;color:var(--text-2);font-size:14px;line-height:1.55;max-width:75ch}
+
+.phones{display:flex;gap:28px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;min-width:0}
+@media (min-width:1150px){.phones{justify-content:center}}
+.col{flex:0 0 340px;scroll-snap-align:start;display:flex;flex-direction:column;gap:10px;align-items:center}
+.who-tag{font:700 13px var(--sans)}
+.who-tag small{font:500 12px var(--sans);color:var(--text-3);margin-left:6px}
+.phone{width:340px;height:700px;border-radius:36px;border:7px solid #1c2128;background:var(--bg);overflow:hidden;position:relative;display:flex;flex-direction:column;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.status{height:30px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:600 11px var(--sans);color:var(--text-2)}
+.screen{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.scroll>*{flex-shrink:0}
+.foot{flex:none;padding:10px 16px 18px;display:flex;flex-direction:column;gap:8px}
+.foot:empty{display:none}
+
+.label{font:700 11px/14px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);margin:0}
+.title{font:800 21px/27px var(--sans);letter-spacing:-.02em;margin:0;text-wrap:balance}
+.cap{font:500 13px/18px var(--sans);color:var(--text-2);margin:0}
+.num{font-family:var(--score);font-variant-numeric:tabular-nums;letter-spacing:.02em;line-height:1}
+.btn{min-height:50px;width:100%;border:none;border-radius:var(--r);display:flex;align-items:center;justify-content:center;gap:8px;font:700 15px var(--sans);padding:0 16px}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn.primary{background:#fff;color:var(--bg)}
+.btn.secondary{background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong)}
+.btn.danger{background:var(--live);color:var(--live-ink)}
+.btn.sm{min-height:42px;font-size:14px}
+.btn:disabled{opacity:.38;cursor:default}
+.link{border:none;background:none;min-height:40px;padding:0 4px;font:600 13px var(--sans);text-decoration:underline;text-underline-offset:3px;align-self:center}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon{width:40px;height:40px;display:grid;place-items:center;border:none;background:none;border-radius:10px;flex:none}
+
+/* the room header: when and where, and one line saying what's happening now */
+.head{flex:none;padding:0 6px 10px;display:flex;flex-direction:column;gap:8px}
+.head .top{display:flex;align-items:center;gap:2px}
+.head .when{flex:1;min-width:0}
+.head .when b{display:block;font:800 15px/19px var(--sans)}
+.head .when span{font:500 12px/16px var(--sans);color:var(--text-2)}
+.now{display:flex;align-items:center;gap:8px;margin:0 10px;padding:8px 12px;border-radius:10px;background:var(--surface);font:600 13px/17px var(--sans)}
+.now.mine{background:rgba(255,226,122,.12);box-shadow:inset 0 0 0 1.5px rgba(255,226,122,.45)}
+.now .live{width:8px;height:8px;border-radius:50%;background:var(--live);flex:none}
+.games{display:flex;gap:6px;padding:0 10px}
+.games span{font:700 11px var(--sans);padding:3px 8px;border-radius:99px;background:var(--surface-2);color:var(--text-2)}
+.games span.cur{background:#fff;color:var(--bg)}
+
+/* tabs: they never switch on their own; a dot says something changed there */
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:0 16px;padding:4px;border-radius:var(--r);background:var(--surface)}
+.tabs button{position:relative;min-height:38px;border:none;border-radius:9px;background:none;font:700 13px var(--sans);color:var(--text-2)}
+.tabs button[aria-selected=true]{background:#fff;color:var(--bg)}
+.tabs .dot{position:absolute;top:7px;right:10px;width:7px;height:7px;border-radius:50%;background:var(--you)}
+
+.disc{position:relative;width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 11px var(--sans);background:var(--surface-2);border:1.5px dashed rgba(255,255,255,.55)}
+.disc.a{background:var(--a);color:var(--a-ink);border:2px solid #fff}
+.disc.b{background:var(--b);color:var(--b-ink);border:2px solid #fff}
+.disc.me{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--you)}
+.disc.lg{width:58px;height:58px;font-size:20px;border-width:3px}
+.disc.sm{width:22px;height:22px;font-size:9px}
+
+.hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:14px;border-radius:var(--r);background:var(--surface)}
+.hero .big{font-size:52px}
+.hero .big small{font:700 14px var(--sans);color:var(--text-2);margin-left:6px}
+.over{display:flex;gap:6px}
+.ball{width:18px;height:18px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.35)}
+.ball.on{border:1.5px solid rgba(255,255,255,.85);background:radial-gradient(circle at 35% 30%,#ff8a7a,#c8231a 60%,#8e140e)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:var(--r);background:var(--surface)}
+.seg button{min-height:42px;border:none;border-radius:9px;background:none;font:700 14px var(--sans);color:var(--text-2)}
+.seg button[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.people{list-style:none;margin:0;padding:0;border-radius:var(--r);background:var(--surface)}
+.people li{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 12px;font:600 14px var(--sans)}
+.people li+li{border-top:1px solid var(--line)}
+.people li small{margin-left:auto;font:600 12px var(--sans);color:var(--text-3)}
+.empty-state{padding:28px 18px;border-radius:var(--r);background:var(--surface);text-align:center;display:flex;flex-direction:column;gap:6px}
+.empty-state b{font:700 15px var(--sans)}
+
+.court{position:relative;border-radius:18px;overflow:hidden;background:repeating-linear-gradient(90deg,var(--grass-1) 0 30px,var(--grass-2) 30px 60px);padding:16px}
+.court:after{content:"";position:absolute;inset:7px;border:2px solid rgba(255,255,255,.85);border-radius:11px;pointer-events:none}
+.pair{position:relative;z-index:1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:8px 0}
+.pair .w{display:flex;flex-direction:column;align-items:center;gap:6px;font:700 14px var(--sans)}
+.pair .w span{background:rgba(8,28,14,.85);padding:2px 8px;border-radius:6px}
+.vs{font:600 12px var(--sans);background:rgba(8,28,14,.85);padding:2px 8px;border-radius:6px}
+.coinwrap{display:grid;place-items:center;padding:24px 0 6px;perspective:600px}
+.coin{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;font:400 28px var(--score);background:radial-gradient(circle at 35% 30%,#fff3b8,#e2b53c 60%,#a87c14);color:#3a2a00;border:3px solid rgba(255,255,255,.85)}
+.coin.flip{animation:flip 1.1s cubic-bezier(.3,.6,.4,1)}
+@keyframes flip{0%{transform:rotateY(0)}50%{transform:rotateY(900deg) translateY(-30px)}100%{transform:rotateY(1800deg)}}
+.line{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r);background:var(--surface);font:600 13px var(--sans)}
+
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.team{border-radius:var(--r);background:var(--surface);padding:8px 8px 4px;min-width:0}
+.team.turn-A{background:var(--a-tint);box-shadow:inset 0 0 0 2px var(--a)}
+.team.turn-B{background:var(--b-tint);box-shadow:inset 0 0 0 2px var(--b)}
+.team h3{margin:0 0 4px;font:400 17px/1.1 var(--score);letter-spacing:.06em;display:flex;justify-content:space-between}
+.team h3 .n{font:700 11px var(--sans);color:var(--text-2)}
+.team ul{list-style:none;margin:0;padding:0}
+.team li{display:flex;align-items:center;gap:6px;min-height:36px;font:600 13px var(--sans);min-width:0}
+.team li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.team li small{font:600 10px var(--sans);color:var(--text-3)}
+.team li .disc{width:26px;height:26px;font-size:10px}
+.team li.arrive{animation:arrive .35s ease-out}
+.team button.row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-height:36px;width:100%;border-radius:8px;padding:0 4px;cursor:pointer;font:600 13px var(--sans)}
+.team button.row[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.team button.row:focus-visible{outline:2px solid var(--you)}
+.team .empty{height:36px;border-radius:8px;border:1.5px dashed var(--line);margin:0 0 4px}
+@keyframes arrive{from{transform:translateY(10px) scale(.9);opacity:0}to{transform:none;opacity:1}}
+.turn{display:flex;align-items:center;gap:10px}
+.turn .stripe{width:5px;align-self:stretch;border-radius:3px}
+.bench{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bench .tile{display:flex;align-items:center;gap:8px;min-height:50px;padding:0 10px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 14px var(--sans);text-align:left;min-width:0}
+.bench .tile.static{background:var(--surface);color:var(--text-2)}
+
+/* ---- scoring (the scorer's phone): the app's Score screen, Task 47 ---- */
+.sc-top{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
+.sc-top .total{font-size:58px}
+.sc-top .right{text-align:right}
+.sc-top .right .num{font-size:30px}
+.ofv{font:600 13px var(--sans);color:var(--text-3);margin:0 3px}
+.need{margin:0;font:700 14px var(--sans)}
+.batters{list-style:none;margin:0;padding:0;border-radius:var(--r);background:var(--surface);overflow:hidden}
+.batters li{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 14px;font:600 15px var(--sans)}
+.batters li+li{border-top:1px solid var(--line)}
+.batters .st{width:10px;height:10px;border-radius:50%;background:var(--you);flex:none}
+.batters .st.off{background:none}
+.batters .fig{margin-left:auto;font:400 22px/1 var(--score);letter-spacing:.02em}
+.batters .fig small{font:500 13px var(--sans);color:var(--text-2);margin-left:4px;letter-spacing:0}
+.overline{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+.overline p{margin:0;font:500 13px var(--sans);color:var(--text-2)}
+.overline b{color:var(--text)}
+.dots{list-style:none;margin:0;padding:0;display:flex;gap:4px;flex-wrap:wrap}
+.d{min-width:24px;height:24px;padding:0 4px;border-radius:12px;display:grid;place-items:center;font:800 10px var(--sans);background:#c8231a;border:1.5px solid rgba(255,255,255,.8)}
+.d.f{background:#1f6fd1}.d.s{background:#e2b53c;color:#3a2a00}.d.w{background:#fff;color:#c8231a}.d.x{background:var(--surface-2)}
+.d.e{width:24px;background:none;border-style:dashed;border-color:rgba(255,255,255,.35)}
+.keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.key{height:56px;border-radius:var(--r);border:none;font:400 30px var(--score);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35);background:radial-gradient(circle at 30% 25%,#ff8a7a,#c8231a 55%,#8e140e);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.5)}
+.key.f{background:radial-gradient(circle at 30% 25%,#8fd0ff,#1f6fd1 55%,#0d3f86)}
+.key.s{background:radial-gradient(circle at 30% 25%,#fff3b8,#e2b53c 55%,#a87c14);color:#3a2a00;text-shadow:none}
+.key:active{transform:scale(.96)}
+.extras{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.extras button{min-height:46px;border-radius:var(--r);border:none;background:none;box-shadow:inset 0 0 0 1.5px var(--line-strong);font:700 14px var(--sans)}
+.extras button.out{background:var(--live);color:var(--live-ink);box-shadow:none}
+.brk{padding:16px;border-radius:var(--r);background:var(--surface);display:flex;flex-direction:column;gap:4px}
+.brk b{font:800 17px var(--sans)}
+
+/* ---- everyone else: the app's broadcast-style live view (The Ground, screen 6) ---- */
+.bcast{margin:0 -16px;display:flex;flex-direction:column;border-top:1px solid var(--line-strong)}
+.bstrip{position:relative;height:104px;background:repeating-linear-gradient(90deg,var(--grass-1) 0 30px,var(--grass-2) 30px 60px);border-bottom:3px solid #fff}
+.bstrip:before{content:"";position:absolute;inset:11px 16px;border:2px solid rgba(255,255,255,.75)}
+.bstrip .pitch{position:absolute;left:50%;top:50%;width:130px;height:22px;transform:translate(-50%,-50%);background:#d9c08a;border:2px solid #fff}
+.bwho{position:absolute;padding:3px 7px;background:var(--bg);font:700 10px var(--sans);letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+.bwho b{margin-left:4px;font:400 15px var(--score);letter-spacing:.04em}
+.bwho.l{left:22px;top:18px}.bwho.r{right:22px;top:18px}.bwho.bw{left:50%;bottom:18px;transform:translateX(-50%)}
+.bhead{display:grid;grid-template-columns:1fr auto;align-items:end;gap:10px;padding:12px 16px 8px;border-bottom:1px solid var(--line-strong)}
+.bhead .tot{font:400 44px/.9 var(--score)}
+.bhead .ovs{font:400 20px var(--score);color:var(--text-2);margin-left:8px}
+.breq{display:flex;flex-direction:column;align-items:flex-end;font:600 11px/1.4 var(--sans);color:var(--text-2)}
+.breq .big{font:400 24px var(--score);letter-spacing:.03em;color:var(--text)}
+.bline{margin:0;padding:10px 16px;border-bottom:1px solid var(--line-strong);font:700 15px/22px var(--sans)}
+.bover{display:flex;align-items:center;gap:10px;padding:8px 16px;border-bottom:1px solid var(--line-strong)}
+.btabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line-strong)}
+.btabs button{min-height:42px;padding:0 16px;border:none;background:none;text-align:left;font:700 11px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.btabs button[aria-pressed=true]{color:var(--text);box-shadow:inset 0 -3px 0 var(--you)}
+table.card{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+table.card th{text-align:right;font:700 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3);padding:7px 6px 5px;border-bottom:1px solid var(--line-strong)}
+table.card td{text-align:right;padding:7px 6px;vertical-align:top;border-bottom:1px solid var(--line)}
+table.card th:first-child,table.card td:first-child{text-align:left;padding-left:16px}
+table.card th:last-child,table.card td:last-child{padding-right:16px}
+table.card td .how{display:block;color:var(--text-2);font-size:11.5px}
+table.card td.n{font-weight:800}
+table.card tr.on td:first-child{box-shadow:inset 3px 0 0 var(--you)}
+table.card tr.sum td{font-weight:800;background:rgba(255,255,255,.04);border-bottom:1px solid var(--line-strong)}
+.fow{margin:0;padding:7px 16px;border-bottom:1px solid var(--line-strong);font-size:11px;line-height:1.45;color:var(--text-2)}
+.fow b{color:#fff}
+
+/* ---- result: the app's result card, top scorer and bowler per team ---- */
+.result{padding:20px 14px;border-radius:var(--r);background:var(--surface);text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.result .head-r{font:800 20px/26px var(--sans);margin:0}
+.rcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;width:100%;margin-top:8px}
+.rcol{min-width:0;display:flex;flex-direction:column;gap:2px}
+.rcol+.rcol{border-left:1px solid var(--line);padding-left:8px}
+.rcol p{margin:0}
+.rcol .num{font-size:30px}
+.star{margin-top:6px}
+.star .t{font:700 10px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.star .w{font:600 12px/16px var(--sans)}
+.notice{padding:12px 14px;border-radius:var(--r);background:rgba(255,226,122,.1);box-shadow:inset 0 0 0 1.5px rgba(255,226,122,.5);display:flex;flex-direction:column;gap:8px}
+.notice p{margin:0;font:600 14px/19px var(--sans)}
+
+.scrim{position:absolute;inset:0;z-index:8;background:rgba(3,13,6,.72);display:flex;align-items:flex-end;animation:fade .15s}
+.sheet{width:100%;max-height:85%;overflow-y:auto;background:var(--surface);border-radius:20px 20px 0 0;border-top:1px solid var(--line-strong);padding:18px 16px 20px;display:flex;flex-direction:column;gap:12px;animation:up .2s ease-out}
+.sheet h2{margin:0;font:700 17px var(--sans)}
+/* Home, Me and the bottom bar (the app's own screens) */
+.nav{flex:none;display:grid;grid-template-columns:1fr 1fr;background:#071a0d;box-shadow:inset 0 1px 0 var(--line)}
+.nav button{min-height:56px;border:none;background:none;font:600 12px var(--sans);color:var(--text-3)}
+.nav button[aria-current=page]{color:var(--you)}
+.card{width:100%;border:none;border-radius:var(--r);background:var(--surface);display:flex;align-items:center;gap:12px;padding:14px 16px;text-align:left;font:500 14px var(--sans)}
+.card b{font:700 15px var(--sans);display:block}
+.card.admin{box-shadow:inset 3px 0 0 var(--you)}
+.card.match{align-items:flex-start;padding:16px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:6px;font:700 11px var(--sans);background:var(--surface-2)}
+.pill.live{background:rgba(255,90,78,.16);color:var(--live)}
+.pill.live:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--live)}
+.mecard{display:flex;align-items:center;gap:14px;padding:16px;border-radius:18px;background:repeating-linear-gradient(90deg,var(--grass-1) 0 30px,var(--grass-2) 30px 60px)}
+.mecard .disc.lg{background:var(--you);color:var(--you-ink);border:3px solid #fff}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.tag2{font:700 11px var(--sans);padding:4px 8px;border-radius:6px;background:rgba(8,28,14,.85)}
+.tag2.muted{color:var(--text-3)}
+/* role choices and sign-up */
+.rolelist{display:flex;flex-direction:column;gap:8px}
+.rolelist button{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 10px;min-height:56px;padding:8px 14px;border:none;border-radius:var(--r);background:var(--surface-2);text-align:left}
+.rolelist button b{font:700 15px var(--sans)}
+.rolelist button span{grid-column:1;font:500 12px var(--sans);color:var(--text-2)}
+.rolelist button small{grid-row:1/3;grid-column:2;font:800 11px var(--sans);color:var(--text-3);letter-spacing:.04em}
+.rolelist button[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.rolelist button[aria-pressed=true] span,.rolelist button[aria-pressed=true] small{color:var(--you-ink)}
+.input{width:100%;min-height:50px;border-radius:var(--r);border:1.5px solid var(--line-strong);background:var(--surface);color:var(--text);font:600 16px var(--sans);padding:0 14px}
+.input:focus{outline:2px solid var(--you);outline-offset:1px}
+.pindots{display:flex;gap:14px;justify-content:center;margin:12px 0}
+.pindots span{width:16px;height:16px;border-radius:50%;border:2px solid var(--line-strong)}
+.pindots span.on{background:var(--you);border-color:var(--you)}
+.pinpad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center}
+.pinpad button{height:56px;border:none;border-radius:var(--r);background:var(--surface-2);font:400 26px var(--score)}
+.bench .tile .tn{display:flex;flex-direction:column;min-width:0}
+.bench .tile .tn small{font:800 10px var(--sans);color:var(--text-3);letter-spacing:.04em}
+
+/* setup, sheets and the ball message: the app's Score screen pieces */
+.field{display:flex;flex-direction:column;gap:8px}
+.stepper{display:flex;align-items:center;gap:8px}
+.stepper button{width:44px;height:44px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 20px var(--sans)}
+.stepper button:disabled{opacity:.35}
+.stepper .num{font-size:34px;min-width:40px;text-align:center}
+.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.opts.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.opt{min-height:46px;border-radius:var(--r);border:none;background:var(--surface-2);font:700 14px var(--sans);padding:0 6px}
+.opt[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.opt:disabled{opacity:.35;cursor:default}
+.toast{position:absolute;left:12px;right:12px;bottom:92px;z-index:6;background:#fff;color:var(--bg);border-radius:var(--r);padding:12px 14px;font:600 14px var(--sans);box-shadow:0 10px 24px rgba(0,0,0,.45);animation:up .2s ease-out}
+.scorehead{display:flex;align-items:center;justify-content:space-between}
+.warn{margin:0;padding:10px 12px;border-radius:10px;background:rgba(255,226,122,.1);font:600 13px/18px var(--sans);color:var(--you)}
+.capgrid{display:flex;flex-wrap:wrap;gap:8px}
+.capchip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:4px 12px 4px 4px;border-radius:99px;border:none;background:var(--surface-2);font:600 14px var(--sans)}
+.capchip[aria-pressed=true]{background:var(--you);color:var(--you-ink)}
+.capchip:disabled{opacity:.38;cursor:default}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;border:none;border-top:1px solid var(--line);background:none;font:600 15px var(--sans);text-align:left;padding:0 2px}
+.menu button:first-child{border-top:none}
+.feed{display:flex;flex-direction:column}
+.feed div{padding:10px 0;border-top:1px solid var(--line);font:500 13px/18px var(--sans);color:var(--text-2)}
+.feed div:first-child{border-top:none}
+.feed b{color:var(--text)}
+@keyframes up{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px}
+@media (max-width:820px){.panel{grid-template-columns:minmax(0,1fr)}}
+.box{background:#0e2416;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.box h2{margin:0 0 10px;font:700 15px var(--sans)}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.tools button{min-height:40px;padding:0 14px;border-radius:10px;border:none;background:var(--surface-2);font:600 13px var(--sans)}
+.tools button:disabled{opacity:.35;cursor:default}
+.box p,.box li{color:var(--text-2);font-size:14px;line-height:1.55}
+.box ul,.box ol{margin:0;padding-left:18px}
+.box ol.try{margin-top:14px}
+.box li{margin-bottom:6px}
+.box li b{color:var(--text)}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>Office Cricket League · after Phase 6k</h1>
+    <p>How the app will look with the match room, playing roles and guests (Tasks 49–52). Three phones in the same league: <b>Arpit</b> (admin, will run the match), <b>Priya</b> (a player with no role yet, so the app asks her when it opens) and <b>Rohan</b> (new, signing up). Tap the match card on Home to open its room. Taps on one phone show up on the others.</p>
+  </header>
+
+  <div class="phones" id="phones"></div>
+
+  <div class="panel">
+    <section class="box">
+      <h2>Things that happen at the ground</h2>
+      <div class="tools">
+        <button type="button" id="t-karan">Karan says he's in</button>
+        <button type="button" id="t-rohit">Rohit joins late</button>
+        <button type="button" id="t-dev">Dev changes his mind</button>
+        <button type="button" id="t-over">Bowl the rest of this over</button>
+        <button type="button" id="t-reset">Start over</button>
+      </div>
+      <ol class="try">
+        <li><b>Priya</b>: answer "What do you play?" (or try "I'll just watch", or Later).</li>
+        <li><b>Rohan</b>: Sign up → name → Player → a role → any 4-digit PIN.</li>
+        <li><b>Arpit</b>: Home → 1 request to approve → Approve. Rohan's phone moves on.</li>
+        <li><b>Arpit</b>: open the match → Karan says he's in (above) → + Add guest → Make teams, pick, Set up (choose Priya to score).</li>
+        <li><b>Priya</b>: score on the Score tab; Out asks how and who's next.</li>
+      </ol>
+    </section>
+    <section class="box">
+      <h2>What's new in this version</h2>
+      <ul>
+        <li><b>Match room</b>: one room per match day with Players, Teams and Score tabs that never switch on their own. One line says what's happening now, and ⋯ → What happened keeps the history.</li>
+        <li><b>A runner and a scorer.</b> Whoever makes teams runs the match. They pick who scores, and both roles hand over deliberately.</li>
+        <li><b>Playing role</b>: chosen at sign-up, asked of existing players when the app opens, shown as BAT, BWL, AR, BAT-AR or BWL-AR in Players and on picking tiles, and changed under Me.</li>
+        <li><b>Guests</b>: "+ Add guest" in Players. Anyone in can add one before teams are made, the runner after. Guests can be picked, bat and bowl, can't score, and stay off stats.</li>
+        <li><b>Scoring as in the live app</b>: setup, Wide and No ball runs, Out details, the next bowler each over, Undo, and the result with each team's top scorer and bowler.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict'
+const PHONES = [
+  { name: 'Arpit', note: 'admin · will run the match' },
+  { name: 'Priya', note: 'player · no role yet' },
+]
+// Playing roles (Task 51): the value, the label, the short code on tiles, and one plain line.
+const ROLES = [
+  ['batsman', 'Batsman', 'BAT', 'Mostly bats'],
+  ['bowler', 'Bowler', 'BWL', 'Mostly bowls'],
+  ['all_rounder', 'All-rounder', 'AR', 'Bats and bowls about the same'],
+  ['batting_all_rounder', 'Batting all-rounder', 'BAT-AR', 'Bats first, bowls a bit'],
+  ['bowling_all_rounder', 'Bowling all-rounder', 'BWL-AR', 'Bowls first, bats a bit'],
+]
+const roleOf = (n) => ROLES.find((r) => r[0] === S.roles[n])
+const isGuest = (n) => n.endsWith(' (guest)')
+const ICON = {
+  back: '<path d="M15 18l-6-6 6-6"/>',
+  more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
+  undo: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
+}
+const svg = (n) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+const ini = (n) => n.slice(0, 1)
+
+let S
+function fresh() {
+  return {
+    game: 1,
+    done: [], // finished games: [{ n, line }]
+    step: 'who', // who | captains | toss | picking | set | live | over
+    runner: null,
+    scorer: null,
+    overs: 3,
+    setup: null, // the draft "before the first ball" choices, on the runner's (or scorer's) phone
+    inList: ['Arpit', 'Priya', 'Isha', 'Sachin', 'Neha'],
+    outList: ['Dev'],
+    awaiting: ['Karan', 'Rohit'],
+    watch: ['Meera'],
+    captains: null,
+    capSkip: 0,
+    firstPick: null,
+    tossAt: 0,
+    teams: { A: [], B: [] },
+    picks: [],
+    live: { inns: [], view: null },
+    events: [],
+    ver: { players: 0, teams: 0, score: 0 },
+    roles: { Arpit: 'all_rounder', Isha: 'bowler', Sachin: 'batsman', Neha: 'batting_all_rounder', Karan: 'bowling_all_rounder', Rohit: 'batsman', Dev: 'bowler' },
+    recentGuests: ['Vikram', 'Arjun'],
+    // The third phone: someone new signing up (Tasks 48 and 51).
+    signup: { step: 'welcome', name: 'Rohan', kind: null, role: null, pin: '' },
+    phones: Object.fromEntries(
+      PHONES.map((p) => [p.name, { view: 'home', tab: 'players', seen: { players: 0, teams: 0, score: 0 }, sheet: null, notice: null }]),
+    ),
+  }
+}
+
+// ---------- shared state changes ----------
+const log = (text) => S.events.push(text)
+const bump = (tab) => (S.ver[tab] += 1)
+const isIn = (n) => S.inList.includes(n)
+const sideOf = (n) => (S.teams.A.includes(n) ? 'A' : S.teams.B.includes(n) ? 'B' : null)
+const hasTeams = () => ['picking', 'set', 'live', 'over'].includes(S.step)
+const bench = () => S.inList.filter((n) => !sideOf(n))
+const turn = () => {
+  const a = S.teams.A.length, b = S.teams.B.length
+  return a === b ? S.firstPick : a < b ? 'A' : 'B'
+}
+const capOf = (side) => S.captains[side === 'A' ? 0 : 1]
+const teamName = (side) => `Team ${capOf(side)}`
+const go = (me, tab) => (S.phones[me].tab = tab) // only ever called for the person who acted
+
+function answer(n, going) {
+  S.inList = S.inList.filter((x) => x !== n)
+  S.outList = S.outList.filter((x) => x !== n)
+  S.awaiting = S.awaiting.filter((x) => x !== n)
+  if (!going) {
+    S.outList.push(n)
+    for (const s of ['A', 'B']) S.teams[s] = S.teams[s].filter((x) => x !== n)
+    log(`<b>${n}</b> can't make it`)
+    bump('players')
+    if (hasTeams()) bump('teams')
+    return
+  }
+  S.inList.push(n)
+  bump('players')
+  if (S.step === 'picking') {
+    log(`<b>${n}</b> is in · waiting to be picked`)
+    bump('teams')
+  } else if (S.step === 'set') {
+    const side = S.teams.A.length <= S.teams.B.length ? 'A' : 'B'
+    const level = S.teams.A.length === S.teams.B.length
+    S.teams[side].push(n)
+    log(`<b>${n}</b> is in · on ${teamName(side)}${level ? '' : ', the smaller side'}`)
+    bump('teams')
+  } else log(`<b>${n}</b> is in`)
+}
+function suggest() {
+  const pairs = [['Priya', 'Sachin'], ['Neha', 'Arpit'], ['Isha', 'Priya'], ['Sachin', 'Neha']]
+  const ok = pairs.filter(([a, b]) => isIn(a) && isIn(b))
+  return ok[S.capSkip % ok.length]
+}
+function makeTeams(me) {
+  S.runner = me
+  S.step = 'captains'
+  S.captains = suggest()
+  log(`<b>${me}</b> is running the match · making teams`)
+  bump('teams')
+  go(me, 'teams')
+}
+function toss(me) {
+  S.firstPick = Math.random() < 0.5 ? 'A' : 'B'
+  S.tossAt = Date.now()
+  S.teams = { A: [S.captains[0]], B: [S.captains[1]] }
+  S.step = 'toss'
+  log(`Captains <b>${S.captains[0]}</b> and <b>${S.captains[1]}</b> · ${capOf(S.firstPick)} won the toss`)
+  bump('teams')
+}
+function startPicking() {
+  S.step = bench().length ? 'picking' : 'set'
+  bump('teams')
+}
+function pick(who) {
+  const side = turn()
+  S.teams[side].push(who)
+  S.picks.push({ name: who, side })
+  log(`<b>${capOf(side)}</b> picked ${who}`)
+  if (!bench().length) {
+    S.step = 'set'
+    log('Teams are set')
+  }
+  bump('teams')
+}
+function undoPick() {
+  const last = S.picks.pop()
+  if (!last) return
+  S.teams[last.side] = S.teams[last.side].filter((x) => x !== last.name)
+  S.step = 'picking'
+  log(`Pick of ${last.name} undone`)
+  bump('teams')
+}
+// ---------- scoring: the live app's rules (Task 47); short innings so a match fits in a minute ----------
+const other = (s) => (s === 'A' ? 'B' : 'A')
+// The app's overLabel: 22 balls → "3.4", whole overs → "4".
+const ovs = (balls) => (balls % 6 ? `${Math.floor(balls / 6)}.${balls % 6}` : String(balls / 6))
+const tot = (i) => `${i.runs}/${i.wkts}`
+const HOW = { bowled: 'Bowled', caught: 'Caught', run_out: 'Run out', stumped: 'Stumped' }
+const curInn = () => S.live.inns[S.live.inns.length - 1]
+const target = () => (S.live.inns.length > 1 ? S.live.inns[0].runs + 1 : null)
+const scoring = () => S.step === 'live' || S.step === 'setup'
+
+// "Before the first ball", filled in for you like the app: first two of the batting side open,
+// the last of the other side bowls. The scorer defaults to the runner.
+function draftSetup(bat) {
+  const batting = S.teams[bat]
+  const bowling = S.teams[other(bat)]
+  return { bat, openers: batting.slice(1, 3).length === 2 ? batting.slice(1, 3) : batting.slice(0, 2), bowler: bowling[bowling.length - 1], scorer: S.scorer ?? S.runner }
+}
+function openSetup(me) {
+  S.step = 'setup'
+  S.setup = draftSetup(S.live.inns.length ? other(S.live.inns[0].bat) : 'A')
+  log(`<b>${me}</b> is setting up ${S.live.inns.length ? 'the 2nd innings' : `match ${S.game}`}`)
+  bump('score')
+  go(me, 'score')
+}
+function startScoring(me) {
+  const d = S.setup
+  const second = S.live.inns.length > 0
+  const order = [...d.openers, ...S.teams[d.bat].filter((n) => !d.openers.includes(n))]
+  S.live.inns.push({
+    bat: d.bat, order,
+    batters: d.openers.map((n) => ({ n, r: 0, b: 0, f: 0, s: 0, out: null })),
+    bowlers: [{ n: d.bowler, balls: 0, r: 0, w: 0 }],
+    striker: d.openers[0], non: d.openers[1], bowler: d.bowler, lastBowler: null,
+    legal: 0, runs: 0, wkts: 0, extras: 0, thisOver: [], ended: false, history: [],
+  })
+  const handed = !second && d.scorer !== S.scorer
+  if (!second) S.scorer = d.scorer
+  S.step = 'live'
+  S.setup = null
+  if (!second) log(`<b>${me}</b> started match ${S.game} · ${teamName(d.bat)} bat first · ${S.scorer === me ? `${me} is scoring` : `<b>${S.scorer}</b> is scoring`}`)
+  else log(`2nd innings · ${teamName(d.bat)} need ${target()}`)
+  if (handed && S.scorer !== me && S.phones[S.scorer]) S.phones[S.scorer].notice = `${me} asked you to score. The pad is on your Score tab.`
+  bump('score')
+}
+
+// One ball, as the app records it: runs off the bat, a wide or no ball with its runs, or a wicket.
+function applyBall(me, v) {
+  const I = curInn()
+  if (I.ended || !I.bowler) return
+  I.history.push(JSON.stringify(I))
+  if (S.phones[me]) { S.phones[me].notice = null; S.phones[me].noticeAct = null } // they've started; the "you're scoring" note has done its job
+  const bowler = I.bowlers.find((b) => b.n === I.bowler)
+  const bat = I.batters.find((b) => b.n === I.striker)
+  let msg = ''
+  if (v.extra === 'wide') {
+    const r = 1 + v.extraRuns
+    I.runs += r; I.extras += r; bowler.r += r
+    I.thisOver.push({ l: v.extraRuns ? `Wd+${v.extraRuns}` : 'Wd', c: 'x' })
+    if (v.extraRuns % 2) [I.striker, I.non] = [I.non, I.striker]
+    msg = `Wide · ${r} run${r === 1 ? '' : 's'}`
+  } else if (v.extra === 'no_ball') {
+    I.runs += 1 + v.runs; I.extras += 1; bowler.r += 1 + v.runs; bat.r += v.runs; bat.b += 1
+    if (v.runs === 4) bat.f += 1
+    if (v.runs === 6) bat.s += 1
+    I.thisOver.push({ l: v.runs ? `Nb+${v.runs}` : 'Nb', c: 'x' })
+    if (v.runs % 2) [I.striker, I.non] = [I.non, I.striker]
+    msg = `No ball · ${v.runs ? `${v.runs} to ${bat.n}, ` : ''}1 to the team`
+  } else {
+    I.legal += 1; bowler.balls += 1; bat.b += 1
+    if (v.wicket) {
+      const outName = v.wicket === 'run_out' ? v.outWho : I.striker
+      const outB = I.batters.find((b) => b.n === outName)
+      if (v.wicket === 'run_out' && v.runs) { I.runs += v.runs; bat.r += v.runs; bowler.r += v.runs }
+      I.wkts += 1
+      if (v.wicket !== 'run_out') bowler.w += 1
+      outB.out = v.wicket === 'bowled' ? `b ${I.bowler}` : v.wicket === 'caught' ? `c ${v.fielder} b ${I.bowler}` : v.wicket === 'stumped' ? `st b ${I.bowler}` : 'run out'
+      I.thisOver.push({ l: 'W', c: 'w' })
+      msg = `Out: ${outName}, ${HOW[v.wicket].toLowerCase()}${v.wicket === 'caught' ? ` by ${v.fielder}` : ''}`
+      if (v.next) {
+        I.batters.push({ n: v.next, r: 0, b: 0, f: 0, s: 0, out: null })
+        if (I.striker === outName) I.striker = v.next
+        else I.non = v.next
+      } else I.ended = true // last wicket: no partner left
+      if (v.next && v.next === S.scorer) pendingScorerBat = true
+    } else {
+      I.runs += v.runs; bat.r += v.runs; bowler.r += v.runs
+      if (v.runs === 4) bat.f += 1
+      if (v.runs === 6) bat.s += 1
+      I.thisOver.push({ l: v.runs, c: v.runs === 4 ? 'f' : v.runs === 6 ? 's' : '' })
+      if (v.runs % 2) [I.striker, I.non] = [I.non, I.striker]
+      msg = v.runs ? `${v.runs} run${v.runs === 1 ? '' : 's'} to ${bat.n}` : `Dot ball · ${bat.n}`
+    }
+    if (I.legal >= S.overs * 6) I.ended = true
+    else if (I.legal % 6 === 0 && !I.ended) {
+      // End of the over: ends change and the scorer picks who bowls next (not the same bowler).
+      ;[I.striker, I.non] = [I.non, I.striker]
+      I.thisOver = []
+      I.lastBowler = I.bowler
+      I.bowler = null
+    }
+  }
+  const t = target()
+  if (t && I.runs >= t) I.ended = true
+  if (I.ended) log(S.live.inns.length === 1 ? `Innings break · ${teamName(other(I.bat))} need ${I.runs + 1}` : `Innings over · ${resultOf().text}`)
+  S.phones[me].toast = { text: msg, at: Date.now() }
+  // The scorer is next in to bat: they can't score from the crease, so offer the handover.
+  if (pendingScorerBat && S.phones[S.scorer]) {
+    S.phones[S.scorer].notice = 'You\'re in to bat. Hand scoring to someone before the next ball.'
+    S.phones[S.scorer].noticeAct = 'handscore'
+  }
+  pendingScorerBat = false
+  bump('score')
+}
+let pendingScorerBat = false
+function setBowler(n) {
+  const I = curInn()
+  I.bowler = n
+  if (!I.bowlers.some((b) => b.n === n)) I.bowlers.push({ n, balls: 0, r: 0, w: 0 })
+  bump('score')
+}
+function undoBall(me) {
+  const I = curInn()
+  const prev = I.history.pop()
+  if (!prev) return
+  const back = JSON.parse(prev)
+  back.history = I.history
+  S.live.inns[S.live.inns.length - 1] = back
+  S.phones[me].toast = { text: 'Last ball undone', at: Date.now() }
+  bump('score')
+}
+function resultOf() {
+  const [a, b] = S.live.inns
+  if (!b) return { text: `${teamName(a.bat)} ${tot(a)} · no second innings`, winner: null }
+  const left = b.order.length - 1 - b.wkts
+  if (b.runs > a.runs) return { text: `${teamName(b.bat)} won by ${left} wicket${left === 1 ? '' : 's'}`, winner: b.bat }
+  if (b.runs < a.runs) return { text: `${teamName(a.bat)} won by ${a.runs - b.runs} run${a.runs - b.runs === 1 ? '' : 's'}`, winner: a.bat }
+  return { text: 'Match tied', winner: null }
+}
+function end(me) {
+  S.step = 'over'
+  for (const p of PHONES) S.phones[p.name].notice = null
+  log(`<b>${me}</b> ended match ${S.game} · ${resultOf().text}`)
+  bump('score')
+}
+function again(me, same) {
+  S.done.push({ n: S.game, line: resultOf().text })
+  S.game += 1
+  S.live = { inns: [] }
+  S.scorer = null
+  if (same) {
+    S.step = 'set'
+    log(`<b>${me}</b> set up match ${S.game} · same teams`)
+  } else {
+    S.step = 'captains'
+    S.teams = { A: [], B: [] }
+    S.picks = []
+    S.capSkip += 1
+    S.captains = suggest()
+    log(`<b>${me}</b> set up match ${S.game} · new teams`)
+  }
+  bump('teams')
+  bump('score')
+  go(me, 'teams')
+}
+function handTo(from, to, taken, what) {
+  const label = what === 'score' ? 'scoring' : 'running the match'
+  if (what === 'score') S.scorer = to
+  else S.runner = to
+  if (S.phones[from]) S.phones[from].notice = `${to} is ${label} now. Your controls moved to their phone.`
+  if (S.phones[to] && !taken) S.phones[to].notice = `${from} handed ${what === 'score' ? 'scoring' : 'the match'} to you.`
+  log(taken ? `<b>${to}</b> took over ${label} from ${from}` : `<b>${from}</b> handed ${what === 'score' ? 'scoring' : 'the match'} to ${to}`)
+  const where = what === 'score' || S.step === 'over' ? 'score' : 'teams'
+  bump(where)
+  // Whoever takes over chose to, so they land where the controls are; nobody else moves.
+  if (taken) go(to, where)
+}
+
+// ---------- rendering ----------
+function render() {
+  const phone = (name, note) => `<div class="col"><div class="who-tag">${name}<small>${note}</small></div>
+      <div class="phone"><div class="status" aria-hidden="true"><span>6:4${S.events.length % 10}</span><span>OCL</span></div>
+      <div class="screen" id="screen-${name}"></div></div></div>`
+  document.getElementById('phones').innerHTML =
+    PHONES.map((p) => phone(p.name, p.note)).join('') + phone('Rohan', 'new · signing up')
+  for (const p of PHONES) render1(p.name)
+  renderSignup()
+  syncPanel()
+}
+
+// ---------- Home and Me around the room (the app's own screens, with the match card) ----------
+function render1(me) {
+  const ph = S.phones[me]
+  if (ph.view === 'room') return renderRoom(me)
+  const el = document.getElementById(`screen-${me}`)
+  const watching = S.watch.includes(me)
+  const nav = `<nav class="nav" aria-label="Main">${[['home', 'Home'], ['me', 'Me']].map(([v, t]) => `<button type="button" aria-current="${ph.view === v ? 'page' : 'false'}" data-nav="${v}">${t}</button>`).join('')}</nav>`
+  let body = ''
+  if (ph.view === 'home') {
+    const n = S.inList.length
+    const answerWord = watching ? 'Watching' : isIn(me) ? 'You\'re in' : S.outList.includes(me) ? 'Can\'t make it' : 'In or out?'
+    const req = me === 'Arpit' && S.signup.step === 'waiting'
+    body = `<h1 class="title" style="font-size:24px">Hi, ${esc(me)}</h1>
+      ${req ? `<button type="button" class="card admin" data-sheet="approve"><span style="flex:1"><b>1 request to approve</b></span>›</button>` : ''}
+      <button type="button" class="card match" data-openroom>
+        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+          <b>${S.game > 1 ? `Match ${S.game} · ` : ''}Today · 6:30 PM</b><span class="cap">Box cricket, M3M Urbana</span>
+          <span class="over" style="margin-top:10px">${[0, 1, 2, 3, 4, 5].map((i) => `<span class="ball ${i < n ? 'on' : ''}"></span>`).join('')}</span></span>
+        <span style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${S.step === 'live' ? '<span class="pill live">Live</span>' : ''}<span class="cap" style="font-weight:700;color:${isIn(me) ? 'var(--you)' : 'var(--text-2)'}">${answerWord}</span></span></button>
+      <button type="button" class="btn secondary" disabled>+ Propose a match</button>
+      <p class="cap">Tap the match to open its room.</p>`
+  } else {
+    const r = roleOf(me)
+    body = `<div class="mecard"><span class="disc me lg" aria-hidden="true">${ini(me)}</span>
+        <div style="min-width:0"><p class="title" style="font:400 30px/1 var(--score);letter-spacing:.04em">${esc(me.toUpperCase())}</p>
+        <p class="tags"><span class="tag2">${watching ? 'Spectator' : 'Player'}</span>${watching ? '' : `<span class="tag2 ${r ? '' : 'muted'}">${r ? r[1] : 'No role yet'}</span>`}</p></div></div>
+      <p class="cap" style="text-align:center">6 played · 3 won · 2 lost · 1 not scored</p>
+      <div class="field"><p class="label">Taking part as</p><div class="seg">
+        <button type="button" aria-pressed="${!watching}" data-kind="player">Player</button><button type="button" aria-pressed="${watching}" data-kind="spectator">Spectator</button></div></div>
+      ${watching ? '' : `<button type="button" class="card" data-sheet="role"><span style="flex:1"><span class="label" style="display:block">Plays as</span><b>${r ? r[1] : 'Choose your role'}</b></span>›</button>`}`
+  }
+  el.innerHTML = `<div class="scroll" style="padding-top:16px">${body}</div>${nav}${sheet(me)}`
+  wire(me, el)
+}
+const needsRole = (me) => !S.watch.includes(me) && !S.roles[me]
+// "What do you play?" as a list of big choices with one plain line each.
+function roleChoices(attr) {
+  return `<div class="rolelist">${ROLES.map(([v, t, c, line]) => `<button type="button" ${attr}="${v}"><b>${t}</b><span>${line}</span><small>${c}</small></button>`).join('')}</div>`
+}
+
+// ---------- the third phone: signing up as someone new ----------
+function renderSignup() {
+  const el = document.getElementById('screen-Rohan')
+  const u = S.signup
+  const back = (to) => `<div class="head"><div class="top"><button type="button" class="icon" aria-label="Back" data-su="${to}">${svg('back')}</button></div></div>`
+  let html = ''
+  if (u.step === 'welcome')
+    html = `<div class="scroll" style="justify-content:center;gap:16px"><p class="label">Office Cricket League</p><h1 class="title" style="font-size:28px;line-height:34px">Fair teams and a live score for our box cricket.</h1></div>
+      <div class="foot"><button type="button" class="btn primary" data-su="name">Sign up</button><button type="button" class="btn secondary" disabled>Sign in</button></div>`
+  else if (u.step === 'name')
+    html = `${back('welcome')}<div class="scroll"><h1 class="title">Your name</h1><p class="cap">How the group knows you.</p>
+      <input class="input" id="su-name" value="${esc(u.name)}" maxlength="20" autocomplete="off" aria-label="Your name"></div>
+      <div class="foot"><button type="button" class="btn primary" data-su="kind">Next</button></div>`
+  else if (u.step === 'kind')
+    html = `${back('name')}<div class="scroll"><h1 class="title">How will you take part?</h1>
+      <div class="rolelist">${[['player', 'Player', 'Join matches, get picked, bat and bowl'], ['spectator', 'Spectator', 'Follow matches and the live score']].map(([v, t, l]) => `<button type="button" aria-pressed="${u.kind === v}" data-sukind="${v}"><b>${t}</b><span>${l}</span></button>`).join('')}</div></div>
+      <div class="foot"><button type="button" class="btn primary" data-su="${u.kind === 'player' ? 'role' : 'pin'}" ${u.kind ? '' : 'disabled'}>Next</button></div>`
+  else if (u.step === 'role')
+    html = `${back('kind')}<div class="scroll"><h1 class="title">What do you play?</h1><p class="cap">Shown to captains while they pick. You can change it later.</p>
+      ${roleChoices('data-surole').replace(new RegExp(`data-surole="${u.role}"`), `data-surole="${u.role}" aria-pressed="true"`)}</div>
+      <div class="foot"><button type="button" class="btn primary" data-su="pin" ${u.role ? '' : 'disabled'}>Choose a PIN</button></div>`
+  else if (u.step === 'pin')
+    html = `${back(u.kind === 'player' ? 'role' : 'kind')}<div class="scroll" style="align-items:center"><h1 class="title">Choose a 4-digit PIN</h1>
+      <div class="pindots">${[0, 1, 2, 3].map((i) => `<span class="${i < u.pin.length ? 'on' : ''}"></span>`).join('')}</div>
+      <div class="pinpad">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map((k) => k === '' ? '<span></span>' : `<button type="button" data-pin="${k}">${k}</button>`).join('')}</div></div>`
+  else if (u.step === 'waiting') {
+    const r = ROLES.find((x) => x[0] === u.role)
+    html = `<div class="scroll" style="justify-content:center;text-align:center;gap:10px"><h1 class="title">Waiting for an admin</h1>
+      <p class="cap">Requested as ${esc(u.name)}, ${u.kind === 'player' ? `a ${r[1].toLowerCase()}` : 'a spectator'}.</p>
+      <p class="cap">On Arpit's phone: Home → 1 request to approve.</p></div>`
+  } else if (u.step === 'alerts')
+    html = `<div class="scroll"><h1 class="title" style="font-size:24px">Hi, ${esc(u.name)}</h1></div>
+      <div class="scrim"><div class="sheet" role="dialog" aria-label="Turn on alerts?"><h2>Turn on alerts?</h2><p class="cap">Know when a match is proposed, teams are picked and play starts.</p>
+      <button type="button" class="btn primary" data-su="home">Turn on</button><button type="button" class="btn sm secondary" data-su="home">Not now</button></div></div>`
+  else
+    html = `<div class="scroll" style="padding-top:16px"><h1 class="title" style="font-size:24px">Hi, ${esc(u.name)}</h1>
+      <div class="card match" style="cursor:default"><span style="flex:1"><b>Today · 6:30 PM</b><span class="cap" style="display:block">Box cricket, M3M Urbana · ${S.inList.length} in</span></span><span class="cap">In or out?</span></div>
+      <p class="cap">${esc(u.name)} is approved as ${u.kind === 'player' ? `a ${ROLES.find((x) => x[0] === u.role)[1].toLowerCase()}` : 'a spectator'}. They show up in the room under Not answered.</p></div>`
+  el.innerHTML = html
+  const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)))
+  on('[data-su]', (b) => {
+    const nm = el.querySelector('#su-name')
+    if (nm) u.name = nm.value.trim().replace(/\s+/g, ' ') || 'Rohan'
+    if (b.dataset.su === 'home' && u.step === 'alerts') u.step = 'home'
+    else u.step = b.dataset.su
+    if (u.step === 'pin') u.pin = ''
+    renderSignup()
+  })
+  on('[data-sukind]', (b) => { u.kind = b.dataset.sukind; if (u.kind === 'spectator') u.role = null; renderSignup() })
+  on('[data-surole]', (b) => { u.role = b.dataset.surole; renderSignup() })
+  on('[data-pin]', (b) => {
+    if (b.dataset.pin === '⌫') u.pin = u.pin.slice(0, -1)
+    else if (u.pin.length < 4) u.pin += b.dataset.pin
+    if (u.pin.length === 4) { u.step = 'waiting'; render(); return }
+    renderSignup()
+  })
+}
+function approveSignup(me) {
+  const u = S.signup
+  u.step = 'alerts'
+  if (u.kind === 'player') { S.awaiting.push(u.name); S.roles[u.name] = u.role } else S.watch.push(u.name)
+  log(`<b>${me}</b> approved ${u.name}`)
+  bump('players')
+}
+function disc(n, me, extra = '') {
+  const s = sideOf(n)
+  return `<span class="disc ${s === 'A' ? 'a' : s === 'B' ? 'b' : ''} ${n === me ? 'me' : ''} ${extra}" aria-hidden="true">${ini(n)}</span>`
+}
+function nowLine(me) {
+  const mine = S.runner === me
+  const who = mine ? 'You' : S.runner
+  switch (S.step) {
+    case 'who':
+      return S.inList.length >= 6 ? 'Enough players · anyone in can make teams' : `${S.inList.length} in · need ${6 - S.inList.length} more`
+    case 'captains': case 'toss': return mine ? 'You\'re running this match · making teams' : `${who} is making teams`
+    case 'picking': return `${mine ? 'You\'re running this match' : `${who} is making teams`} · ${capOf(turn())}'s pick`
+    case 'set': return mine ? 'You\'re running this match · teams are set' : `Teams are set · ${who} starts the match`
+    case 'setup': return mine ? 'You\'re setting up the match' : `${who} is setting up the match`
+    case 'live': {
+      const I = curInn()
+      const sc = S.scorer === me ? 'you' : S.scorer
+      if (I.ended && S.live.inns.length === 1) return `Innings break · ${teamName(other(I.bat))} need ${I.runs + 1}`
+      if (I.ended) return `Innings over · ${resultOf().text}`
+      if (!I.bowler) return `End of over · ${sc === 'you' ? 'pick' : `${sc} is picking`} the next bowler`
+      return `Live · ${sc === 'you' ? 'you\'re' : `${sc} is`} scoring`
+    }
+    case 'over': return `Match ${S.game} is over`
+  }
+}
+
+function renderRoom(me) {
+  const el = document.getElementById(`screen-${me}`)
+  const ph = S.phones[me]
+  const tab = ph.tab
+  ph.seen[tab] = S.ver[tab]
+  const runner = S.runner === me
+  const scorer = S.scorer === me
+  const playing = isIn(me)
+  const dot = (t) => (t !== tab && S.ver[t] > ph.seen[t] ? '<span class="dot" aria-label="new"></span>' : '')
+  const mineNow = (runner && !['live'].includes(S.step)) || (scorer && S.step === 'live')
+
+  const head = `<div class="head">
+      <div class="top"><button type="button" class="icon" aria-label="Back to Home" data-nav="home">${svg('back')}</button>
+        <div class="when"><b>Today · 6:30 PM</b><span>Box cricket, M3M Urbana</span></div>
+        <button type="button" class="icon" aria-label="More" data-sheet="more">${svg('more')}</button></div>
+      ${S.done.length ? `<div class="games">${S.done.map((g) => `<span>Match ${g.n} · ${esc(g.line)}</span>`).join('')}<span class="cur">Match ${S.game}</span></div>` : ''}
+      <div class="now ${mineNow ? 'mine' : ''}">${S.step === 'live' ? '<span class="live"></span>' : ''}<span>${esc(nowLine(me))}</span></div>
+    </div>
+    <div class="tabs" role="tablist">
+      ${['players', 'teams', 'score'].map((t) => `<button type="button" role="tab" aria-selected="${t === tab}" data-tab="${t}">${t[0].toUpperCase() + t.slice(1)}${dot(t)}</button>`).join('')}
+    </div>`
+
+  const notice = ph.notice ? `<div class="notice" role="status"><p>${esc(ph.notice)}</p>${ph.noticeAct === 'handscore' && S.scorer === me
+      ? `<div class="two"><button type="button" class="btn sm primary" data-sheet="handscore">Hand scoring to…</button><button type="button" class="btn sm secondary" data-dismiss>Keep scoring</button></div>`
+      : '<button type="button" class="btn sm secondary" data-dismiss>OK</button>'}</div>` : ''
+  let body = ''
+  let foot = ''
+
+  if (tab === 'players') {
+    const n = S.inList.length
+    const tag = (x) => [roleOf(x)?.[2] ?? '', sideOf(x) ? teamName(sideOf(x)) : S.step === 'picking' ? 'to be picked' : '', x === S.runner ? 'running' : '', x === S.scorer && scoring() ? 'scoring' : ''].filter(Boolean).join(' · ')
+    const guestOk = (S.step === 'who' && playing) || (runner && ['captains', 'toss', 'picking', 'set'].includes(S.step))
+    const locked = S.step === 'live' || S.step === 'over' || S.step === 'setup'
+    body = `<div class="hero"><p class="num big" style="margin:0">${n}<small>in</small></p>
+        <span class="over" role="img" aria-label="${Math.min(n, 6)} of 6 needed">${[0, 1, 2, 3, 4, 5].map((i) => `<span class="ball ${i < n ? 'on' : ''}"></span>`).join('')}</span></div>
+      ${locked ? '<p class="cap">The match has started, so the list is locked.</p>' : `<div class="seg" role="group" aria-label="Your answer">
+        <button type="button" aria-pressed="${playing}" data-act="in">${playing ? 'You\'re in' : 'I\'m in'}</button>
+        <button type="button" aria-pressed="${S.outList.includes(me)}" data-act="out">Can't make it</button></div>`}
+      <ul class="people">${S.inList.map((x) => `<li>${disc(x, me)}${esc(x)}${x === me ? ' (you)' : ''}<small>${esc(tag(x))}</small></li>`).join('')}</ul>
+      ${guestOk ? '<button type="button" class="link" data-sheet="guest">+ Add guest</button>' : ''}
+      ${S.watch.length ? `<p class="cap">Watching: ${S.watch.join(', ')}</p>` : ''}
+      ${S.outList.length ? `<p class="cap">Can't make it: ${S.outList.join(', ')}</p>` : ''}
+      ${S.awaiting.length ? `<p class="cap">Not answered yet: ${S.awaiting.join(', ')}</p>` : ''}`
+    if (S.step === 'who') {
+      const why = n < 6 ? `Need ${6 - n} more to make teams` : !playing ? 'Say you\'re in to make teams' : ''
+      foot = `<button type="button" class="btn primary" data-sheet="make" ${why ? 'disabled' : ''}>Make teams</button>${why ? `<p class="cap" style="text-align:center">${why}</p>` : ''}`
+    }
+  }
+
+  if (tab === 'teams') {
+    if (!S.runner) {
+      body = `<div class="empty-state"><b>No teams yet</b><span class="cap">Once 6 are in, anyone in can tap Make teams on the Players tab. Whoever does runs the match.</span></div>`
+    } else if (S.step === 'captains') {
+      body = runner
+        ? `<h2 class="title">Captains${S.game > 1 ? ` · match ${S.game}` : ''}</h2>
+           <div class="court"><div class="pair"><div class="w">${disc(S.captains[0], me, 'lg')}<span>${esc(S.captains[0])}</span></div><span class="vs">v</span>
+           <div class="w">${disc(S.captains[1], me, 'lg')}<span>${esc(S.captains[1])}</span></div></div></div>
+           <p class="cap" style="text-align:center">Suggested from who's captained least lately.</p>
+           <button type="button" class="link" data-sheet="caps">Change captains</button>`
+        : `<div class="empty-state"><b>${esc(S.runner)} is choosing captains</b><span class="cap">The teams show up here as they're picked. Nothing for you to do.</span></div>`
+      if (runner) foot = `<button type="button" class="btn primary" data-act="toss">Toss for first pick</button>`
+    } else if (S.step === 'toss') {
+      const flip = Date.now() - S.tossAt < 1300
+      body = runner
+        ? `<div class="coinwrap"><div class="coin ${flip ? 'flip' : ''}" aria-hidden="true">OCL</div></div>
+           <h2 class="title" style="text-align:center">${esc(capOf(S.firstPick))} picks first</h2>
+           <p class="cap" style="text-align:center">Captains call out names; you tap them in.</p>`
+        : `<div class="line"><span class="disc sm" aria-hidden="true">${ini(capOf(S.firstPick))}</span>${esc(capOf(S.firstPick))} won the toss · picks first</div>
+           <div class="empty-state"><b>Picking is about to start</b><span class="cap">Each pick shows up here as ${esc(S.runner)} taps it in.</span></div>`
+      if (runner) foot = `<button type="button" class="btn primary" data-act="picking">Start picking</button>`
+    } else {
+      const picking = S.step === 'picking'
+      const t = turn()
+      const slots = Math.ceil(S.inList.length / 2)
+      const swapping = runner && S.step === 'set' && ph.swapping
+      const col = (side) => `<div class="team ${picking && t === side ? `turn-${side}` : ''}"><h3>${esc(teamName(side))} <span class="n">${S.teams[side].length}</span></h3><ul>
+          ${S.teams[side].map((x) => swapping && !S.captains.includes(x)
+            ? `<li><button type="button" class="row" aria-pressed="${ph.swapSel === x}" data-swap="${x}">${disc(x, me)}<span class="nm">${esc(x)}</span></button></li>`
+            : `<li class="arrive">${disc(x, me)}<span class="nm">${esc(x)}</span>${S.captains.includes(x) ? '<small>C</small>' : ''}</li>`).join('')}
+          ${picking ? Array.from({ length: Math.max(0, slots - S.teams[side].length) }, () => '<li class="empty"></li>').join('') : ''}</ul></div>`
+      body = `${picking ? `<div class="turn"><span class="stripe" style="background:var(--${t.toLowerCase()})"></span>
+            <h2 class="title" style="flex:1">${esc(capOf(t))}'s pick</h2>
+            ${runner && S.picks.length ? `<button type="button" class="icon" aria-label="Undo last pick" data-act="undo">${svg('undo')}</button>` : ''}</div>`
+          : `<div class="line">${S.firstPick ? `${esc(capOf(S.firstPick))} won the toss` : 'Teams'}${S.game > 1 ? ` · match ${S.game}` : ''}</div>`}
+        <div class="teams">${col('A')}${col('B')}</div>
+        ${picking ? `<p class="label">Still to pick · ${bench().length}</p>
+          <div class="bench">${bench().map((x) => { const code = roleOf(x)?.[2]; const inner = `${disc(x, me)}<span class="tn"><span>${esc(x)}</span>${code ? `<small>${code}</small>` : ''}</span>`; return runner
+            ? `<button type="button" class="tile" data-pick="${x}">${inner}</button>`
+            : `<span class="tile static">${inner}</span>` }).join('')}</div>
+          ${runner ? '<p class="cap">Tap the name the captain calls.</p>' : ''}` : ''}
+        ${runner && S.step === 'set' ? `${swapping ? '<p class="cap" style="text-align:center">Tap one player from each side to swap them. Captains stay put.</p>' : ''}
+          <button type="button" class="link" data-act="swapmode">${swapping ? 'Done swapping' : 'Swap Players'}</button>` : ''}`
+      if (runner && S.step === 'set') foot = `<button type="button" class="btn primary" data-act="setup" ${swapping ? 'disabled' : ''}>Set up match ${S.game}</button>`
+    }
+  }
+
+  if (tab === 'score') {
+    if (S.step === 'setup') {
+      const who = S.live.inns.length ? S.scorer : S.runner
+      if (who === me) {
+        body = setupView(me)
+        foot = `<button type="button" class="btn primary" data-act="startscoring" ${S.setup.openers.length === 2 && S.setup.bowler ? '' : 'disabled'}>Start scoring</button>`
+      } else body = `<div class="empty-state"><b>${esc(who)} is setting up ${S.live.inns.length ? 'the 2nd innings' : 'the match'}</b><span class="cap">Who bats first, the openers and the bowler. The score starts here in a moment.</span></div>`
+    } else if (S.step !== 'live' && S.step !== 'over') {
+      body = `<div class="empty-state"><b>Not started yet</b><span class="cap">The live score shows up here once ${S.runner ? esc(S.runner) + ' starts' : 'someone starts'} the match.</span></div>`
+    } else if (S.step === 'over') {
+      body = resultCard(me) + broadcast(me, false)
+      if (runner) foot = `<p class="label">Play again</p><div class="extras" style="grid-template-columns:1fr 1fr"><button type="button" data-act="again-same">Same teams</button><button type="button" data-act="again-new">New teams</button></div>`
+    } else if (scorer) {
+      body = scorerPad(me)
+      const I = curInn()
+      if (I.ended && S.live.inns.length === 1) foot = `<button type="button" class="btn primary" data-act="second">Set up the 2nd innings</button>`
+      else if (I.ended) foot = `<button type="button" class="btn primary" data-sheet="end">End match · show the result</button>`
+    } else body = broadcast(me, true)
+  }
+
+  const toast = ph.toast && Date.now() - ph.toast.at < 2600 && tab === 'score' ? `<div class="toast" role="status">${esc(ph.toast.text)}</div>` : ''
+  el.innerHTML = `${head}<div class="scroll">${notice}${body}</div><div class="foot">${foot}</div>${toast}${sheet(me)}`
+  wire(me, el)
+}
+
+// "Before the first ball" (the app's Setup): overs, who bats first, openers, opening bowler, and,
+// new for the room, who scores. The 2nd innings asks only for openers and bowler.
+function setupView(me) {
+  const d = S.setup
+  const second = S.live.inns.length > 0
+  const chips = (label, names, chosen, attr) => `<div class="field"><p class="label">${label}</p><div class="capgrid">${names.map((n) => `<button type="button" class="capchip" aria-pressed="${chosen.includes(n)}" ${attr}="${n}">${disc(n, me)}${esc(n)}${n === me ? ' (you)' : ''}</button>`).join('')}</div></div>`
+  const openerClash = d.openers.includes(second ? S.scorer : d.scorer)
+  return `<h2 class="title">${second ? 'Second innings' : 'Before the first ball'}</h2>
+    ${second ? `<p class="cap">${esc(teamName(d.bat))} need ${S.live.inns[0].runs + 1} from ${S.overs * 6} balls.</p>
+      ${openerClash ? `<p class="warn">You're opening the batting, so you can't score from the crease. Hand scoring over from ⋯ first.</p>` : ''}` : `
+    <div class="field"><p class="label">Overs</p><div class="stepper"><button type="button" aria-label="Fewer overs" data-overs="-1" ${S.overs <= 1 ? 'disabled' : ''}>−</button><span class="num">${S.overs}</span><button type="button" aria-label="More overs" data-overs="1" ${S.overs >= 6 ? 'disabled' : ''}>+</button></div></div>
+    <div class="field"><p class="label">Batting first</p><div class="seg" style="grid-template-columns:1fr 1fr">${['A', 'B'].map((s) => `<button type="button" aria-pressed="${d.bat === s}" data-bat="${s}" style="${d.bat === s ? 'background:#fff;color:var(--bg)' : ''}">${esc(teamName(s))}</button>`).join('')}</div></div>`}
+    ${chips(`Openers · ${esc(teamName(d.bat))} · pick 2`, S.teams[d.bat], d.openers, 'data-opener')}
+    ${d.openers.length === 2 ? `<p class="cap">${esc(d.openers[0])} on strike</p>` : ''}
+    ${chips(`Opening bowler · ${esc(teamName(other(d.bat)))}`, S.teams[other(d.bat)], [d.bowler], 'data-obowler')}
+    ${second ? '' : `${chips('Who scores', S.inList.concat(S.watch).filter((n) => !isGuest(n)), [d.scorer], 'data-scorer')}
+      ${openerClash ? `<p class="warn">${esc(d.scorer)} is opening the batting. Pick someone who isn't batting early, or hand scoring over later from ⋯.</p>` : '<p class="cap">Someone batting late or watching works best. The pad opens on their phone.</p>'}`}`
+}
+
+// The scorer's phone: the app's Score screen (top total, batters, bowler and this over, the pad).
+function thisOver(I) {
+  const legal = I.thisOver.filter((b) => b.c !== 'x').length
+  return `<ol class="dots" aria-label="This over">${I.thisOver.map((b) => `<li class="d ${b.c}">${b.l}</li>`).join('')}${Array.from({ length: Math.max(0, 6 - legal) }, () => '<li class="d e" aria-hidden="true"></li>').join('')}</ol>`
+}
+function scorerPad(me) {
+  const I = curInn()
+  const t = target()
+  const bw = I.bowlers.find((b) => b.n === I.bowler)
+  const row = (n, on) => { const b = I.batters.find((x) => x.n === n); return `<li><span class="st ${on ? '' : 'off'}" aria-hidden="true"></span>${esc(n)}<span class="fig">${b.r}<small>(${b.b})</small></span></li>` }
+  const top = `<div class="sc-top"><div><p class="label">${esc(teamName(I.bat))} · ${S.live.inns.length === 1 ? '1st' : '2nd'} innings</p><p class="num total" style="margin:4px 0 0">${tot(I)}</p></div>
+    <div class="right"><button type="button" class="icon" aria-label="Undo last ball" data-act="undoball" ${I.history.length ? '' : 'disabled'} style="margin-left:auto">${svg('undo')}</button><p class="label">Overs</p><p class="num" style="margin:4px 0 0">${ovs(I.legal)}<span class="ofv">of</span>${S.overs}</p></div></div>
+    ${t ? `<p class="need">${I.runs >= t ? 'Target reached' : `Need ${t - I.runs} off ${S.overs * 6 - I.legal}`}</p>` : ''}`
+  if (I.ended)
+    return `${top}<div class="result"><p class="label">${S.live.inns.length === 1 ? 'Innings break' : 'Innings over'}</p><p class="num">${tot(I)}</p>
+      <p class="cap">${esc(teamName(I.bat))} · ${ovs(I.legal)} overs</p>
+      <p class="head-r" style="font-size:16px;margin-top:6px">${S.live.inns.length === 1 ? `${esc(teamName(other(I.bat)))} need ${I.runs + 1} to win` : esc(resultOf().text)}</p>
+      ${S.live.inns.length === 1 ? `<p class="cap">from ${S.overs * 6} balls</p>` : ''}</div>`
+  return `${top}<ul class="batters" aria-label="At the crease">${row(I.striker, true)}${row(I.non, false)}</ul>
+    <div class="overline"><p><b>${I.bowler ? esc(I.bowler) : 'New bowler'}</b>${bw ? ` bowling · ${ovs(bw.balls)}-${bw.r}-${bw.w}` : ''}</p>${thisOver(I)}</div>
+    <div class="keys">${[0, 1, 2, 3, 4, 6].map((v) => `<button type="button" class="key ${v === 4 ? 'f' : v === 6 ? 's' : ''}" data-ball="${v}">${v}</button>`).join('')}</div>
+    <div class="extras"><button type="button" data-sheet="wide">Wide</button><button type="button" data-sheet="noball">No ball</button><button type="button" class="out" data-sheet="out">Out</button></div>`
+}
+// Everyone else: the app's broadcast-style live view, then the full scorecard with innings tabs.
+function broadcast(me, live) {
+  const inns = S.live.inns
+  const cur = curInn()
+  const shown = inns[S.phones[me].inn ?? inns.length - 1] ?? cur
+  const t = target()
+  const sb = cur.batters.find((b) => b.n === cur.striker)
+  const nb = cur.batters.find((b) => b.n === cur.non)
+  const bw = cur.bowlers.find((b) => b.n === cur.bowler)
+  const atCrease = live && !cur.ended
+  const headline = !live ? '' : cur.ended && inns.length === 1 ? `Innings break · ${teamName(other(cur.bat))} need ${cur.runs + 1}` : cur.ended ? resultOf().text : !cur.bowler ? 'End of the over · next bowler coming on' : ''
+  const card = (I) => {
+    const yet = I.order.filter((n) => !I.batters.some((b) => b.n === n))
+    return `<table class="card"><thead><tr><th scope="col">Batter</th><th scope="col">R</th><th scope="col">B</th><th scope="col">4s</th><th scope="col">6s</th><th scope="col">SR</th></tr></thead><tbody>
+      ${I.batters.map((b) => `<tr class="${!I.ended && (b.n === I.striker || b.n === I.non) ? 'on' : ''}"><td>${esc(b.n)}${!I.ended && b.n === I.striker ? ' *' : ''}<span class="how">${b.out ?? (I.ended ? 'not out' : 'batting')}</span></td><td class="n">${b.r}</td><td>${b.b}</td><td>${b.f}</td><td>${b.s}</td><td>${b.b ? Math.round((b.r / b.b) * 100) : '–'}</td></tr>`).join('')}
+      <tr class="sum"><td>Extras ${I.extras}</td><td colspan="5">Total ${tot(I)} (${ovs(I.legal)} ov)</td></tr></tbody></table>
+      ${yet.length ? `<p class="fow"><b>Yet to bat</b> ${yet.join(', ')}</p>` : ''}
+      <table class="card"><thead><tr><th scope="col">Bowler</th><th scope="col">O</th><th scope="col">R</th><th scope="col">W</th><th scope="col">Econ</th></tr></thead><tbody>
+      ${I.bowlers.map((b) => `<tr class="${!I.ended && b.n === I.bowler ? 'on' : ''}"><td>${esc(b.n)}</td><td>${ovs(b.balls)}</td><td>${b.r}</td><td class="n">${b.w}</td><td>${b.balls ? ((b.r / b.balls) * 6).toFixed(1) : '–'}</td></tr>`).join('')}</tbody></table>`
+  }
+  return `<div class="bcast">
+    ${atCrease ? `<div class="bstrip" role="group" aria-label="At the crease"><span class="pitch" aria-hidden="true"></span>
+      <span class="bwho l">${esc(sb.n)} *<b>${sb.r} (${sb.b})</b></span><span class="bwho r">${esc(nb.n)}<b>${nb.r} (${nb.b})</b></span>
+      ${bw ? `<span class="bwho bw">${esc(bw.n)}<b>${ovs(bw.balls)}–${bw.r}–${bw.w}</b></span>` : ''}</div>` : ''}
+    ${live ? `<div class="bhead"><div><p class="label">${esc(teamName(cur.bat))} · ${inns.length === 1 ? '1st' : '2nd'} innings</p>
+        <p style="margin:0"><span class="tot">${tot(cur)}</span><span class="ovs">${ovs(cur.legal)} ov</span></p></div>
+      <div class="breq">${t && !cur.ended ? `<span>Target ${t}</span><span class="big">${Math.max(0, t - cur.runs)} off ${S.overs * 6 - cur.legal}</span>` : cur.legal ? `<span>Run rate ${((cur.runs / cur.legal) * 6).toFixed(2)}</span>` : ''}</div></div>` : ''}
+    ${headline ? `<p class="bline">${esc(headline)}</p>` : ''}
+    ${atCrease ? `<div class="bover"><span class="label">This over</span>${thisOver(cur)}</div>` : ''}
+    ${inns.length > 1 ? `<div class="btabs" role="group" aria-label="Innings">${inns.map((I, i) => `<button type="button" aria-pressed="${I === shown}" data-inn="${i}">${esc(teamName(I.bat))} ${tot(I)}</button>`).join('')}</div>` : ''}
+    ${card(shown)}</div>`
+}
+// The result: the app's result card, with each team's top scorer and top bowler (Task 47).
+function resultCard() {
+  const r = resultOf()
+  const col = (side) => {
+    const batI = S.live.inns.find((I) => I.bat === side)
+    const bowlI = S.live.inns.find((I) => I.bat !== side)
+    const bat = batI ? batI.batters.slice().sort((x, y) => y.r - x.r)[0] : null
+    const bowl = bowlI ? bowlI.bowlers.slice().sort((x, y) => y.w - x.w || x.r - y.r)[0] : null
+    return `<div class="rcol"><p class="num">${batI ? tot(batI) : '–'}</p><p class="cap">${esc(teamName(side))}</p>
+      <div class="star"><p class="t">Bat</p><p class="w">${bat ? `${esc(bat.n)} · ${bat.r} off ${bat.b}` : 'No runs'}</p></div>
+      <div class="star"><p class="t">Bowl</p><p class="w">${bowl ? `${esc(bowl.n)} · ${bowl.w} for ${bowl.r} · ${ovs(bowl.balls)} ov` : 'No balls'}</p></div></div>`
+  }
+  const order = S.live.inns[0]?.bat === 'B' ? ['B', 'A'] : ['A', 'B']
+  return `<div class="result"><p class="head-r">${esc(r.text)}</p><div class="rcols">${order.map(col).join('')}</div></div>`
+}
+
+const CONFIRM = {
+  make: (me) => ({ t: 'Make teams and run this match?', p: 'Captains, toss, picking and setting up the match happen on your phone. Everyone else watches it fill in. You can hand over any time.', y: 'Make teams', go: () => makeTeams(me) }),
+  end: (me) => ({ t: 'End the match?', p: 'Everyone sees the result. No more balls after this.', y: 'End match', danger: true, go: () => end(me) }),
+  take: (me) => ({ t: `Take over running from ${S.runner}?`, p: `${S.runner}'s controls move to your phone and they're told. Nothing done so far changes.`, y: 'Take over', go: () => handTo(S.runner, me, true, 'run') }),
+  takescore: (me) => ({ t: `Take over scoring from ${S.scorer}?`, p: `${S.scorer}'s pad closes and they're told. The score so far stays.`, y: 'Take over scoring', go: () => handTo(S.scorer, me, true, 'score') }),
+}
+function opts(label, list, chosen, attr, cls = '') {
+  return `<div class="field"><p class="label">${label}</p><div class="opts ${cls}">${list.map((o) => `<button type="button" class="opt" ${attr}="${o.v}" ${chosen !== undefined ? `aria-pressed="${chosen === o.v}"` : ''} ${o.off ? 'disabled' : ''}>${esc(o.t)}</button>`).join('')}</div></div>`
+}
+function sheet(me) {
+  const ph = S.phones[me]
+  // Players without a role are asked when the app opens (Jerry, 2026-12-01): a role, "I'll just
+  // watch" (spectator, confirmed here) or Later (until the next day).
+  if (ph.view === 'home' && needsRole(me) && !ph.roleLater && !ph.sheet) {
+    const leaving = S.inList.includes(me)
+    return `<div class="scrim"><div class="sheet" role="dialog" aria-label="What do you play?"><h2>What do you play?</h2>
+      <p class="cap">Captains see it while they pick. You can change it under Me.</p>
+      ${ph.watchAsk
+        ? `<div class="notice"><p>Switch to spectator? ${leaving ? `You'll leave today's match (${S.inList.length} in, goes to ${S.inList.length - 1}).` : 'You can switch back under Me.'}</p>
+            <div class="two"><button type="button" class="btn sm primary" data-watchok>Switch</button><button type="button" class="btn sm secondary" data-watchno>Keep playing</button></div></div>`
+        : `${roleChoices('data-role')}
+          <button type="button" class="link" data-watchask>I'll just watch</button>
+          <button type="button" class="btn sm secondary" data-rolelater>Later</button>`}</div></div>`
+  }
+  // End of the over: the scorer must pick the next bowler before the next ball (as in the app).
+  if (S.step === 'live' && S.scorer === me && ph.tab === 'score' && !curInn().ended && !curInn().bowler) {
+    const I = curInn()
+    const field = S.teams[other(I.bat)]
+    return `<div class="scrim"><div class="sheet" role="dialog" aria-label="Who bowls next?"><h2>Who bowls next?</h2><p class="cap">End of over ${ovs(I.legal)}</p>
+      <div class="opts">${field.map((n) => `<button type="button" class="opt" data-nextbowler="${n}" ${n === I.lastBowler ? 'disabled' : ''}>${esc(n)}${n === I.lastBowler ? ' · last over' : ''}</button>`).join('')}</div>
+      <button type="button" class="btn sm secondary" data-act="undoball">${svg('undo')} Undo last ball</button></div></div>`
+  }
+  if (!ph.sheet) return ''
+  const wrap = (title, inner) => `<div class="scrim" data-close><div class="sheet" role="dialog" aria-label="${esc(title)}"><h2>${esc(title)}</h2>${inner}</div></div>`
+  if (ph.sheet === 'more') {
+    const runner = S.runner === me
+    const scorer = S.scorer === me
+    const live = S.step === 'live'
+    return wrap('More', `<div class="menu">
+      <button type="button" data-sheet="feed">What happened</button>
+      ${runner && !live ? '<button type="button" data-sheet="hand">Hand over running to…</button>' : ''}
+      ${scorer && live ? '<button type="button" data-sheet="handscore">Hand scoring to…</button>' : ''}
+      ${S.runner && !runner && isIn(me) && !live && S.step !== 'over' ? '<button type="button" data-sheet="take">Take over running</button>' : ''}
+      ${live && !scorer && isIn(me) ? '<button type="button" data-sheet="takescore">Take over scoring</button>' : ''}
+      ${scorer && live && !curInn().ended ? '<button type="button" data-sheet="end">End match early</button>' : ''}
+      </div><button type="button" class="btn sm secondary" data-closebtn>Close</button>`)
+  }
+  if (ph.sheet === 'role')
+    return wrap('Plays as', `${roleChoices('data-role')}<button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  if (ph.sheet === 'spectate')
+    return wrap('Switch to spectator?', `<p class="cap">${S.inList.includes(me) ? `You'll leave today's match (${S.inList.length} in, goes to ${S.inList.length - 1}).` : 'You can switch back any time.'} You can still follow every match and the live score.</p>
+      <button type="button" class="btn primary" data-watchok>Switch to spectator</button><button type="button" class="btn sm secondary" data-closebtn>Keep playing</button>`)
+  if (ph.sheet === 'approve') {
+    const u = S.signup
+    const r = ROLES.find((x) => x[0] === u.role)
+    return wrap('Waiting to join', `<div class="people" style="list-style:none"><div style="display:flex;align-items:center;gap:10px;min-height:56px;padding:0 12px"><span class="disc" aria-hidden="true">${ini(u.name)}</span><span style="flex:1"><b>${esc(u.name)}</b><span class="cap" style="display:block">${u.kind === 'player' ? `Player · ${r[1]}` : 'Spectator'} · just now</span></span></div></div>
+      <div class="two"><button type="button" class="btn sm primary" data-approve>Approve</button><button type="button" class="btn sm secondary" data-closebtn>Not now</button></div>`)
+  }
+  if (ph.sheet === 'guest') {
+    const recent = S.recentGuests.filter((g) => !S.inList.includes(`${g} (guest)`))
+    return wrap('Add a guest', `<p class="cap">Someone playing today who isn't on the app. They can be picked, bat and bowl, and stay off stats and rankings.</p>
+      <input class="input" id="guest-name" placeholder="Their name" maxlength="20" autocomplete="off" aria-label="Guest's name">
+      <button type="button" class="btn primary" data-addguest>Add guest</button>
+      ${recent.length ? `<p class="label">Played with you lately</p><div class="capgrid">${recent.map((g) => `<button type="button" class="capchip" data-guestpick="${g}"><span class="disc" aria-hidden="true">${ini(g)}</span>${esc(g)}</button>`).join('')}</div>` : ''}
+      <button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  }
+  if (ph.sheet === 'feed')
+    return wrap('What happened', `<div class="feed">${S.events.slice().reverse().map((e) => `<div>${e}</div>`).join('') || '<div>Nothing yet.</div>'}</div>
+      <button type="button" class="btn sm secondary" data-closebtn>Close</button>`)
+  if (ph.sheet === 'caps') {
+    ph.capSel ??= S.captains.slice()
+    const sel = ph.capSel
+    return wrap('Choose two captains', `<p class="cap">${sel.length === 2 ? '2 of 2 · tap one to change' : `${sel.length} of 2`}</p>
+      <div class="capgrid">${S.inList.map((x) => { const on = sel.includes(x); return `<button type="button" class="capchip" aria-pressed="${on}" data-cap="${x}" ${!on && sel.length >= 2 ? 'disabled' : ''}>${disc(x, me)}${esc(x)}${x === me ? ' (you)' : ''}</button>` }).join('')}</div>
+      <button type="button" class="btn primary" data-setcaps ${sel.length !== 2 ? 'disabled' : ''}>Set captains</button>
+      <button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  }
+  if (ph.sheet === 'hand' || ph.sheet === 'handscore') {
+    const score = ph.sheet === 'handscore'
+    const who = score ? S.inList.concat(S.watch) : S.inList
+    return wrap(score ? 'Hand scoring to…' : 'Hand over running to…', `<p class="cap">${score ? 'The pad moves to their phone; the score so far stays.' : 'They get the controls; you go back to watching.'}</p>
+      <div class="menu">${who.filter((x) => x !== me && !isGuest(x)).map((x) => `<button type="button" data-hand="${x}" data-what="${score ? 'score' : 'run'}">${disc(x, me)}${esc(x)}</button>`).join('')}</div>
+      <button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  }
+  if (ph.sheet === 'wide')
+    return wrap('Wide', `${opts('Runs they ran', [0, 1, 2, 3, 4].map((v) => ({ v, t: String(v) })), undefined, 'data-wide', 'four')}
+      <p class="cap">Plus 1 to the team. The ball is bowled again.</p><button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  if (ph.sheet === 'noball')
+    return wrap('No ball', `${opts('Runs off the bat', [0, 1, 2, 3, 4, 6].map((v) => ({ v, t: String(v) })), undefined, 'data-nb')}
+      <button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  if (ph.sheet === 'out') {
+    const I = curInn()
+    ph.out ??= { how: null, fielder: null, who: I.striker, runs: 0, next: null }
+    const o = ph.out
+    const field = S.teams[other(I.bat)]
+    const coming = I.order.filter((n) => !I.batters.some((b) => b.n === n))
+    const last = coming.length === 0
+    const ready = o.how && (o.how !== 'caught' || o.fielder) && (last || o.next)
+    return wrap('Out', `${opts('How', Object.keys(HOW).map((v) => ({ v, t: HOW[v] })), o.how, 'data-how', 'four')}
+      ${o.how === 'caught' ? opts('Caught by', field.map((v) => ({ v, t: v })), o.fielder, 'data-fielder') : ''}
+      ${o.how === 'run_out' ? opts('Who\'s out', [I.striker, I.non].map((v) => ({ v, t: v })), o.who, 'data-who') + opts('Runs completed', [0, 1, 2, 3].map((v) => ({ v, t: String(v) })), o.runs, 'data-ro', 'four') : ''}
+      ${last ? '<p class="cap">Last wicket. Innings ends.</p>' : opts('Next batter', coming.map((v) => ({ v, t: v })), o.next, 'data-next')}
+      <button type="button" class="btn danger" data-outgo ${ready ? '' : 'disabled'}>Out</button>
+      <button type="button" class="btn sm secondary" data-closebtn>Cancel</button>`)
+  }
+  const c = CONFIRM[ph.sheet](me)
+  return wrap(c.t, `<p class="cap">${esc(c.p)}</p>
+    <button type="button" class="btn ${c.danger ? 'danger' : 'primary'}" data-yes>${esc(c.y)}</button>
+    <button type="button" class="btn sm secondary" data-closebtn>Not now</button>`)
+}
+
+function wire(me, el) {
+  const ph = S.phones[me]
+  const on = (sel, fn) => el.querySelectorAll(sel).forEach((b) => b.addEventListener('click', (e) => fn(b, e)))
+  const close = () => { ph.sheet = null; ph.capSel = null; ph.out = null }
+  on('[data-tab]', (b) => { ph.tab = b.dataset.tab; render1(me) })
+  // Home and Me, and the room's back arrow
+  on('[data-nav]', (b) => { ph.view = b.dataset.nav; ph.sheet = null; render1(me) })
+  on('[data-openroom]', () => { ph.view = 'room'; render1(me) })
+  // roles
+  on('[data-role]', (b) => {
+    const first = !S.roles[me]
+    S.roles[me] = b.dataset.role
+    ph.sheet = null
+    log(`<b>${me}</b> plays as ${roleOf(me)[1].toLowerCase()}`)
+    if (first) ph.roleThanks = true
+    bump('players')
+    render()
+  })
+  on('[data-rolelater]', () => { ph.roleLater = true; render1(me) })
+  on('[data-watchask]', () => { ph.watchAsk = true; render1(me) })
+  on('[data-watchno]', () => { ph.watchAsk = false; render1(me) })
+  on('[data-watchok]', () => {
+    ph.watchAsk = false
+    ph.sheet = null
+    if (S.inList.includes(me)) answer(me, false)
+    S.outList = S.outList.filter((x) => x !== me)
+    if (!S.watch.includes(me)) S.watch.push(me)
+    log(`<b>${me}</b> is watching now`)
+    bump('players')
+    render()
+  })
+  on('[data-kind]', (b) => {
+    const k = b.dataset.kind
+    if (k === 'spectator' && !S.watch.includes(me)) { ph.sheet = 'spectate'; render1(me); return }
+    if (k === 'player' && S.watch.includes(me)) {
+      S.watch = S.watch.filter((x) => x !== me)
+      log(`<b>${me}</b> is playing again`)
+      if (!S.roles[me]) ph.sheet = 'role'
+      bump('players')
+      render()
+    }
+  })
+  on('[data-approve]', () => { ph.sheet = null; approveSignup(me); render() })
+  // guests
+  const addGuest = (raw) => {
+    const name = raw.trim().replace(/\s+/g, ' ')
+    if (!name) return
+    const g = `${name} (guest)`
+    if (S.inList.includes(g)) return
+    answer(g, true)
+    const i = S.events.length - 1
+    S.events[i] = S.events[i].replace(`<b>${g}</b> is in`, `<b>${me}</b> added ${g}`)
+    if (!S.recentGuests.includes(name)) S.recentGuests.unshift(name)
+    ph.sheet = null
+    render()
+  }
+  on('[data-addguest]', () => addGuest(el.querySelector('#guest-name')?.value ?? ''))
+  on('[data-guestpick]', (b) => addGuest(b.dataset.guestpick))
+  on('[data-sheet]', (b) => { ph.sheet = b.dataset.sheet; render1(me) })
+  on('[data-close]', (b, e) => { if (e.target === b) { close(); render1(me) } })
+  on('[data-closebtn]', () => { close(); render1(me) })
+  on('[data-cap]', (b) => {
+    const x = b.dataset.cap
+    ph.capSel = ph.capSel.includes(x) ? ph.capSel.filter((y) => y !== x) : [...ph.capSel, x]
+    render1(me)
+  })
+  on('[data-setcaps]', () => {
+    S.captains = ph.capSel
+    close()
+    log(`<b>${me}</b> chose captains ${S.captains[0]} and ${S.captains[1]}`)
+    bump('teams')
+    render()
+  })
+  on('[data-yes]', () => { const c = CONFIRM[ph.sheet](me); close(); c.go(); render() })
+  on('[data-hand]', (b) => { close(); handTo(me, b.dataset.hand, false, b.dataset.what); render() })
+  on('[data-dismiss]', () => { ph.notice = null; ph.noticeAct = null; render1(me) })
+  on('[data-pick]', (b) => { pick(b.dataset.pick); render() })
+  on('[data-inn]', (b) => { ph.inn = Number(b.dataset.inn); render1(me) })
+  // setup
+  on('[data-overs]', (b) => { S.overs += Number(b.dataset.overs); render() })
+  on('[data-bat]', (b) => { S.setup = { ...draftSetup(b.dataset.bat), scorer: S.setup.scorer }; render() })
+  on('[data-opener]', (b) => {
+    const x = b.dataset.opener, o = S.setup.openers
+    S.setup.openers = o.includes(x) ? o.filter((y) => y !== x) : o.length < 2 ? [...o, x] : [o[1], x]
+    render1(me)
+  })
+  on('[data-obowler]', (b) => { S.setup.bowler = b.dataset.obowler; render1(me) })
+  on('[data-scorer]', (b) => { S.setup.scorer = b.dataset.scorer; render1(me) })
+  // the pad and its sheets
+  on('[data-ball]', (b) => { applyBall(me, { runs: Number(b.dataset.ball), extra: null }); render() })
+  on('[data-wide]', (b) => { close(); applyBall(me, { extra: 'wide', extraRuns: Number(b.dataset.wide), runs: 0 }); render() })
+  on('[data-nb]', (b) => { close(); applyBall(me, { extra: 'no_ball', runs: Number(b.dataset.nb) }); render() })
+  on('[data-how]', (b) => { ph.out.how = b.dataset.how; render1(me) })
+  on('[data-fielder]', (b) => { ph.out.fielder = b.dataset.fielder; render1(me) })
+  on('[data-who]', (b) => { ph.out.who = b.dataset.who; render1(me) })
+  on('[data-ro]', (b) => { ph.out.runs = Number(b.dataset.ro); render1(me) })
+  on('[data-next]', (b) => { ph.out.next = b.dataset.next; render1(me) })
+  on('[data-outgo]', () => {
+    const o = ph.out
+    close()
+    applyBall(me, { extra: null, wicket: o.how, fielder: o.fielder, outWho: o.who, runs: o.how === 'run_out' ? o.runs : 0, next: o.next })
+    render()
+  })
+  on('[data-nextbowler]', (b) => { setBowler(b.dataset.nextbowler); render() })
+  on('[data-swap]', (b) => {
+    const x = b.dataset.swap
+    const first = ph.swapSel
+    // Same rule as the app: one from each side; tapping the same side again changes the first tap.
+    if (!first || first === x || sideOf(first) === sideOf(x)) { ph.swapSel = first === x ? null : x; render1(me); return }
+    const sa = sideOf(first), sb = sideOf(x)
+    S.teams[sa] = S.teams[sa].map((y) => (y === first ? x : y))
+    S.teams[sb] = S.teams[sb].map((y) => (y === x ? first : y))
+    ph.swapSel = null
+    log(`<b>${me}</b> swapped ${first} and ${x}`)
+    bump('teams')
+    render()
+  })
+  on('[data-act]', (b) => {
+    const a = b.dataset.act
+    if (a === 'in' && !isIn(me)) answer(me, true)
+    else if (a === 'out' && !S.outList.includes(me)) answer(me, false)
+    else if (a === 'toss') toss(me)
+    else if (a === 'picking') startPicking()
+    else if (a === 'undo') undoPick()
+    else if (a === 'setup') openSetup(me)
+    else if (a === 'startscoring') startScoring(me)
+    else if (a === 'undoball') undoBall(me)
+    else if (a === 'second') openSetup(me)
+    else if (a === 'again-same') again(me, true)
+    else if (a === 'again-new') again(me, false)
+    else if (a === 'swapmode') { ph.swapping = !ph.swapping; ph.swapSel = null; render1(me); return }
+    render()
+  })
+}
+
+function syncPanel() {
+  const closed = ['live', 'over', 'setup'].includes(S.step)
+  document.getElementById('t-karan').disabled = !S.awaiting.includes('Karan') || closed
+  document.getElementById('t-rohit').disabled = !S.awaiting.includes('Rohit') || closed
+  document.getElementById('t-dev').disabled = !S.outList.includes('Dev') || closed
+  document.getElementById('t-over').disabled = S.step !== 'live' || curInn().ended
+}
+// Fast-forward for the demo: the scorer bowls the rest of the over with sensible choices.
+document.getElementById('t-over').onclick = () => {
+  const SEQ = [1, 0, 4, 1, 'W', 2, 6, 0, 'Wd', 1, 3]
+  const I0 = curInn()
+  if (!I0.bowler) setBowler(S.teams[other(I0.bat)].find((n) => n !== I0.lastBowler))
+  do {
+    const I = curInn()
+    const v = SEQ[Math.floor(Math.random() * SEQ.length)]
+    if (v === 'W') {
+      const next = I.order.find((n) => !I.batters.some((b) => b.n === n))
+      applyBall(S.scorer, { wicket: 'bowled', next: next ?? null, runs: 0 })
+    } else if (v === 'Wd') applyBall(S.scorer, { extra: 'wide', extraRuns: 0, runs: 0 })
+    else applyBall(S.scorer, { runs: v })
+  } while (curInn().bowler && !curInn().ended)
+  render()
+}
+document.getElementById('t-karan').onclick = () => { answer('Karan', true); render() }
+document.getElementById('t-rohit').onclick = () => { answer('Rohit', true); render() }
+document.getElementById('t-dev').onclick = () => { answer('Dev', true); render() }
+document.getElementById('t-reset').onclick = () => { S = fresh(); render() }
+
+S = fresh()
+render()
+})()
+</script>
