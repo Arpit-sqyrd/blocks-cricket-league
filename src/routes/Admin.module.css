@@ -63,10 +63,6 @@
   gap: 8px;
 }
 
-.removed {
-  background: none;
-}
-
 .who {
   display: flex;
   flex-direction: column;

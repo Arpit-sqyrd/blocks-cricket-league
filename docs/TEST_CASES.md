@@ -60,6 +60,7 @@ Companion to `PLAN.md`. Every automated case becomes one test whose name starts 
 | AUTH-28 | Forgot PIN by name | `request_pin_reset_by_name('kabir')`; then 'Nobody' | A 6-digit code and Kabir's id; `NOT_ON_ROSTER` | DB | P1 |
 | AUTH-29 | Welcome with two choices | Open the app on a new device | A welcome view: what the app is, then I’m new here – Sign up and I’ve played before – Sign in; no form until one is chosen; Back returns to it | Unit + E2E | P0 |
 | AUTH-30 | Wrong sign-in suggests Sign up | Sign in with an unknown name or a wrong PIN | The don’t-match message, plus New here? Sign up, which opens Sign up | Unit + E2E | P1 |
+| AUTH-31 | Admin list groups and hides removed | Admin opens /admin with players, spectators and a removed player | A "Players" list then a "Spectators" list, each A–Z; only Admin is tagged; the removed person isn't shown anywhere | Unit | P1 |
 
 ## TM — Test mode and reset
 

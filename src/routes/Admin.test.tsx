@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { meQuery, type Me } from '../auth/session.ts'
-import { api } from '../lib/api.ts'
+import { api, type AdminPlayer } from '../lib/api.ts'
 import Admin from './Admin.tsx'
 
 vi.mock('../lib/api.ts', () => ({
@@ -49,11 +49,19 @@ beforeEach(() => {
       { id: 'r1', player_id: 'p-Dev', display_name: 'Dev', created_at: '2026-11-10T10:05:00Z' },
     ],
   })
-  vi.mocked(api.adminListPlayers).mockResolvedValue([
+  // Sorted by name, as admin_list_players returns them.
+  const people: AdminPlayer[] = [
     { id: 'p-Aman', display_name: 'Aman', is_admin: true, active: true },
     { id: 'p-Priya', display_name: 'Priya', is_admin: false, active: true, avatar_version: 3 },
     { id: 'p-Kabir', display_name: 'Kabir', is_admin: false, active: true, kind: 'spectator' },
-  ])
+    { id: 'p-Meera', display_name: 'Meera', is_admin: false, active: false },
+    { id: 'p-Rohan', display_name: 'Rohan', is_admin: false, active: true, kind: 'player' },
+    { id: 'p-Zoya', display_name: 'Zoya', is_admin: false, active: false, kind: 'spectator' },
+    { id: 'p-Anu', display_name: 'Anu', is_admin: false, active: true, kind: 'spectator' },
+  ]
+  vi.mocked(api.adminListPlayers).mockResolvedValue(
+    people.sort((a, b) => a.display_name.localeCompare(b.display_name)),
+  )
   for (const fn of [
     api.adminDecideJoin,
     api.adminDecideReset,
@@ -106,11 +114,11 @@ describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
     expect(screen.queryByRole('group')).toBeNull()
   })
 
-  it('PROF-02 requests and players show Spectator; your own row has no Remove', async () => {
+  it('PROF-02 requests show Spectator, Kabir is under Spectators; your own row has no Remove', async () => {
     renderAdmin()
     expect(await screen.findByText(/^Spectator · /)).toBeTruthy() // Rahul's request
-    expect(await screen.findByText('Kabir')).toBeTruthy()
-    expect(screen.getByText('Spectator')).toBeTruthy() // Kabir's row; plain players carry no tag
+    const spectators = await screen.findByRole('region', { name: 'Spectators' })
+    expect(within(spectators).getByText('Kabir')).toBeTruthy()
     expect(screen.queryByText('Player')).toBeNull()
     expect(screen.getByText('Aman (you)')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Remove: Aman' })).toBeNull()
@@ -126,5 +134,36 @@ describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
     const box = screen.getByRole('group', { name: 'Remove photo' })
     await user.click(within(box).getByRole('button', { name: 'Remove photo' }))
     expect(api.adminRemoveAvatar).toHaveBeenCalledWith('p-Priya')
+  })
+
+  it('AUTH-31 Players then Spectators, each A–Z, removed people not shown', async () => {
+    renderAdmin()
+    const players = await screen.findByRole('region', { name: 'Players' })
+    const spectators = await screen.findByRole('region', { name: 'Spectators' })
+    const names = (region: HTMLElement) =>
+      within(region)
+        .getAllByRole('listitem')
+        .map((li) => li.querySelector('strong')?.textContent)
+    expect(names(players)).toEqual(['Aman (you)', 'Priya', 'Rohan'])
+    expect(names(spectators)).toEqual(['Anu', 'Kabir'])
+    // Players come first on the screen.
+    expect(
+      players.compareDocumentPosition(spectators) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
+    expect(screen.queryByText('Meera')).toBeNull()
+    expect(screen.queryByText('Zoya')).toBeNull()
+    expect(screen.queryByText('Removed')).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Bring back/ })).toBeNull()
+    expect(within(players).getByText('Admin')).toBeTruthy() // only Admin is tagged
+    expect(within(spectators).queryByText('Spectator')).toBeNull()
+  })
+
+  it('AUTH-31 no Spectators heading when there are none', async () => {
+    vi.mocked(api.adminListPlayers).mockResolvedValue([
+      { id: 'p-Aman', display_name: 'Aman', is_admin: true, active: true },
+    ])
+    renderAdmin()
+    expect(await screen.findByText('Aman (you)')).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Spectators' })).toBeNull()
   })
 })

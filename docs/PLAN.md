@@ -377,7 +377,7 @@ Guests in the rest of the system:
 - **Error:** wrong PIN → "That PIN doesn't match. 4 tries left." Locked → "Too many tries. Try again in an hour."
 
 #### Admin (Me → "Admin" section, admins only)
-- **Components:** "Waiting to join" (name, time, Approve, Reject); "PIN resets" (name, time, "Check with them that it's really them", Approve, Reject); "Players" (name, admin badge, Make admin / Remove admin, Remove / Bring back). Destructive actions confirm first. Home shows admins a "N waiting ›" card when requests are pending. Every outcome is enforced in the database.
+- **Components:** "Waiting to join" (name, time, Approve, Reject); "PIN resets" (name, time, "Check with them that it's really them", Approve, Reject); "Players" then "Spectators" (each A–Z; name, admin badge, Make admin / Remove admin, Remove photo, Remove). Removed people are not listed, so there is no Bring back on this screen; `admin_set_active(id, true)` still exists for SQL use (Jerry, 2026-12-01). Destructive actions confirm first. Home shows admins a "N waiting ›" card when requests are pending. Every outcome is enforced in the database.
 - **Error:** `LAST_ADMIN` → "The league needs at least one admin." `PLAYER_IN_MATCH` → "They're in a match that isn't over yet."
 
 #### Bottom bar

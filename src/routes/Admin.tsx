@@ -9,7 +9,8 @@ import { formatDateTime } from '../lib/format.ts'
 import styles from './Admin.module.css'
 
 // Admin (docs/PLAN.md → Screens): approve or reject join and PIN reset requests, make admins,
-// remove and bring back players, and remove a photo (Task 48). People only: nothing here ever shows a rating. The database
+// remove players, and remove a photo (Task 48). People are listed as Players, then Spectators;
+// removed people are left out (Jerry, 2026-12-01). People only: nothing here ever shows a rating. The database
 // enforces every rule; this screen just asks.
 
 const adminPlayersQuery = queryOptions({
@@ -61,6 +62,20 @@ export default function Admin() {
 
   const joins = requests.data?.joins ?? []
   const resets = requests.data?.resets ?? []
+  // Removed people stay in the database (their name stays taken) but aren't listed here.
+  // The server already sorts by name, so each group stays alphabetical.
+  const members = (players.data ?? []).filter((p) => p.active)
+  const spectators = members.filter((p) => p.kind === 'spectator')
+  const personRow = (p: AdminPlayer) => (
+    <PlayerRow
+      key={p.id}
+      player={p}
+      isMe={p.id === me.id}
+      busy={busy}
+      setAsk={setAsk}
+      confirm={confirmFor(`player-${p.id}`)}
+    />
+  )
 
   return (
     <section className={styles.screen}>
@@ -179,25 +194,48 @@ export default function Admin() {
         </ul>
       </section>
 
-      <section aria-labelledby="players-title" className={styles.section}>
-        <h2 id="players-title" className={styles.heading}>
-          Players
-        </h2>
-        {players.isError && <Retry onClick={() => players.refetch()} />}
-        <ul className={styles.list}>
-          {(players.data ?? []).map((p) => (
-            <PlayerRow
-              key={p.id}
-              player={p}
-              isMe={p.id === me.id}
-              busy={busy}
-              onBringBack={() => act(() => api.adminSetActive(p.id, true))}
-              setAsk={setAsk}
-              confirm={confirmFor(`player-${p.id}`)}
-            />
-          ))}
-        </ul>
-      </section>
+      <PeopleSection
+        id="players-title"
+        title="Players"
+        people={members.filter((p) => p.kind !== 'spectator')}
+        error={players.isError}
+        onRetry={() => players.refetch()}
+        row={personRow}
+      />
+      {spectators.length > 0 && (
+        <PeopleSection
+          id="spectators-title"
+          title="Spectators"
+          people={spectators}
+          row={personRow}
+        />
+      )}
+    </section>
+  )
+}
+
+function PeopleSection({
+  id,
+  title,
+  people,
+  error = false,
+  onRetry,
+  row,
+}: {
+  id: string
+  title: string
+  people: AdminPlayer[]
+  error?: boolean
+  onRetry?: () => void
+  row: (p: AdminPlayer) => ReactNode
+}) {
+  return (
+    <section aria-labelledby={id} className={styles.section}>
+      <h2 id={id} className={styles.heading}>
+        {title}
+      </h2>
+      {error && onRetry && <Retry onClick={onRetry} />}
+      <ul className={styles.list}>{people.map(row)}</ul>
     </section>
   )
 }
@@ -241,30 +279,26 @@ function PlayerRow({
   player: p,
   isMe,
   busy,
-  onBringBack,
   setAsk,
   confirm,
 }: {
   player: AdminPlayer
   isMe: boolean
   busy: boolean
-  onBringBack: () => void
   setAsk: (ask: Ask) => void
   confirm: ReactNode
 }) {
   const name = isMe ? `${p.display_name} (you)` : p.display_name
   const key = `player-${p.id}`
-  // Only what differs from a plain player (regulars pass): Admin, Spectator, Removed.
-  const tags = p.active
-    ? [p.is_admin ? 'Admin' : '', p.kind === 'spectator' ? 'Spectator' : ''].filter(Boolean)
-    : ['Removed']
+  // The section already says Player or Spectator, so only Admin is tagged.
+  const tags = p.is_admin ? ['Admin'] : []
   const hasPhoto = p.avatar_version !== null && p.avatar_version !== undefined
   // Never offer to remove yourself, or your own admin role, from here (smoke test 2026-11-20).
-  const adminButton = p.active && !(isMe && p.is_admin)
+  const adminButton = !(isMe && p.is_admin)
   const removeButton = !isMe
   return (
     <li className={styles.item}>
-      <div className={`${styles.row} ${styles.playerRow} ${p.active ? '' : styles.removed}`}>
+      <div className={`${styles.row} ${styles.playerRow}`}>
         <span className={styles.who}>
           <strong>{name}</strong>
           {tags.length > 0 && <small>{tags.join(' · ')}</small>}
@@ -327,21 +361,19 @@ function PlayerRow({
                 type="button"
                 className={styles.button}
                 disabled={busy}
-                aria-label={`${p.active ? 'Remove' : 'Bring back'}: ${p.display_name}`}
+                aria-label={`Remove: ${p.display_name}`}
                 onClick={() =>
-                  p.active
-                    ? setAsk({
-                        key,
-                        text: `Remove ${p.display_name}? They’re signed out and hidden until brought back.`,
-                        yes: 'Remove player',
-                        no: 'Keep player',
-                        danger: true,
-                        action: () => api.adminSetActive(p.id, false),
-                      })
-                    : onBringBack()
+                  setAsk({
+                    key,
+                    text: `Remove ${p.display_name}? They’re signed out and no longer listed.`,
+                    yes: 'Remove player',
+                    no: 'Keep player',
+                    danger: true,
+                    action: () => api.adminSetActive(p.id, false),
+                  })
                 }
               >
-                {p.active ? 'Remove' : 'Bring back'}
+                Remove
               </button>
             )}
           </span>
