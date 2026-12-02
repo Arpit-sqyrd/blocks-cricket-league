@@ -538,12 +538,6 @@ export const api = {
     players.find((p) => p.id === playerId)!.avatar_version = null
     return wait(undefined)
   },
-  adminRemoveAvatar: (playerId: string) => {
-    setMockAvatar(playerId, null)
-    players.find((p) => p.id === playerId)!.avatar_version = null
-    adminPlayers.find((p) => p.id === playerId)!.avatar_version = null
-    return wait(undefined)
-  },
   acknowledgeAccess: () => wait(undefined),
   requestJoin: (name: string, _pin?: string, kind: Kind = 'player') => {
     access = { state: 'pending', display_name: name, is_admin: false, reset: null, kind, played: 0 }

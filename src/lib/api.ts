@@ -419,8 +419,6 @@ export const api = {
       .remove([`${playerId}.webp`])
     return rpc<void>('remove_avatar')
   },
-  adminRemoveAvatar: (playerId: string) =>
-    rpc<void>('admin_remove_avatar', { p_player_id: playerId }),
   cancelJoinRequest: () => rpc<void>('cancel_join_request'),
   /** code is null when a reset for that name is already approved. */
   requestPinResetByName: async (name: string) => {

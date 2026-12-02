@@ -9,8 +9,8 @@ import { formatDateTime } from '../lib/format.ts'
 import styles from './Admin.module.css'
 
 // Admin (docs/PLAN.md → Screens): approve or reject join and PIN reset requests, make admins,
-// remove players, and remove a photo (Task 48). People are listed as Players, then Spectators;
-// removed people are left out (Jerry, 2026-12-01). People only: nothing here ever shows a rating. The database
+// and remove players. People are listed as Players, then Spectators; removed people are left
+// out (Jerry, 2026-12-01). Admins can't change anyone's profile or photo (Jerry, 2026-12-02). People only: nothing here ever shows a rating. The database
 // enforces every rule; this screen just asks.
 
 const adminPlayersQuery = queryOptions({
@@ -292,7 +292,6 @@ function PlayerRow({
   const key = `player-${p.id}`
   // The section already says Player or Spectator, so only Admin is tagged.
   const tags = p.is_admin ? ['Admin'] : []
-  const hasPhoto = p.avatar_version !== null && p.avatar_version !== undefined
   // Never offer to remove yourself, or your own admin role, from here (smoke test 2026-11-20).
   const adminButton = !(isMe && p.is_admin)
   const removeButton = !isMe
@@ -303,7 +302,7 @@ function PlayerRow({
           <strong>{name}</strong>
           {tags.length > 0 && <small>{tags.join(' · ')}</small>}
         </span>
-        {(adminButton || removeButton || hasPhoto) && (
+        {(adminButton || removeButton) && (
           <span className={styles.buttons}>
             {adminButton && (
               <button
@@ -334,26 +333,6 @@ function PlayerRow({
                 }
               >
                 {p.is_admin ? 'Remove admin' : 'Make admin'}
-              </button>
-            )}
-            {hasPhoto && (
-              <button
-                type="button"
-                className={styles.button}
-                disabled={busy}
-                aria-label={`Remove photo: ${p.display_name}`}
-                onClick={() =>
-                  setAsk({
-                    key,
-                    text: `Remove ${p.display_name}’s photo? Their initial shows instead.`,
-                    yes: 'Remove photo',
-                    no: 'Keep photo',
-                    danger: true,
-                    action: () => api.adminRemoveAvatar(p.id),
-                  })
-                }
-              >
-                Remove photo
               </button>
             )}
             {removeButton && (

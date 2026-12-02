@@ -16,7 +16,6 @@ vi.mock('../lib/api.ts', () => ({
     adminDecideReset: vi.fn(),
     adminSetAdmin: vi.fn(),
     adminSetActive: vi.fn(),
-    adminRemoveAvatar: vi.fn(),
   },
 }))
 
@@ -67,7 +66,6 @@ beforeEach(() => {
     api.adminDecideReset,
     api.adminSetAdmin,
     api.adminSetActive,
-    api.adminRemoveAvatar,
   ]) {
     vi.mocked(fn).mockResolvedValue(undefined)
   }
@@ -126,14 +124,10 @@ describe('Admin confirms (in the app, not the browser’s OK / Cancel)', () => {
     expect(screen.getByRole('button', { name: 'Remove: Priya' })).toBeTruthy()
   })
 
-  it('PROF-05 an admin removes someone’s photo after a confirm', async () => {
-    const user = renderAdmin()
-    expect(screen.queryByRole('button', { name: 'Remove photo: Kabir' })).toBeNull()
-    await user.click(await screen.findByRole('button', { name: 'Remove photo: Priya' }))
-    expect(api.adminRemoveAvatar).not.toHaveBeenCalled()
-    const box = screen.getByRole('group', { name: 'Remove photo' })
-    await user.click(within(box).getByRole('button', { name: 'Remove photo' }))
-    expect(api.adminRemoveAvatar).toHaveBeenCalledWith('p-Priya')
+  it('PROF-05 admins get no Remove photo, even for someone with a photo', async () => {
+    renderAdmin()
+    expect(await screen.findByRole('button', { name: 'Remove: Priya' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /^Remove photo/ })).toBeNull()
   })
 
   it('AUTH-31 Players then Spectators, each A–Z, removed people not shown', async () => {

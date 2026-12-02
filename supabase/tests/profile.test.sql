@@ -5,7 +5,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(51);
+select plan(47);
 
 -- ---------------------------------------------------------------- fixtures (as postgres)
 insert into auth.users (id, aud, role)
@@ -143,15 +143,8 @@ select lives_ok($$ select public.remove_avatar() $$, 'PROF-05 a player can remov
 select is((select avatar_version from public.players where id = pg_temp.pid('Neha')), null::integer,
   'PROF-05 no photo is a null version');
 select is(public.bump_avatar(), 1, 'PROF-05 a new upload after removing starts again at 1');
-select throws_ok($$ select public.admin_remove_avatar(pg_temp.pid('Neha')) $$, 'P0001', 'NOT_ADMIN',
-  'PROF-05 a player who isn''t an admin cannot remove photos');
-select pg_temp.act_as('Aman');
-select lives_ok($$ select public.admin_remove_avatar(pg_temp.pid('Neha')) $$,
-  'PROF-05 an admin can remove anyone''s photo');
-select is((select avatar_version from public.players where id = pg_temp.pid('Neha')), null::integer,
-  'PROF-05 the admin''s removal clears the version');
-select throws_ok($$ select public.admin_remove_avatar('00000000-0000-0000-0000-00000000dead') $$,
-  'P0001', 'NOT_ON_ROSTER', 'PROF-05 an unknown player is refused');
+select hasnt_function('public', 'admin_remove_avatar', array['uuid'],
+  'PROF-05 admins have no way to remove someone else''s photo');
 
 -- ---------------------------------------------------------------- PROF-06 get_my_access
 -- Meera: in one over and one closed match (counted), left one over match, one cancelled and
@@ -239,8 +232,6 @@ select throws_ok($$ select public.bump_avatar() $$, 'P0001', 'NOT_SIGNED_IN',
   'AUTH-06 an unclaimed session cannot bump a photo');
 select throws_ok($$ select public.remove_avatar() $$, 'P0001', 'NOT_SIGNED_IN',
   'AUTH-06 an unclaimed session cannot remove a photo');
-select throws_ok($$ select public.admin_remove_avatar(pg_temp.pid('Neha')) $$, 'P0001', 'NOT_SIGNED_IN',
-  'AUTH-06 an unclaimed session cannot remove anyone''s photo');
 
 select * from finish();
 rollback;
